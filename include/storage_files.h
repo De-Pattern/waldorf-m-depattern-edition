@@ -33,9 +33,7 @@ uint32_t crc32_update(uint32_t crc, const uint8_t *data, uint32_t length) LABEL(
 struct alignas(2) GlobalsRec {
 	uint8_t other0[132];
 	uint8_t knobs_single;		/* 132: knob pickup, 0 Jump (also an older file) */
-	uint8_t knobs_multi;
-	uint8_t standby_minutes;	/* 134: 0 off (also an older file) */
-	uint8_t other135[143];
+	uint8_t other133[145];
 };
 
 extern GlobalsRec globals_rec;
