@@ -14,6 +14,8 @@ the version.
 - A Program Change or Bank Select for several parts of a Multi on one channel
   loads each sound once. In 1.11 four parts loaded theirs four times, which held
   up MIDI for a third of a second or more.
+- The Recall row names the sound Recall loads. After a Store, the System page or
+  a program change it went on naming another one, as in 1.11.
 
 ## 1.1.0 — 2026-12-25
 
