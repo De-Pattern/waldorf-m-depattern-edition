@@ -11,6 +11,9 @@ the version.
 - A SysEx message over USB waits for the program change or note before it. Now
   and then an edit sent right behind a program change went to the old sound, and
   was lost when the new one loaded.
+- A Program Change or Bank Select for several parts of a Multi on one channel
+  loads each sound once. In 1.11 four parts loaded theirs four times, which held
+  up MIDI for a third of a second or more.
 
 ## 1.1.0 — 2026-12-25
 
