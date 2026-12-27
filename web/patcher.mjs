@@ -1,13 +1,16 @@
-// The browser's patcher.py: makes the new update file from the owner's copy of Waldorf's, on their computer.
-const FORMAT = 'wmpatch 1';
-export const HOST_FILE = 'M_Host_Firmware.dfu';
-const IMAGE_BASE = 0x08008000;
-const IMAGE_LIMIT = 0x0803fffc;           // the boot loader takes an image that ends at or below this address
-const MAX_FILE_BYTES = 1000000;
+// The browser's patcher.py: makes the new update files from the owner's copy of Waldorf's, on their computer.
+const FORMAT = 'wmpatch 2';
+// The boot loader installs the host's file, and the host installs the DSP's. Each takes an image that ends at or below
+// the limit.
+const IMAGES = {
+  host: {file: 'M_Host_Firmware.dfu', base: 0x08008000, limit: 0x0803fffc},
+  dsp: {file: 'M_DSP_Firmware.dfu', base: 0x08000000, limit: 0x080ffffc},
+};
+const MAX_FILE_BYTES = 0x100000 + 1000;   // the longest image with its DfuSe records
 
 // DfuSe file: a prefix, one target with one element, a suffix with Waldorf's USB IDs.
 const DFU_VENDOR = 0x12e6, DFU_PRODUCT = 0x0025, DFU_SPEC = 0x011a;
-const DFU_VERSION = 0x0111;               // shown by the boot loader, which has room for Waldorf's number only
+const DFU_VERSION = 0x0111;               // shown by the M before it installs the file, with room for Waldorf's number only
 const DFU_PREFIX_BYTES = 11, DFU_TARGET_BYTES = 274, DFU_ELEMENT_BYTES = 8, DFU_SUFFIX_BYTES = 16, DFU_NAME_BYTES = 255;
 const DFU_NAME = 'firmware';
 
@@ -37,15 +40,15 @@ export function crc32(bytes) {
 }
 // The CRC of a DfuSe file: CRC-32 without the final inversion.
 const dfuCrc = bytes => ~crc32(bytes) >>> 0;
-const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+export const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 
-async function inflate(packed) {
+export async function inflate(packed) {
   const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-// The host file in Waldorf's zip.
-async function unzipHost(zip) {
+// One file of Waldorf's zip.
+async function unzip(zip, file) {
   const damaged = 'This zip file is damaged. Download it again.', view = viewOf(zip);
   let end = zip.length - ZIP_END_BYTES;
   while (end >= 0 && view.getUint32(end, true) !== ZIP_END) end--;
@@ -55,14 +58,14 @@ async function unzipHost(zip) {
     require(at + ZIP_CENTRAL_BYTES <= zip.length && view.getUint32(at, true) === ZIP_CENTRAL, damaged);
     const nameBytes = view.getUint16(at + 28, true);
     const name = new TextDecoder().decode(zip.subarray(at + ZIP_CENTRAL_BYTES, at + ZIP_CENTRAL_BYTES + nameBytes));
-    if (name.split('/').pop() === HOST_FILE && !name.startsWith('__MACOSX')) {
-      require(!found, `There is more than one ${HOST_FILE} in this zip file.`);
+    if (name.split('/').pop() === file && !name.startsWith('__MACOSX')) {
+      require(!found, `There is more than one ${file} in this zip file.`);
       found = {method: view.getUint16(at + 10, true), packed: view.getUint32(at + 20, true),
                size: view.getUint32(at + 24, true), local: view.getUint32(at + 42, true)};
     }
     at += ZIP_CENTRAL_BYTES + nameBytes + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
   }
-  require(found, `There is no ${HOST_FILE} in this zip file.`);
+  require(found, `There is no ${file} in this zip file.`);
   require(found.size <= MAX_FILE_BYTES && found.local + ZIP_LOCAL_BYTES <= zip.length &&
     view.getUint32(found.local, true) === ZIP_LOCAL, damaged);
   const start = found.local + ZIP_LOCAL_BYTES + view.getUint16(found.local + 26, true) + view.getUint16(found.local + 28, true);
@@ -71,17 +74,17 @@ async function unzipHost(zip) {
   return found.method === ZIP_STORED ? packed : inflate(packed);
 }
 
-// The firmware image in a DfuSe file.
+// The firmware image in a DfuSe file for the host or the DSP.
 export function dfuImage(file) {
-  const start = DFU_PREFIX_BYTES + DFU_TARGET_BYTES, wrong = `This is not a ${HOST_FILE}.`;
+  const start = DFU_PREFIX_BYTES + DFU_TARGET_BYTES, wrong = 'This is not a firmware file of the Waldorf M.';
   require(file.length >= start + DFU_ELEMENT_BYTES + DFU_SUFFIX_BYTES &&
     new TextDecoder().decode(file.subarray(0, 5)) === 'DfuSe', wrong);
-  const view = viewOf(file), size = view.getUint32(start + 4, true);
-  require(view.getUint32(start, true) === IMAGE_BASE && start + DFU_ELEMENT_BYTES + size <= file.length, wrong);
+  const view = viewOf(file), base = view.getUint32(start, true), size = view.getUint32(start + 4, true);
+  require(Object.values(IMAGES).some(target => target.base === base) && start + DFU_ELEMENT_BYTES + size <= file.length, wrong);
   return file.slice(start + DFU_ELEMENT_BYTES, start + DFU_ELEMENT_BYTES + size);
 }
 
-function dfuFile(image) {
+function dfuFile(image, base) {
   const total = DFU_PREFIX_BYTES + DFU_TARGET_BYTES + DFU_ELEMENT_BYTES + image.length + DFU_SUFFIX_BYTES;
   const file = new Uint8Array(total), view = viewOf(file);
   file.set(textBytes('DfuSe'));
@@ -96,7 +99,7 @@ function dfuFile(image) {
   view.setUint32(at + 11 + DFU_NAME_BYTES, DFU_ELEMENT_BYTES + image.length, true);
   view.setUint32(at + 15 + DFU_NAME_BYTES, 1, true);
   at += DFU_TARGET_BYTES;
-  view.setUint32(at, IMAGE_BASE, true);
+  view.setUint32(at, base, true);
   view.setUint32(at + 4, image.length, true);
   file.set(image, at + DFU_ELEMENT_BYTES);
   at += DFU_ELEMENT_BYTES + image.length;
@@ -107,26 +110,31 @@ function dfuFile(image) {
   return file;
 }
 
-async function applyPatch(patch, stock) {
-  require(patch.format === FORMAT, 'This patcher does not know the format of the patch.');
+async function applyPatch(patch, stock, target) {
   require(await sha256(stock) === patch.firmware.image_sha256, `This is not Waldorf’s firmware ${patch.firmware.version}.`);
   const size = patch.image_bytes;
-  require(size >= stock.length && size <= IMAGE_LIMIT - IMAGE_BASE, 'The patch does not fit the Waldorf M.');
+  require(size >= stock.length && size <= target.limit - target.base, 'The patch does not fit the Waldorf M.');
   const image = new Uint8Array(size);
   image.set(stock);
   const put = (address, data) => {
-    const at = address - IMAGE_BASE;
+    const at = address - target.base;
     require(at >= 0 && at + data.length <= size, 'The patch writes outside the image.');
     image.set(data, at);
   };
   for (const write of patch.writes) put(write.address, fromBase64(write.data));
-  for (const copy of patch.copies) put(copy.to, stock.subarray(copy.from - IMAGE_BASE, copy.from - IMAGE_BASE + copy.bytes));
+  for (const copy of patch.copies) put(copy.to, stock.subarray(copy.from - target.base, copy.from - target.base + copy.bytes));
   if (patch.result) require(await sha256(image) === patch.result.image_sha256, 'The new firmware failed its check.');
   return image;
 }
 
-// `download` is M_FW_1_11.zip or the M_Host_Firmware.dfu in it. Returns the new M_Host_Firmware.dfu.
+// `download` is M_FW_1_11.zip. Returns the new update files by the name of their image.
 export async function patchDownload(download, patch) {
-  const file = download[0] === 0x50 && download[1] === 0x4b ? await unzipHost(download) : download;
-  return dfuFile(await applyPatch(patch, dfuImage(file)));
+  require(patch.format === FORMAT, 'This patcher does not know the format of the patch.');
+  const files = {};
+  for (const [name, part] of Object.entries(patch.images)) {
+    const target = IMAGES[name];
+    const stock = dfuImage(await unzip(download, target.file));
+    files[name] = dfuFile(await applyPatch(part, stock, target), target.base);
+  }
+  return files;
 }

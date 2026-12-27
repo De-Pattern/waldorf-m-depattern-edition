@@ -46,11 +46,26 @@ struct GlobalSettings {
 extern GlobalBrightness global_brightness;
 extern GlobalSettings global_settings;
 
+struct SsLoadSlots {
+	uint16_t other0;
+	int16_t temperature;
+};
+
 struct SsBrightness {
 	uint8_t display;
 	uint8_t leds;
 	uint8_t lfo_leds;
 };
 
+struct SsTuneMisc {
+	uint16_t master_tune;
+	uint16_t other2[2];
+};
+
+extern SsLoadSlots ss_load_slots;
 extern SsBrightness ss_brightness;
+extern SsTuneMisc ss_master_tune;
+extern int16_t autotune_vcf_values[16] __attribute__((aligned(4)));
+extern int16_t vca_scale_values[16] __attribute__((aligned(4)));
 extern uint8_t ss_instant_load;
+extern uint16_t dsp_fw_version[2] __attribute__((aligned(4)));

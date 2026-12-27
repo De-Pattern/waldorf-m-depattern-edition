@@ -41,6 +41,9 @@ struct MidiTriplet {
 struct QueuedTriplet : MidiTriplet {
 };
 
+/* The USB MIDI packet queue: 64 event packets of 4 bytes. */
+typedef OwnedRing<uint32_t, 64> RingQueue;
+
 typedef OwnedRing<QueuedTriplet, BTQ_ENTRIES> ByteTripletQueue;
 
 template <> ByteTripletQueue::OwnedRing();

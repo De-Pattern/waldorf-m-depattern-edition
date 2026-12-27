@@ -3,8 +3,13 @@
 #include "screens.h"
 #include "event_ring.h"
 #include "midi.h"
+#include "midi_event.h"
+#include "multi_page.h"
+#include "sound_load.h"
 #include "system.h"
 #include "ui_views.h"
+#include "voices.h"
+#include "warp_page.h"
 
 using namespace k;
 
@@ -60,6 +65,21 @@ bool sound_view_event(SoundView *view, int code, int value, int type)
 			return true;
 		}
 	}
+	/* The bank of a Program Change goes first: 1.11 loads the program from the bank it finds. */
+	if (type == UI_EVT_MIDI_PROGRAM_CHANGE && value > MIDI_DATA_MAX) {
+		int bank = (value >> PROGRAM_BANK_SHIFT) - 1;
+
+		if (part_state[SEL_MULTI_ACTIVE])
+			program_change_bank(code, value);
+		else
+			at<int16_t>(view, SV_BANK) = bank < BANK_COUNT ? bank : BANK_COUNT - 1;
+		view->SoundView::handle_event(code, value & MIDI_DATA_MAX, type);
+		return true;
+	}
+	if (type == UI_EVT_KNOB && code == SP_MMWMODE)
+		part_engine_changed(part_records[part_state[SEL_PART]]);
+	if (type == UI_EVT_KNOB || type == UI_EVT_PARAM_CHANGED)
+		warp_page_param_changed(view, code);
 	/* A pot moved without changing its parameter: the readout, without a controller message. */
 	if (type == UI_EVT_KNOB_HELD) {
 		view->SoundView::handle_event(code, value, UI_EVT_KNOB);
@@ -78,16 +98,7 @@ bool sound_view_event(SoundView *view, int code, int value, int type)
    it still named another sound than Recall loaded. */
 void sound_view_recall_row(void *view)
 {
-	char *name = &at<char>(view, SV_RECALL_NAME);
-
-	name[0] = 0;
-	sound_slot_read(at<SoundIo *>(view, SV_SOUND_IO), at<int16_t>(view, SV_BANK), at<int16_t>(view, SV_SOUND), name);
-	sound_view_recall_draw(view);
-}
-
-/* part_assign_sound stores the slot it loads as the link, so the link goes back. */
-void part_assign_linked(void *view, int bank, int link, int part)
-{
-	part_assign_sound(view, bank, link - 1, part);
-	part_set_field(&part_records[part], MP_SOUND, link);
+	stored_name(at<SoundIo *>(view, SV_SOUND_IO), at<int16_t>(view, SV_BANK), at<int16_t>(view, SV_SLOT),
+		    &at<char>(view, SV_SOUND_RECALL_TEXT));
+	recall_title_set(view);
 }

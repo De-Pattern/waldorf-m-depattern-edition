@@ -70,6 +70,14 @@ td { padding-right:0; }
 thead th { width:auto; color:var(--muted); font-size:.875rem; font-weight:600; }
 table.cols td:not(:last-child), table.cols th:not(:last-child) { padding-right:1.25rem; }
 table.cols th { width:auto; }
+table.modes th { width:5.5rem; }
+table.modes td:nth-child(2) { width:11rem; padding-right:1.25rem; }
+table.sounds { font-size:1rem; }
+table.sounds :is(th,td) { padding:.5rem 1rem .5rem 0; }
+table.sounds :is(th,td):last-child { padding-right:0; }
+table.sounds td:first-child { color:var(--muted); font-variant-numeric:tabular-nums; }
+table.sounds td:nth-child(2) { min-width:8rem; font-weight:650; }
+table.modes img { display:block; width:100%; height:auto; border-radius:.3rem; }
 
 footer { margin-top:4.5rem; padding-top:1.5rem; border-top:1px solid var(--line); color:var(--muted); font-size:.875rem; }
 footer p { margin-bottom:.6rem; }
@@ -79,6 +87,16 @@ footer p { margin-bottom:.6rem; }
   dl > div, dl.wide > div { display:block; }
   dt { margin-bottom:.2rem; }
   th { width:40%; }
+  table.modes tr { display:grid; grid-template-columns:5.5rem minmax(0,1fr); border-bottom:1px solid var(--line); }
+  table.modes tr > * { width:auto; padding:.7rem 0 0; border:0; }
+  table.modes td:nth-child(2) { width:auto; max-width:11rem; }
+  table.modes td:last-child { grid-column:1 / -1; padding-bottom:.7rem; }
+  table.sounds thead { display:none; }
+  table.sounds tr { display:grid; grid-template-columns:2.5rem minmax(0,1fr); padding:.6rem 0; border-bottom:1px solid var(--line); }
+  table.sounds tr > * { width:auto; padding:0; border:0; }
+  table.sounds td:nth-child(n+3) { grid-column:2; }
+  table.sounds td:last-child:not(:empty)::before { content:"Mod wheel: "; }
+  table.sounds td:last-child { color:var(--muted); min-width:0; }
 }
 @media (min-width:68rem) {
   .layout { display:grid; grid-template-columns:13rem minmax(0,40rem); grid-template-areas:"nav header" "nav main" "nav footer"; gap:0 4.5rem; justify-content:center; max-width:none; }
@@ -108,9 +126,8 @@ footer p { margin-bottom:.6rem; }
 <header>
 <p class="kind">New Features Guide</p>
 <h1>Waldorf M<br>Tallent Edition</h1>
-<p>This guide covers what the Tallent Edition adds to firmware 1.11 of the Waldorf M, and where the M now works
-differently. The last part lists the <a href="#fixed">faults of 1.11 that are fixed</a>. For everything else, Waldorf’s
-manual applies.</p>
+<p>This guide covers everything the Tallent Edition adds to firmware 1.11 of the Waldorf M, and what works differently. The last
+part lists the <a href="#fixed">bugs of 1.11 that are fixed</a>. For everything else, see the Waldorf manual.</p>
 <p class="about">An unofficial firmware, not affiliated with or endorsed by Waldorf Music.
 <a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/">Install it here</a>.</p>
 </header>
@@ -119,240 +136,548 @@ manual applies.</p>
 <h2 id="contents">Contents</h2>
 <ol>
 <li><a href="#start">Version and settings</a></li>
+<li><a href="#warps">Oscillator warps</a>
+<ol><li><a href="#warp-pages">The Warp pages</a></li><li><a href="#warp-modes">Warp modes</a></li><li><a href="#warp-fm">FM, AM and RM</a></li><li><a href="#warp-midi">Controllers</a></li><li><a href="#warp-sounds">Sounds and 1.11</a></li></ol></li>
+<li><a href="#spread">Voice Spread</a></li>
+<li><a href="#effects">Effects</a>
+<ol><li><a href="#effect-pages">The Effect pages</a></li><li><a href="#effect-types">Types</a></li><li><a href="#effect-lock">Effect lock</a></li></ol></li>
 <li><a href="#panel">Panel</a>
-<ol><li><a href="#knobs">Knob modes</a></li><li><a href="#shift">Shift shortcuts</a></li><li><a href="#vmax">Voice limit</a></li><li><a href="#gray">Gray parameters</a></li><li><a href="#standby">Standby</a></li><li><a href="#led">Single/Multi LED</a></li></ol></li>
+<ol><li><a href="#knobs">Knob modes</a></li><li><a href="#shift">Shift shortcuts</a></li><li><a href="#store">Store to the last slot</a></li><li><a href="#vmax">Voice limit</a></li><li><a href="#gray">Gray parameters</a></li><li><a href="#envelopes">Envelope pictures</a></li><li><a href="#standby">Standby</a></li><li><a href="#led">Single/Multi LED</a></li><li><a href="#program-change">Program Change</a></li></ol></li>
 <li><a href="#multi">Multi mode</a></li>
 <li><a href="#midi">MIDI</a>
 <ol><li><a href="#clock">Clock</a></li><li><a href="#sends">What the panel sends</a></li><li><a href="#nrpn">NRPN</a></li><li><a href="#mpe">MPE</a></li><li><a href="#editors">Editors</a></li></ol></li>
 <li><a href="#tuning">Tuning tables</a></li>
+<li><a href="#sounds">Tallent Edition Sounds</a>
+<ol><li><a href="#load-sounds">Loading them</a></li><li><a href="#sound-list">The sounds</a></li></ol></li>
 <li><a href="#update">Updating over USB</a></li>
 <li><a href="#back">Going back to 1.11</a></li>
 <li><a href="#fixed">Fixed since 1.11</a>
-<ol><li><a href="#fixed-panel">Panel and display</a></li><li><a href="#fixed-midi">MIDI</a></li><li><a href="#fixed-sounds">Sounds and parts</a></li><li><a href="#fixed-files">Files</a></li></ol></li>
+<ol><li><a href="#fixed-midi">MIDI</a></li><li><a href="#fixed-panel">Panel and display</a></li><li><a href="#fixed-sounds">Sounds and parts</a></li><li><a href="#fixed-files">Files</a></li></ol></li>
 </ol>
 </nav>
 
 <main>
 <h2 id="start">Version and settings</h2>
-<p>Press the <kbd>Sound/System</kbd> encoder. The first line of the System pages shows the version, for example
-<samp>1.11-Tallent-1.0.0</samp>: Tallent Edition 1.0.0 for Waldorf’s firmware 1.11.</p>
-<p>The new settings are on page <b>S4 MPE/Panel</b>. Choose a setting with display dial 1 and change it with dial 2.
-Press <kbd>Store</kbd> to keep the settings for the next time you switch the M on.</p>
-<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>Page S4 with the settings for the knobs, standby and the Single/Multi LED</figcaption></figure>
+<p>Press the <kbd>Sound/System</kbd> encoder to see which version you're running. It's on the first line of the System pages, for
+example <samp>1.11-Tallent-1.0.0</samp>: Tallent Edition 1.0.0, based on Waldorf firmware 1.11.</p>
+<p>To hear what's new right away, load the <a href="#sounds">Tallent Edition Sounds</a>.</p>
+<p>The new settings are on page <b>S4 MPE/Panel</b>. Select a setting with display dial 1 and change it with dial 2.
+Press <kbd>Store</kbd> to save your settings, so they're still there the next time you power on the M.</p>
+<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>Page S4 with the settings for the knobs, standby and the Single/Multi LED</figcaption></figure>
+
+<h2 id="warps">Oscillator warps</h2>
+<p>Warps change the shape of the selected wavetable oscillator. These are the same warp types found in Xfer Serum.</p>
+
+<h3 id="warp-pages">The Warp pages</h3>
+<p>Press the <kbd>Wave</kbd> button and turn the <kbd>Sound/System</kbd> encoder to <b>WAV1&gt;Wave1 Warp</b>, the last page
+of oscillator 1. Press <kbd>Wave</kbd> again to get to the oscillator 2 pages, where it's <b>WAV2&gt;Wave2 Warp</b>.</p>
+<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>Sync with Amount 64 and modulation from LFO 1</figcaption></figure>
+<dl>
+<div><dt>WARP</dt><dd>The warp mode. When it's Off, the other three parameters are gray.</dd></div>
+<div><dt>AMOUNT</dt><dd>0 to 127. Bend+/- and Asym+/- are bipolar and go from −64 to +63, where 0 is the original wave.</dd></div>
+<div><dt>MODSRC</dt><dd>The modulation source for Amount.</dd></div>
+<div><dt>MODAMT</dt><dd>The modulation depth, −64 to +63.</dd></div>
+</dl>
+<p>The screen shows one cycle of a sine wave with the warp applied. The gray line is the original sine wave for comparison. The
+picture follows Amount, but not the modulation. The number at the upper right is the number of waves per cycle for the Sync
+modes, the width for PWM and the number of steps for Quantize.</p>
+<p>In the Classic mode with a Transition enabled, oscillator 2 handles the transition wave, and <b>Wave2 Warp</b> is gray. FM,
+AM and RM for oscillator 1 use the Transition as the source.</p>
+
+<h3 id="warp-modes">Warp modes</h3>
+<table class="modes">
+<tr><th>Sync</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAAFaElEQVR42u2dW5IaMQxF2Ww2kpp1ZgtZQqaSgYEm0LZkSZaurouvfISewz2S+2VfLhwcHBwcHBz7xu8/rz8h4+Pnx/qnGzQmrROvH7+eP57gbNWKFvWbTCw0EC3fQeOY5eUDLkAh968YEmPaFNBY1MQhM4ralvmny5cGQmuaNI4rshleC1HbfE5ofhjzIaOfOmgkpsmZEFwGJ42PSkGMrcA5ZkQmi1pOLQ2OUE2sbdRWYtYUmhrZiFp+LfVH6waN502EZoTsDbVaWoqPfMXMtlEzgUZkK9TqailQdJ1Yw6iZxKwRNBMzb9QwtBwragqNSWNFcytm/z5/44sbtWdFjaA1ipqVmY0qmhGya3DRo3b9Mw1z1idqhsS6QFtGdm8pPah9yXn/e9k8g9tmF2jLyA5aNqH2cGrNPrCnbbaAtoDsuWE2ofZQzs4IsA94t01waAvIxqEEllOKgn3AyUxkaCpks+0CktqbcmbWQiFz5tc2YaGpkMkiCCmnFZxWFc3PTExo3mZCUhtBs/GTbbM1NCEy/bQNidoctNUpLlhFCzATDZrcTJY0QkvaNqGgSZCtztNgSpo8Z3p0SNBizISS03UqC0nN9co2oXFmO4/M+N56dWpr0zMNzPbQWraBCWTGD6YBUDN6/JjQ2Dx33wwAo2b+1k4HOePbZnlop8iMnxSFoWYXMhnh6hUt3sza0EZmklpAzmR+sm22aAPvkbmbWZeaT85mgRetaBvNLCznRjPryulDQ+AnoeHP0d6/TkFqW6Znsy/3cK4B3gb+Q+Z7+QeDmn/Ixr9CxYq218x60F6ZSWpJcjb2k20Ttg0ckW0zsxa12Jyd/SiFKloSM4vJmcTMWnLGkhn4SWiYc7TjglSklnZ6VnvBtDxz2jIV7YYshZlVqO0L2ZmfhIbWBh43LyG1Cjl7/XvlJ5ZNzuzQbssfk1q5nD37mbyiJTQzv5wZzfyilvCokh3bCz8JTTFH23sM9UbOWVC+BvW8rxmhVTtDuZQcnAjp/CS0Im2g8i61vIQg9PO69SDbZpFb1tdTkqqDF9+FimasaLzHc36lgHI2yVm65smnI4a3qQvLyQe+qkNjGzh/gKTwYM5K3yHjawzDR7tqy8mXjFRy8jHpPG3g7OeoPfh6rqqi7X8qk+tazLwuTznbrW+0/U2jikv1bFlIsbycXBJqAdoeP9uvPDaLvfzgYopr0LgcVHAbEABHkJNrhK9VNC6kGNYGZKgRxkY5USpa3CWirjvfaAiDyMmtbywqGnfWcGoDSrAgg5vGGVU0Xz9b7k2oR0o5m+bssmOXjX67+i7BxJGTG5XbQXM5BYWB5neSiSlncPMECNkENGM/MaDNtQEbdFByxviJ0QHmKpqZn4TWWs6w5gkTsrmKZjPF7QHN8nQAiVhQ80TqAJKKtpS5HtB4FrC7eeIhm65o+vA1gOZy/axt1Igs6AokXts8QuOV7RzNEzhnEmiyLGKG7PBmLHtAguYJi+yiu7c+ziVsB7gumOZlJnDSXOTERqaqaGM/cc10XG0U2UyP5glezPQV7ayFIkK7/71ObaBD0uzlvDQgZvvWBaiZjm2ghZm21LogM/DzrigWtOeG6dQGmsTMklojZKvQDluzwGtp2wb69AAzar2QWUIru0/WtJbm0HqNRWrdzDSZcdygCcJdV0traIwai5lzRVsMei0t16E1NXOFWl9k9tDyK2pwhCvQ+g4Ftc5mukHLqajlUSnkZNJkUSMvT2jfMuy11OUwpBWNSZOBI68oaFssdf/SeT+ZNBk48toBLcDS0EIw4yeTJgNHXlJoX/9uB+1RoXWLbP83DbEQaIhRe/nhkEILmX+qPzDQPgF9AkRYmrXmPgAAAABJRU5ErkJggg==" width="308" height="84" alt=""></td><td>Classic oscillator sync. The wave repeats several times per cycle and restarts with the next one. Amount sets the number of repeats, from 1 to 16.</td></tr>
+<tr><th>SyncHalf</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAAE4UlEQVR42u2dbVLcMBBEuWwukuKcuUKOEJKqwMKya1vSaD563pSLn2A3/aa1Wkt6eaEoiqIoqmm9/nxdvwLu+/efxxc1JBqVHMhUv23AYT9+3V94bkg05MrJZNU/8QzL756jLoqGXNpMOv3RK2RiONoZTHrfxnUyMRztLD+WOnc1SuaH4SCTdgaWe+9wgszmbptuZ/DZEMv5u53zWXO3rShG9cRy+M5XyGzLJ+0MLD2eYpHMnmlAOwPL7U+0HpsN3WYiGnCC5cnTmZDZym20s1jvdnlMK5+1chvtjMB0eN6/5vj308pqHdxGOyMw3Xz2/8Fxm39sEp4E5mkC3BTAbZ6xSXgSmBcTwIxPYbeZk0l4Hnziaro09kkCmEWopIw7YpPwfCr0d62bIHpoMgM+JTXcRCbhOdYC5RE985kNn8Qm4WkQmK30uqbA6hBXTL2tZBKeM82v/fBslU9ik/DcqG/74dk8nzJucyCzZ3iuvqTG8GxliAuchOcuMvUSYEGKGT4FpPMZ03YLT8sXuzX4XJZikk9ik/DcRaaMySzUGOaztG7OsSkfnrcPSLayVm9pdmqMfQQtrZs/mcLheXtXdtM7ysA5EaFFdQuJTdXw3Etm6Za2R5CrfBbVLYpMvfDcTmb1ENgjyACfiNYzPJ3ILNrSNmtyiU9EaxieX5ZK85pVUAKcTxEhWrfwvN9FjtesQn12ziex2QTOMDJr5YCvMkd81hItnMy6I9tIMmt1NXdlTvhENO3wjCezSlcLEucpn4imHZ4pyKzS1eLEOeIT0fTC88HELN9EJfbZ4ync5KKlis0q4ZkLyxKq5VDpns/8oqUis0BHu9u9MpVqCf+Xye7tAZ+INhEDsfdQrxKOglIGVKKZgqJDIV70ZSDkxyei5Y+B97Fq2VMRcuZASp/tWmrbJB8i9mSof14J83uDiCadFCUGvpH5Ur4STlOl/1YsnWIlPlY5Lu0QOuCLd0pKd7RaL+VDZmE464hmfK52Ezi37iWgRmaqHKgGZzyfrDVVJjNPeNby2af5wEhE2aVBnMwk4VnRZ7bnajf5ht18T2b9nebZdWbBZDF8sqdulwNaWMK2ZrIAPkvDuW62XucOBm5DLLFtpyufArv4Lx6f1+vQwcCdGVQU85si0jicasJv4tM/2cJT7qiI7Xy2Pdmx7xHaIXCKDs/28il2JvJF17UmM2Rkq3t26EY+xTx66rqOHzLDw1PmYN9DPo0RlbTps91Cyi/LrBueMiY7VMyYT+0AudvWByxjwlMpAc4UM+Oz0+iu/mrpuuHZbFbDZojbg8wvW8lS3uGplwDXFFvis0dsgmV0eKpOaWzlEzIpj/CU9NllxWaGuOqxyVA2R3iq+mxQsTE+G5AJcwnCU9hng4pdjVDd2CQwM4Wn9vBsSrFzPqXJhLMc4dlhvnFKsaMIVRSNwMwXnh2+pltQ7DGfomTCVqbw7PN2yzKfN0S1RCMws4Znq1UFa4p9OZoFLKm94dltyY/dNjnVDQ2Wua3WczHeIpzvotU1N1hW4LPnMtn1jlbW6GBZJAo6r2Gf5vOJaPlND5Z1rMbuEhtEywkAWJayGmTuFO0DhlgektwGNWI1yPQSLQQPmCxrNciMEM0BGJgsbjXIHBXNeuvHzwitU2T72yhHqz28qFHRXMaf05eM/G/Pieyz7ybC2QAAAABJRU5ErkJggg==" width="308" height="84" alt=""></td><td>A softer Sync that fades in over the first quarter of each cycle and out over the last. The fades are active even with Amount at 0.</td></tr>
+<tr><th>SyncWin</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAAEnklEQVR42u2d2W0kMQxEJ1knsnCcTsEhrLFYYHz1JTXFo/iI+bZ7OPVUkloiHw+CIAiCIJrG65/X+x/SSBBLgEz1167G+9/dD0GUZrLuv/gk8+Vt4wOfBEyG/dMDMuGTgMmwxzglEz6JEliqPdVFMuGTAEvXJxwiEz4JsHR62gky4ZMAS48nnyPzySdBgOWSbzFtm5gnAZYLv9FNMuGTAMtV3+4+mUxuCTftNvqaJraJeRIYpj2fVmQ2N09OIGOYKyT174sbwtlNlE8UN1MBpRjmvKpe3j4zgHnO5pABC8O0FtYXDZnx2USLe4Z5kBMQxTCnh3wzC5VX4dwuGnximBO2aWyh2iq8s78Nn5B5U142fPYb1+CTqayHvO5OcVUlyGkqDDOJvO7yCZnwCZnrZmXzfIrpz5BMTjsylbVS2PwUVwxOQzIxT7A0VNgMnzL6M7fN5nxCpvnwP8knZMInZDqIbJhPDTgXkdmNTxaZq0U2tgStrrylttlqc2impFWTyz7WIhvjE9tsbp4DlayOTy1LIrpAZFf5rJtMH9uU5/MSmW1vEiwT2QCfjGg9+TwncwhLPURXiuwSnxUT6GmbknxeLfrY+bDyepGdbxGVS2AImUqbQx5YaiycXFR1zidJa2Kea6sky2TN1wGO+CyUvUDbFODziExbwxSYnvkK64RPkqbN5y6ZS7EsmrUIne3yWSJ14bZZd/F51FCAV1JpdHbEJ8OZng1sb8w6Y1nOBOK0tb2FmzxpeWyzkMw22ntEYVklcTl09pPP/EnLQ2YNPjePvyZJXLbfMt+zbfBJ0ib4jH2Gkq8QM/+cOSc+JK2K0spfBckptXzZ/MlnTjhR2q9Tq8UvYLKLMLqlx9IurdJ+YVn/anQ2OHPv7WWcbnB66fsMVqhiQao9qvQ6S2ee5Q6WmBfp/J4BuVoiSfjEATqcxbHK3tZ+j2iVn3C1VXMAy7693U6x3nmnuL8Nq1t/K8NthlLpsmza2/P+5Ciih69G1CvjhR9aqpYr477aPSsPXC+LdYhlg5qVUXwWvW5q21e7eU3KqYKSzUrJRsFZeSAL4JNWXx3Lr/ubp0QVFW8+IbNp+XXul07NMvz4bG+bvRsjeMIpNIo5bRE1JpOWJY5tNhTL6q7ls7Ft0knIkU/dHnsL+YRMYvnkVqlhhG3Te2wTMoPNU0Zk+1myX4L2I5NFpjufYg5wmCIzPvvZJli68ynZpNCBT8gkli8+VTv8GjbV7m2bTGWDzFO4/bZtU+2utgmWQXwKD/+X8zPDZxvbhMwgPuUVdjk5w1PcBmQylQ3lU15hg8kZ6HuvnjqwDOWzycRsis8TRKXzhmFG89nqBd34yCXStxfDzMXnqRBrl8T3m1nsWqho6jDMaCG2vT8xuywv1tcMwyxjoYPVXzDPEwtVTCCGGS1K4nH3TNV/OJVEDJaEgnk+J7QaggZLQojPreYfFcUNloQWnztLg1pCB0tCjs9rNZQzix4sCUU+L2+n5QQALAlRPsc3up8wxPKQ5DEIYg2f915BheABk4Qin09KrU9rOAADk0QbStcjdJ8i279GEMQ2WnMfmWx8AHz/qRrFl4rSAAAAAElFTkSuQmCC" width="308" height="84" alt=""></td><td>The softest Sync. It fades in up to the middle of each cycle and back out to the end. The fades are active even with Amount at 0.</td></tr>
+<tr><th>Bend+</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAADIklEQVR42u3dYW4TMRSF0WyWjaCus1tgCUUIIdpGbTL2e/azfT7N71YCTq8npJnbTZIkHdrLz5f+67tv8Out8ZKAjP9qn5j9eL18UapjTcZ/9Y8g/3yLBpPfKJWYbDf5DtWHb4qoNN3k/RWpFFFtwzLlq7feSQYTlbC8OpUjiJpQYdkzlYOISliGXwFE+dRZLINOsIOI8qmzWOabjCTKp7CsS5RPVZC5Jct7onzq4MGsx7J3QvnU2oM59vWe0RPKp5YczEVM9k4on1ppMBdk2TWhfGqBwVycZfuEwqm6g7kLy8YJNZ6qKHNHlnxq8aPs1ixbjrh8av5gnsGyZULh1DSZ57G85tN4asJR9mCW1464fGrQYK7zFp9CEwqncmUy2ezTeCpLJpYhPqXIm0wso25BjafCBhPL8AnlU10yvd6T7VO6LJPJAT6Np67JxHKwT2H5QKYT7JSXiIwnmU+x5GfKhMJJJpZFfRpPMp1gS/vU6TKZrOnTeJ4r01Qu4VMHvTDL5EI+jecpg8nkgkTh3DpTufTlL26DS5v/ePVPfNEfrM4+2/vsesC2axLLrGe6q9p4dj1g2zVyKv/9ZZF5jM/mR4O6Rpn88t0EOuHOk8/id5VknjuefBacSjLhfOOz8guwZBrPVz4L/r8ImXC+3ftEdMoJ9hNLMnW7f0MCnxPfQoClvhxPPie+s4dMPR5PPsecYMlUy3jyOfJNsGSq0Sei2SzJ1OXDrQlN/ZURLNU1nnwm/SYXmYoZTz47X+8hU4nj6RY05Jee3WQqy+fRE9r9WQRYKvFwe6jPiI8IIVMjxvOgI24cSzI1zufmExr0gVpYis+Kn3NHpqbdfO52xI1mSaYmj+cOExr6qbBYqqjPxYgmsCRTFX0uM6F9b/ExmFrbZ1GiCc81MJhayWfFCc153AiWWtjnfKKZLMnUqj4nE8VSfNYimvB6D5ba2ecIomnPscRS+/vMIoql9N9nBaJpJ1gsdfSEdhHNfBI7ljKhn4k+VjpkKrEUok8rZVKqQPSv0g8gmZTCiLYpvQP5nlC/otivJq2v9NL1NK22a5s/4N/4rXYaGep4dgAAAABJRU5ErkJggg==" width="308" height="84" alt=""></td><td>Stretches the start and end of the wave and squeezes the middle.</td></tr>
+<tr><th>Bend-</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAADJUlEQVR42u3dYW4aMRSFUTabjURZZ7eQJRBVihRBAszYfvazfT7N76oqnFwzRZnLRZIkzdDntfB63Mf7R/3llRGT18vbv9PXL6htaYGqvVkWmPx1/ZdzeFHroXr1hOVrkz9gHi0qpVI3lg9NPj/3Uio9k9mIZfmn04AQ1daDWc6y+5B6wbXLYLZh2WtIEdUWMkNYIirVyAxn2eWsi6iWktmVZZchRVTTyxzJElGR+VzmYJa9iHqPaA6ZWQazF1ETqplkZmQZfMeIT+WVmXowuwypCVVemTOxDCbqHaRInAsPZjBRE6rxs7kIy0ii3k0iMyNRPtVb5jpH2Xiijrjq91FzC5YxRL2/FDib28lsR5RPRcnc5SgbSdQRV+0PtFg2/IIRn2o2m2Q2H1I+1WA2yQwiyqfKZ9OHzGiiPoKqXCZy3Yh6J+rQgZbMzneM+NSh2SRzyJDyqRezSeZAonzq79l0+yfDWdctIt3PJpaphpRPs3klMy1RPs0mmXnPunxuPZtkJh9SPjedTTKnGFI+t5tNMidS6hbuRjixnFEpn3v936ZryuOuf42pLy3+45XSeX/IauG+z7eIznZ9v2rawecNUUpzs/x5sbTRhDruTiHTmXZrn3dKwcgmE04+DWk6mWaTz2d3d2kZKxNOPhFNJ9Ns6vW3/Jx1e7G8lwmnLge/KI9on8E0myrxiWg3mXCqxKezbqhMs6lan4Y0TiacKrxFhGjz2z9kKnBCEa0cTAdaxfpEtFImnIr16Y5R2XMxyVT4R1BDWvBcTLOp3hO6PdFDvxaPTI30uSXRo7+wkkwNPuLuRPTEM77MphJN6OpET/yGZzKV0eeiRMnUEkfctYieflwtmZpgQucnevphJWZTM03onERLnu9Opqac0MtMXzAqeboXmZp7QtMPaclgkql1JjQr0cLHYZKpBSc0DdHCwSRTiGZkSaZ2JNpFaRVLMrUj0fghrWVJphBtTrQBSzKFaNuzbkuWZArRJkPahqXB1EpExw7pzV+jCUsyRWmN0pYmsRSlzZR+XtuYxFI7K62H+sefdgu1yiSWArXmOr6oJ64RfQH4rXYaTQDJ4AAAAABJRU5ErkJggg==" width="308" height="84" alt=""></td><td>The opposite of Bend+: squeezes the start and end of the wave and stretches the middle.</td></tr>
+<tr><th>Bend+/-</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAADLUlEQVR42u3d220jMQwF0DSbRhapMy1sCVnsX972yBRJSedC33Zg4PhylPHo6UlEREQOzcufl8fX4Hv/fbu2RE4Dmfpqn7w9v967KJVDTKa+xTDI35WKMDn8pmEgERUmY/KuJz/8GZOIiizHstDkV0iziKpQwfIulrcszSUqguUAy+lE+RQsb06wZUT5FCwDN2CDifIpWMauSKJ8CpZ9icIpJTK3ZPmVqPIUhTlrv6e4QvmU3Qqz1GRwhcIpmxRmJ5YxFao8ZfnCbMkypkL5lFULsz3LgAqFU1YqzOr9ntQKVZ6yhsw1TfIpW4+y67N8aMSFUzoW5kYsxytUeUojmcteWE70KVI8yu5ucnDEVZ5SVpgHVOWjFQqnZMs81eRln8pT8mRiOeBTZOJF5sET7KOXoMpTphQmkyEVCqdEymQy0CecEiBTVc7wabKVcZlMJvgULK/JZDJni0h5kqkq+1YonGQy2dSn8iSTydY+hUwmO/qE82iZsSeuW7E+TbYnbswCucoWLpynFCaTqxFVnlvH4LqBTx/F0ks2/noNPmPbSljvG1H2nn34XNFkwbl7UlKekQdsW5N7suagWinbOAg5GtSaAfLj7IrleT6jju61Zl5MknkuTj47b/CQefRky2fbTVcylSefHf8RQqbyfAs7V9v6neXdsTEr35SnCi2/ZwBL+bE8+Sy8j4dMuV2efCaMr2TKIE4+M295JVMuTLa2iHJuQ7f9I4PlqULDx1eFKWHlyecMlmRKWHme63PODynJlMjyPO4SdM6Pm11kypTyPKJCZz5zAEuZWJ47+5z8HBAyJaM8dxtxU1iSKUnluUmFzn9qFpbCZ8eH2ZEpZcPteiNu1gMmjbLSojzXqNDE575iKU19tiOazpJM6TXcdqzQ3KekYymty7NFhaYfXqAwZSWfNRVacaAIlrLYcJtdoXUsyZQlyzODKJbCZzuiWAqfgUfuBhAtOqwSS9nf5zjRogNksZSzfF4jiqXIbZ+ZROuOW8dSVOhnov89NDCJpajQ76symQeTguiFE9cTwDApZxC9pPQHkDcJPa4o9tVEVlN6z4qgNba2+cj/AYafpNCV745TAAAAAElFTkSuQmCC" width="308" height="84" alt=""></td><td>Both in one mode: Bend+ with Amount above 0, Bend- below 0.</td></tr>
+<tr><th>PWM</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAADLElEQVR42u3d3XHbMBBFYTWbRjKu0y2khPglEydj64cUKN7d/e7w2SODe3QWEAlcLiIiIpKaX7/vXM/l7efb85e7JFOx/PF+9dpF6Vq0gCqwfL9P6cMUHfTBUSoDyHwcy68WDQAGpTJemNcVGoIHSmWwMK/wmQYDRGU0mZ8ArFjIhaggcwGZn0W/ZYkIoiIHkvkNlhX4hKh0JvMWlkX4hKh0I/MhLOvwCVHJg/NoLEvxCVEprM09WFbj8y+iakRqkLlTmF/5LBIKlUpkrno4odBQ4VNyp5prhFmfT4hKljYXY1mWTwqVIDLXC7Ps5JNCJY7Mo7AsK08KlZOnmq8gE58im7R5eCvbornV4so5ZL4Oy+LypFB5UUN7Dpn4FGTegPOEVrZRc6vFlaO0eT6WLeRJobJYmylk4lOQmUtmi+YWn/JsQxsxyewrT1NQ2anNUCx7yZNCpR2ZjeSJT9nQ0BYgE58yUJtlyGzX3OJTrmozd/lnjDwtEck32qyHZVN5Uqj8p83CZHaUJz6R+UebtcnsK098IrM+mX3lic+5DW0TMvEpzbTZiszWze3FEu4oOLth2V2eFDprttnzavyv/fsF5Cp9+erpSiZ/Vm9/tAZN4dTfmpg0WIvuPaO2RGRJjzyj17rcb8Ikz9xfidx4ZJJn7k9Ebj8y8Zn7cIUiQKbmNvfJCqWATPLMfSbRkmAOlu5Cd3nueqBEZRAmeeY+KqxEkEmeuS/ZKBRkkmfuGzbKBZn4zH031eKE5R/NbfSLqaqHMMkz95VxZWRI8Zm72YpiMpia29ydVkyQjCF5Ru+BpLYMHXnm7h6oyAwaeeZuHag9M1b4jN7UU80ZInzmboet+AyOyWfuXtjaNmNCntG71KtFQ4HP3PNd6MIIaG6jD3cZW52wJM8Cxy5NEwhh4rPYgWhD6hWW+Cx5VGFvpRAmPssf8tuviGGJz1Yn/PYoaFjis+3Z23WLG5b47Exm0UKHJT6nkFmo6GGJz3tYdiQzHABY4nOiMG/DcC4PIR9DsvmcRObpeGByMJ+bEB3QyoYAg0l5GFFY3kPoeYrW/jVph+iNS7agte9qMxoffVqJMTJF2QwAAAAASUVORK5CYII=" width="308" height="84" alt=""></td><td>Squeezes the whole wave into the first part of the cycle and holds the starting level for the rest. Amount narrows that part from 100% down to 1% of the cycle.</td></tr>
+<tr><th>Asym+</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAAC90lEQVR42u3dW1IUURBF0Z6sEzEYp1NwCPqD2AoNVV2vk5lrR/2ryPLcumBwu0mSpDr9/LX0WdDL95ftj78TYflH3bcfXz+Ple5LC1RhuZjlA6UnEKJUWK54XqksPuhSKi2WucHkK4//DronRqkM5gcsPzvlnh6iGj2YX7B8f1eEqHS0zKUsAyYUUU05yj7DMsAnouo8mJtYZvhEVN1k7sMyxiei6iBzZ5ZJPhFVeZk7swzz+UbUp4ZqyDxqMLN9IqpLcV4+mKk+TaiiZ/OkwYz3iagSZZ7KMtKnCVWQzGsGs4JPRHW9zCtZ3vsMi0+RmTiefOpgnMlH2VI+EdUZs5nIMtunCdV4mXxqpszQo2yRyyFHXB0rswDL7PE0odr5EqiYTD41ZDZLyuRTvWVWesms9vLpFVRbZRZmWWE8TahWv2o2kcmnms1mK5kVDrd8aqrMIuPJpx4eaDtc/3Txiaj+zmZnltV8mlANk1nn5ZNP3cbJLDWefE6fzVky+RSZDrd8isz+4+kKdxbOuSzL+jShg25oPRU/FKPPO20edf2nik/ntWE+SxHls65MLyb9J7T591q2HEwyTagHS0T59Cw6x5I595TLZ/Jgkjl9QvlMY+nr0ojyGfqVEjKdcl3hhg4mmSbUhAaxNJiI8hn6HT9kIspn3GCS6UWUz0SWZJpQV0SJ37nu+gdRE2ow1fSUy+e+LMk0oXwmsiQTUa+gif8x2ksmoibUYGokUT7XsiQTUUfcXJZkus41oUEsDaYJ5TORJZmIOuLmsiQTURMaxNJg6l+iGUo7T+galmQqdEi7+VzG0mCqBtEmE7qSJZkqRrSwyWU/mARLlSRabELXmDSY6nBjVIAolpo8pIlEV55gsVTnIY0gut4klpqi9DKi601iqYlKzyP61FRiqelKjyJ6/yda/9PasVS20hOhvmHYqnQDyHuTWArUPZRuG0km1Qvq8VY/U/r+N/NUTGqG1eO4fvhrPds9SCY1mOtezwNazz1tPuS/AaeCr7jugIeEAAAAAElFTkSuQmCC" width="308" height="84" alt=""></td><td>Squeezes the first half of the wave and stretches the second.</td></tr>
+<tr><th>Asym-</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAAC60lEQVR42u3dUY7TMABF0dksG0GzTrbAEpgPpEIgahIntp/tc5XvzkhweElom48PSZK0aJ/fP+8ff17u56+Kh7QayPIX2iX07UeVA1ctYvIxjVtCmx9RSekbrtJaJouGsanSXavSEiZvmOmgFFTls2wzkleVtiP6P1RpMJYNbud0J0qpRmXZ1klPopQqmmXDqcwlSqmCWGaYjCP6t1KpG8sYk9FEKRWWiUQNqYpljnsGe4lo/98EUT08mMOaTJxQRPXMYE7BMnFCXY6qfDCnY5k4oYZU1wZzXpahE4oolscy12CZO6GIGkwsoycUUTKxjPb5IqoVT2WxDD/FNaErDiaWI04oopPLxHJQn4hOfiqL5dCnuIgaTEf6hCI6iUwsZ/Xpdu7AMrFcxyeiI11kYrnIJSiiBtOR7hPRaJlY8ulCNFcmQnya0CCZBpNPRONu/2DpFpGz3NzBRMWEmtAgmQaTT0TjZGLJp7PcXJk88GlCc2QaTD4RxdKxxi1cZ7nPyPT33oSa0KAMJp9diPrjex1a5c2VA00Clr//qRKffAae+MC5is/BiC7sc/N/ljKhoT7JFJ/Gk0zxyefR3XUy+XRyGyoTTj6NJ5lyC5fPc++1JFPjTeiMPv99C5fZ1MA+yRSfxrP1257JFJ+hMuHU8LeIRsa5/1FbMjXJhA47nvuf4CNTfIZ+tpZM8RkqE05NeAk6As533+dEpqad0PjxfPc1MWSKTzLlFJfP019NSqZWmdAkn8ffeGg2tZxPMqXEU9ze43nqW/bJ1KIT2s/nqS/vJlNLT2hzn2cfS0OmTGhLnxeedkGmTGgbn9ee42Y2ZULb+Lz2eCgyZUIb+Lz84FMyhWhtnyXPIyZTiFb1WfiYcDKFaD2ft1iSKURr+CxkaTCFaLnPI6LlLMkUopUm9AGWZGoyoq2Vbid082uU3TTCUpQ+TvSWSYMpSmv9iHNXoVhK+4TuQz14tRezk0qxlHZplR3XrkUPj359Ad/6HVy2iwDDAAAAAElFTkSuQmCC" width="308" height="84" alt=""></td><td>The opposite of Asym+: stretches the first half of the wave and squeezes the second.</td></tr>
+<tr><th>Asym+/-</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAADBklEQVR42u3dQXIaQRAEQD7rjzj0Tn/BT7APPkDIIMRus1vdkxVzlgRsqnpGE6HLRURERFLz+8+TtS8fPz/2L5+SrMryx6+HaxPRWlqgCpZ7iR5AiFLB8jHRDDCUykSZG1jeq9AQHpQKmZ+JpmFAVJaWeQVQcZCLqJBZIPP60D/bgiIqcpDMOyw7+ERUJsv8imUTn4jKNJnfYtnHJ6IyQeZrLG99dgiikoFzq8zC+wnJRD0j0qM2NxZmc5+ISg+ZVZcTGr1VfEquzILC7Ln5VKESvdUsZtmzPFWoZNVmfWFO8YmonC/zLSyb+1ShcuZAe4TMnptPPuW02nzvKDuoPI24coLMg1j2L08VKgcNtOfIbF6efMp7a/PoUXauT0SlXuZpLKcMtypUigfaFJkjypNPKavNIJl8itpM2WSOHm5tQWVjbYaynFWeKlRmyZxVnnzKCwNtA5njypNPeV6bPWTyKUvVZu7xzzLDrSMiuVOb/VgOLU8VKiNkDi1PPuEcIXNuefK5em22l8mnjKzNITJHD7d8rlibo2SOLs+LI9ylcI5iuUB5qtC1dpszcU59aR2viFiP1tK/ekYT5dPmy3TAp1XN8t+O0vQ+m2jLu5Zry3RksCJRT7/CRJRPawtLMtfdiPKZydJfv1Qon6HnsWQiymdcYZKJqCPcXJZkIqpCg1gqTGdFfCayJFOF8hl6C49MRPmMK0wyEXVElMuSTERVaBBLhYkon4ksyUSUz0SWZCJqC5rLkkxEVWgQS4WJKJ+JLMlE1Iiby5JMRFVoEEuFiSifiSzJRNSIm8uSTERVaBBLhYmoCs1lSeZiRPsoneDz9m3/drBUpCo0qCoVpjQmOpulwpSus26DCt00wSpMGVKkiUR3mMRSphVpCtEdJrGUyUpPI7qvKrGUVZQeR3S3SSxlRaXvInr7qvf9K2gs5VilYVDLiBaBxFJAvU/0NaV1JfnJJJYC6utKq0EyKd2gnm31quX/H6woTMoUqweIffBNCxXdfikmZQGxhesVWtvWmE/jL9+W0uUGISVdAAAAAElFTkSuQmCC" width="308" height="84" alt=""></td><td>Both in one mode: Asym+ with Amount above 0, Asym- below 0.</td></tr>
+<tr><th>Flip</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAACdklEQVR42u3dUU4CQRQFUTbLRgzrdAsuQcPPxBCDURjm9n2nMt8KVFe/ZhIypxMAABjK5e3y+OVjBHYJMuqvAdObXPdfAJpUKVCdh0qBH3rwqgABSBSoWPQShSy9csDilihQuaAlCovYuwN2W7v97/Pj83oBRkponBKFgZkY5/n9eukTBmZonFufEoWBGRenEQoDMzpOIxQGZm6cRiiUGR2nPuEomxunIy4MzNw4jVAoMzpOfcJRNjdOR1wYmLlxGqFQZnSc+oQyc+PUJ3zJzI3TV1AYmLlxGqFQZnSc+oQyc+PUJ5SZG6c+cT9LZR4Zp1tEMDBz4zRCoczoOPUJZebGqU9lKjM3Tn0qE7lx6nNmlspcI063cA1M5MZphA5ZSdcyX7OYhlwvi3Pr02e+9HVvm2f36cG8eFAzWLta2F06TgaXXiq/r5btBoPPa8U4GVw0yz8sFXbXjZPBtoHJblmcDNaWyW5BnAzWlsluQZwM1pbJbkGcDNaW6QZgQZwMrnpj1gY8IU4G2wYmu2VxMlhbJrsFcTJYWya7BXEyWFumGwwFcTK49u0fG3B3nAz2/8KW3aXjZLD8t+/sLh0ng7Vl+gJTECeDDV8ybcCtcTLYNjDZLYuTwdoyHZAK4mSw5yhrA+6Lk8G2gcluWZwM1pbpgFQQJ4M9R1kbcF+cRmjbwLQBl8VphJ7rH0szzW6fyMmHoP6n0YzagCt1Thuh457jNsRusdE5Bic+vq17A56w3TIoUVIZZJBgUhmUZZlgUhkkmFQGGSSYVAaxnGBSGcSt4GMdf38ZYBDHO2aUQWQ5ZpRBPM3x45pv/hoYxC6a/3eBwQy+AGJ4eCAe4Mx9AAAAAElFTkSuQmCC" width="308" height="84" alt=""></td><td>Inverts the wave, beginning at the start of the cycle. At 64 the whole cycle is inverted. Above 64 the original wave comes back from the start, and at 127 it's fully restored.</td></tr>
+<tr><th>Mirror</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAAESElEQVR42u3dbXLTQBCE4Vw2F6FyzlyBI0BBgVESYe3HaHe6593ybypN5nGvVrH18sJisVgsFivr+v7j+jWx3r69zb/4LTGi941o7syv789e/fljaQEVluEjqp+5M/8CQiiFpTXR3sxX+beAQSksn41oOZkf8yfhgVJDmRHzWTL56/svBvnyQxSZmj4ntwoHln8AZM0PUWRKXYKGs0z//gTR6jJlKnQu9jlLhfAQrS7zMaJ+yS9Yirw5QbS0zLzzOZq8laXO9TdEi8pMOp9DybtZSp2PQbSizHTzOSHTcXN/QhQd0kchsj77ZY4XpubNJSq0Vm0mGtEhmfVu/lKhxWTuH9Ge5DGFqe8TolVk7rz+6pdZ8s4vFVpY5p75bE5+S2FqHg5RoeaHQFl89sisd2eJCqU2d/VHW/JFMvHJSi5z3Xw2JF+xldXf3LLF9d/QrvbZJrPkbSUqlNrc2B9XybfJxCcrucx75/Np8j1bWZfNLVtc5w3tCp9XMkseW1Oh1Ob2/vh/8kQy8YlMCZyR8ykkU39zi0/PDe1dPs+SZ7nINC1PLkE9azO4P86S52VpVJ5UqGdtRvaHokyX8sSnZ23G9MeX5Boy8YlM8/mUlum1ucWnz4Y2xucheerjnxrlyRGRVW1O9cchuSRLx/KkQq1qc7w/PGTalSc+rWpzpD/+JpeXiU9kWs2nmUzTzW1pn04y+3z6yTQtz6I+zWqzoz8OT5KuF54jXGozc3/8llk1PBVKbabtD+/kD5+m6Tz3O2V+fcabu/KbouPDz5ld2e1PeZzGFy3GFybWVyXcu7Yuz8fsuh7puZ8XINO3PI+za3mb2vqwHZS+5flpdv3+jASZlKdPqzj55A9I8OnWKjYfKkImm1u32fX40B8yKU/PizH1j8vb1SYHs2XK83J21b9oxlEm5mqUZ8vsin55oulXzACuhs/G2dX92mFksiQ3t12zq+gTmSzV8uydXa0HarjUJsc/9cpzYHa1HkVlJBNYlcpzuFVUfBo9hApVxXzODG7+xx8jk6W6uZ2c3afvPikuQS2eeozMkuU5P7tX6Xb6FK9NWBb2GTK7Den2+EQmS3VzGzi7zT6XEpWVyVa2fHnGzm5bunU+ZWsTluV9hs9uc7oVPpHJUt3c3jS7nT5vJCook60s5Xlzq/QEvMunYG3CEp9LWqUnXXyFqsmkMPG5cHb704X51JQJCC4+F87uqM9ZojoyKUzKc1+rDAWc8qlTm7DE5+5WGUo3WKEiMilMfOaY3Yl0fUQVZMISn8lmdy5dE9H0MmGJz6yzO53uGdHcMmGJz/StEpHuhGhimbDEp86VWFC6f0OfVSYs8Sl4RhKdLhsAWOKzjWXO/d7jZ4t433lg2OshyY/BSj/BErf7JtN9CbiFByapUIvCDHkDaki3AAwmWR8n+PkQa7HsJXr8TxgiNK8o9l9j+So9fZGumdbYy2aUfgI3VlZ4m3kbVQAAAABJRU5ErkJggg==" width="308" height="84" alt=""></td><td>Plays the wave forward in the first half of the cycle and backward in the second. Amount shifts the midpoint of the wave within each half, and 64 is centered.</td></tr>
+<tr><th>Quantize</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAADF0lEQVR42u3dYVLbMBCAUS7LRTqckyv0CG2nQJqktiMZW9ldvW/8k4Epk1cZxdq8vEiSpFr9/DXgevvx9nH5fUs9OF/f164Lqk9a61+5df35EX+7/26SenEeAHIJ53WUSh04Dza5iZNS6THOs0y24aRUWvbwgfMUk9c4B1xSGZafa9TmhtATr77FHE6VYrm+IZSPKJwqxTIDzlaicKoUyzw4HxOFU6VYZsO5RRROlWKZE+cyUTiVS2bTl+bEeU0UTtVaMEvg/OcTTo1uzNv3mXFebms9V6ThOM94y77e5VSaYuKcmuXSqTQvHD0f5+wL5tJbKZZQPR8nlhvvc/Kpp+Eks/E8txeRxuF0K9v++J5bXI3DieXuYQteTToRJ5m7T6XwqbNwupX9/nlOt7g6HieWB05C4FOH4STz8DElfOownOyZIaZABZ++VeDq/jMeTt3cd8E57EQonOr7iwjOOD7hJPNmrwLOOD7hJPP/t1JcIXzCOTPLhf19OONsEcFpwYQz6BIKJ5lwBvUJJ5lwBvUJJ5lwBvUJJ5lwBvUJ57wbs3AG38KF04IJZ0yicJZu2nHsheZW+z3kvlT1/1Zna9Pf/qjsjY+pFNn39lQYp3lOuc/WqzZOkxCNjFJonHzGx0nmvDj5jD8J1ct2Xpx8miGuuDj59OkbiovTFq7PrVJcnJZQn/io0Dj5fBZOMuF85zMgTjLhHPKJD+B14iRT3e3ZnICzB6ftHx1AFM4zju9hqYE+4ew6WyuN8wmnqRQK+iconOY5KegSCqdJiArqE04zhBX0FhfOxoeW4dToJRROHyqloD7hbHwKEk6NvsWFs/H8HZwavYTC2XhsAE4N9jn5UPmOA+twanQTD5Xv+4fDqfE4K0w8GXO2ThqPM/2J7R45DpcoH87ES2jPxGcylRJnVqJtQ2WxVHqc+Yiu48RSBXFmIro+txJLlcWZg+jSaDwslR9ngQF/Xzix1NR1AxiCE0vpnuhjD2fivDwhjKXUr/QEnDc/1LN10k6lx+G8N+nBV2m30u+fSrv/bp5Kl46C6qn0S78BLsd9lSu865IAAAAASUVORK5CYII=" width="308" height="84" alt=""></td><td>Reduces the wave to a number of steps, like a sample rate reducer that tracks the pitch. Amount goes from 1,024 steps down to 2. At 0 the wave is unchanged.</td></tr>
+<tr><th>FM</th><td><img src="data:image/png;base64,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" width="308" height="84" alt=""></td><td>The other oscillator modulates the phase. Amount sets the depth.</td></tr>
+<tr><th>AM</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAACnklEQVR42u3dXVLqQBSFUSbrRCzG6RQcgr6JKAkUIZ19+qyveLzlpSCL02l+cjpJkqSmnd/P228eRmkXkFF/Tepusu5/ITFJqTQ1D0qlGx7cKwkARKUpDnpE1YXl6fPrzg1RaWi/+b19LN6ylSKqSVmumFxRiqiUwhJRaYTMp1n+Jxp8LurZVpuBWdAnouo0MOsscY1QRXd5m2QPmUaoFC0z3qcRqrxjcZjMOj4RVcbAHCmzgk8jVG2WsnxKuUvZyj4RVTOZRXwaoWopk0/psjxLk1nNJ6La51U/U2Ydn0ao+snkU2Sm3/hUo5PMQjIL+kRUG17Xa8ks5dMIVTOZfIpMPvnUQds/pWXyKds/fNoikqXs/D6NUHWSyad+KnKFgUlPMvnUusalKwxEHR7TnmTyqQcv/7FyNZADj5Orr5g0kclnK5av+inWkUdL+pe/hvm0hYtllNK+AzN8hN67LCKfDz2AhV/Tn1uIT+/z8AG+fjce/GfNn8Rhj8zGp0PHr4V22nKgNGr588TLqyZeFDkxcWJihOZuJ9jSs6WHaPQWnzfDvBnWm2j2W9g+RkImpbkf/vIBTDK1YDXtIPDVBTKVeyj40h+Zyt0S9HV5G7PKfc32QzMGpixxySRTzXySKT7JJFO2iFxQQ1raIiLTwBSfZEqz+CRT3U9BM31WkOkkU/u/6qf5rCPTIaROPsmUEn3Gy7SU1TGHXcTvDxqY0prP8UTJlBKXuNkyLWXVdYlbQaZDQv18Bss0MJXdfj6zf2wWS9Xx+VqiBqaUOEINTCluhAYvZQ1MdSWKpTSa6LrS7MvdYalpu/pE0fLl7rCUHOhYSgUPeiyFaBwALKW/GI71EHI3JEqZlCLBMCm9jNB2Ra/9a5Ju03ruNs2j8Q0gNu7TJ2RjpAAAAABJRU5ErkJggg==" width="308" height="84" alt=""></td><td>The other oscillator modulates the level. Amount sets the depth.</td></tr>
+<tr><th>RM</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAADbUlEQVR42u3dUZLaQBCD4b1sLpLac+YKOULyshUK1kkWMHZL86n8DKbRb/WM7Zm3NyIiIlpU79/fnz+UkeglQI76NKLVmcz9CiJMopSoGg+UEm3w4KyIAABRogrTQ5Rg6cyJTjL3289f2wdE6UXKt9yBBfr24/YILBlEWa6oRp8L9LeSSVHaxXVft9yKiH69RsnFwmdqGMSmwk7Dy7tqJELp4DBYjs/Hrl75xcJnKpkrtLjPBmYLnxDNI7M7QncmM7lS+Ewls4/PDy/uXqN8PiGaR2YTn68lM7xS+Iwks4PPI8jEJx1PZrTrLm3bATX6U6nkSxhE94fzGNdlGe9itcPIzG8z8BkWm4nGO4dMfNIpZKYY76o9O75ARXxCNInM+ca7stRZBQoffIrQmKFmEJ+DyGy5B4XPpNgc671bG51bHXwi83TvDR0gDSlQRXNrCBrT0E4Lhg3TzCGz6wFIfMbE5gTvTSezKDzxmRSbp/OZQWbd2z34zIjNE+0XQyY+kbmO/bYnJyaXpq65NUUU0NAez+e2IeaTWfrqOj458H+t7Py6NIYnPmNi89XrD0W2smssnbY6n4v7sIFMfCKzz4fbT/8kVqS3uV2Xz2gfPoPo6OfyhKcp3GXduPGKSUEtqsNzuQitceN9Kfp5L7SCKtyUo+kXXR8ffPb+wM4/0e6DPR3Rv//aFS6v1e2Pm2PNTZGBiYGJ8JwbIKb0TOkJz9ET8W6GCUzhOTc6PEaCTHzOdacHMJGpuZ372LRXF5ApPOeGhpf+kCk85/rS6/ImZoXn6MSw0IzAxOdcU1qiDZma27mmtLgpMoXn3LiwLDgyhedcR9pQw/SP8BztSFtRCUx8znWkTRyRqbmd60jbHyNTeM7NiqsBkv3bDTLxOc2OZ/JZQSaGWvgcacdz+EQmDRp8DrbjpT07jM9YMrWydeGZEBTH8Rkbm7Cs4zPHi0fwiUyawmeaF1/LZyaZWtlGPpNTQjUEZi+f+ROSi1dDYDby2bTY/i7rD8WSiYYuPutWwXk2QjNH3cisS4zi7T0erkbifBhVOXKFfaPuumAJTDrOkZumXHA7t7qCwLLLlMtvsXgZiCYXBJbUjGiouWFJEHW2REwPS6I4AGBJdAvDuTwMOQ0ilGKSaCQwmCTaDaHnKdr304hoG63Hjppq/AbAuNCZJwMuOAAAAABJRU5ErkJggg==" width="308" height="84" alt=""></td><td>Ring modulation. Amount goes from the original wave to full ring modulation.</td></tr>
+<tr><th>FM Noise</th><td><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATQAAABUCAIAAACDYFwmAAAH0UlEQVR42u3dC3LjNgwGYF22F+nsOXuFHqHNNqlFgj9A8CmS+jGencRry4qtz3yD18VgMBgMBmOB+Puf3zfP/dojtSeKH4Kn//rzV3jn16/hLbwfPkA8veZsxf86/zQGY4a9apzZx5s4sS5x2K8f/vhLVZecjHo0D07Pg1veXgajA85sYZJe90IUMmnJCW/fGsWvJTjlC4UHLCnV+3y1MRgzcKbXsYCEHp83+TnI1w+fW3iP56zCXyHvLjj91WMGo2eTUqsHenB+CCXHiXAKNn6c2lnBMjx+SnQCqTRnHVj8jf6vNgajD87SQkbBKT004kx9GgWjWXL+PrG0KQsL6kE4SZcxD2fg5+7gScF0wSlEpXQdOKMz7IIz211MnIwHcd49MfA4y+CUZTtxMg7GGY2IiOt4EE7twalbHeenqH8MJ5UyvDirOjZ/WIprWkMIGdThDB+ZvpaBE43Q3C3kUpxajxRxMjrjTEuhwjYnwKnVMKFA4+bB6SENR2j+v//ni8aJ0+guJk7GIzjl0IjAqXkYitNf3uZwRvXzLM60TNbeZ2PWFGNrPsNxau23ipJTq7I24tT4NeI07odfXsRJnAvivAvMw3AqT/wpRYmTcUjJaXT2LILT/8T/VsyA6U0tOP1NUwZx2jijqzOL0+6J3RDnJVa0FeFMv+Dg8BLj1TizV4OCU9brFsFZRLcZ52esBXTkEidxPoizrFp7Ls7PXAviJM4lcLrWTB+DMz0OfH/Ed5axtA3iNFbAMd6LM7sYKpgimx9efzdOMIW4BSeVHovTs4Qa9sGiahvGqV1PC+Ksm7pQgjPqJarGyfrtvjgLPq8eOOUUWThJ9W04xWzEZIpi9F1WhLO08Um96+AsyzLVCSf+Xs+udT4VZzpVGN25Fk4aHo3TdtQXZ7Ty2MZpLAF7G040ESoaaBmEkwXse3DKjg3i9OBUZilGAy2eWgZxEqd20FvmszhH32bhvKu4xEmcBZ9cctBIpoZTu9BtnAaMZ3HWPbcEZ5RaoRpndl7uVZL7m7EuTiPDlTLOOQRneyFGnMT5BpzqqxJnD5yt1VrifBFOYyFYKU54/Z2N0870R5xvxul6tx04QcrzB3HOvDW+qIEzu21ENqWLP/8QcXZnZnTQOPtuuuCUk/K0em8pzupprsSppWggzlfhjBYiEud0nPk3uRqnkQmFsThOOfXH3ghoAs5HbhNw2pXVK8rx2w0nzN9JnFvgBPPy4DZbnmzOxFmKU+nZBqsLNJz2VsVwTzfi3AInnpcH9yOow+m84lfA2W67H867/W/j9OSVJ84dcarz8uAHXIHTr444UZtTLjQrwmnshvpmnNmN2FfAac3LI841cMqFZsS5Nc7Ma4mO++wkhGk4D7j5G9glOKOFZsS5IE5j1gAU5KrWOlNjEOcWON37iBPnPjjDK4A4G3GKt7EUp72hqPgh/Vc7WnhWj8yLXO1jKhpRdw6GaRdDAc7Up5alyuimLxoue883tLFhrv3OZJccwI3b0MZn6kRc4rRx+rcF8OOEjtbC+ar6EnHuiNNujPTDqW4YOQonI33TBuP8/iHKpUCcy+O0dnMlzocHrHvjjJZrE+fCOOVsAuIkznk493L+BM7ooyTODXAaI5NunFEVlzjXrNaKj7IAp7aZJHEujjNtfxLnSjijvWr743zzuMjiOGEpSpzESYPL4pRZLIizO850To42cKp91sS55RjMUyVnY1p94nTm3yLOjXFmm/oL4tT6FxfHmSaLacZp5d8izhNwXlcvnFGbZyjO68rPwV52fQJ8D8txZvJvEeexOOH7T5yDcBalaEtzPvXH6VxHQ5z74IwGwStwOiurh+G8rjqceL5AN5wehMRJnH6caxLdHmffoQLGNJzaocIde4mzB065CRVxEqeF0zhUuCqCOP04lWFMucSkM054WTDOxanmCuuLU0uquhdOY6Al7P4hTuLshROnIyLOC6XeRg8G7xtxEudCOLUZNqfjlO0C4iTOEThB9WxZnN0brlU4QfZ94iTOMpzpf+VwqqUocYrl7No+ccT5IpxFn10bTtyO2g5nEWDiZCyNE4184IHQt+KMBkuIkzgn4VSGJfFA6EY4na/lxmmNfM7DyXgtzmTRk4pTW6W9CM7LvYWUiVPuVUucDO9nMRgnzqjQiLPR53ScxjgncRJn4eONRUWP42wvPGfhxNPxjL2hhuNknIG5N061WqvN884uP3RuUurcaMiTasSNU25vQZyMGTjT4ktLgGriBHnDjsD5/XfV4DSa1k04GcdXg7fDqRVNI3GCwRLiZGyAUzMDB+UbcRr1xmz6ySqcan/sBJwM4lT3ovfjVC7Kuyo4Aqfh0CgqfTjxvIIinJ4RI+JkPIUzrBNG13o7TvjgHjjvs61eleIfziVORk3HntFvZGS1hqmJgvWNctwFvqjWbhyNU6TGg+n20uGoCpwwiyWDODvgTK88B065KUgpTuNMNJwpaWjVHiuCRSU8AeJkLMFbW7MG84aZWziPwqnVJ9HoiPzKmIOT45SMqTgvZcWpssj708C7p8Jps+eNEzNqvwgnLr274yxq0jMYq+H8PEkWX06ZpTjhfEOIMy38e+GsbmgwGK2t1ixO44AVeVjtHfXi8tlDdxJOBmMhnJ6rFj0rrPqmN3F8/L+eP8fGmZ3/6Ekc0xb/Ai+Yx3xLq17mAAAAAElFTkSuQmCC" width="308" height="84" alt=""></td><td>Noise modulates the phase. Amount sets the depth.</td></tr>
+</table>
+
+<h3 id="warp-fm">FM, AM and RM between the oscillators</h3>
+<p>The display shows the direction of the modulation. On oscillator 1 you'll find <samp>FM 2&gt;1</samp>,
+<samp>AM 2&gt;1</samp> and <samp>RM 2&gt;1</samp>, where oscillator 2 modulates oscillator 1. On oscillator 2 it's the other
+way around, with <samp>FM 1&gt;2</samp>, <samp>AM 1&gt;2</samp> and <samp>RM 1&gt;2</samp>. You can use both directions at the
+same time.</p>
+<p>The modulation includes the warp of the modulating oscillator, so you can use the warp to shape the modulation. The oscillator
+level on the MIX page doesn't change the depth, so you can turn the modulator all the way down in the mix.</p>
+
+<h3 id="warp-midi">Warp controllers</h3>
+<table>
+<tr><th>Controller 80</th><td>Mode of oscillator 1</td></tr>
+<tr><th>Controller 81</th><td>Amount of oscillator 1</td></tr>
+<tr><th>Controller 82</th><td>Mode of oscillator 2</td></tr>
+<tr><th>Controller 83</th><td>Amount of oscillator 2</td></tr>
+</table>
+<p>For the mode, 0 is Off and 1 to 17 select the modes in the order of the table above. Higher values select FM Noise. Make sure
+<b>Control Receive</b> is on.</p>
+
+<h3 id="warp-sounds">Sounds and firmware 1.11</h3>
+<p>Warps are saved with the sound. Firmware 1.11 can still load a sound that uses warps, but you won't hear them. If you store
+the sound there, both warp modes are reset to Off.</p>
+<p>Init Sound and Random also reset both warp modes to Off.</p>
+
+<h2 id="spread">Voice Spread</h2>
+<p><b>Spread</b> is a modulation source you can use to distribute parameter offsets across voices. Each new note receives a value
+that persists for the duration of the note. The values are six positions around zero, in this order:</p>
+<table>
+<tr><th>Note</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+<tr><th>Value</th><td>−1</td><td>+1</td><td>−0.6</td><td>+0.6</td><td>−0.2</td><td>+0.2</td></tr>
+</table>
+<p>The seventh note starts over at the first position. Two consecutive notes always land on opposite sides.</p>
+<p>Spread is the last source in every list of modulation sources, after MPE Y, so you can just turn the dial all the way to the
+right. The amount next to it sets the width.</p>
+<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>Spread on pan, with an amount of 40</figcaption></figure>
+<dl>
+<div><dt>Pan</dt><dd>Set PANMODS on <b>VCA&gt;Volume&amp;Pan</b> to Spread, and the notes of a chord spread out between left and right. PANMODA sets the width.</dd></div>
+<div><dt>Pitch</dt><dd>In modulation 2 of an oscillator, each note is slightly detuned. An amount of 8 is 12 cents at the outer positions, 16 is 50 cents and 32 is two semitones.</dd></div>
+<div><dt>Cutoff</dt><dd>In modulation 2 of the VCF, some notes are darker and others brighter.</dd></div>
+<div><dt>Start wave</dt><dd>In modulation 2 of a wave, each note plays a different part of the wavetable.</dd></div>
+</dl>
+<p>Modulation 1 also has a control. Select Spread as the source and ModWh as the control, and you can open up the spread with the
+mod wheel.</p>
+<p>In the play mode Legato, a tied note keeps the position of the previous note. In Multi mode, notes are counted separately for
+each part.</p>
+
+<h2 id="effects">Effects</h2>
+<p>Each sound has one effect, and every setting takes modulation. Effects are end-of-chain style stereo effects. Due to the
+internal architecture of the Waldorf M, using effects sacrifices 2 voices on an 8-voice M and 4 voices on a 16-voice. Switching
+off the effect restores full polyphony. In a Multi, all parts share the effect of the first part that has one, and MIX is
+separate for each part. The effect takes voices from the parts that have the most, so each part keeps at least one.</p>
+
+<h3 id="effect-pages">The Effect pages</h3>
+<p>Press the <kbd>Mix</kbd> button until the display shows <b>MIX&gt;Effect</b>. The first press opens the mixer, the second
+the digital filter and the third the effect. Turn the <kbd>Sound/System</kbd> encoder to get to the other pages.</p>
+<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>Spiral: each echo is a little higher than the one before</figcaption></figure>
+<dl>
+<div><dt>Effect</dt><dd>The effect type, the two main settings and MIX.</dd></div>
+<div><dt>Effect2</dt><dd>The other three settings, and LOCK.</dd></div>
+<div><dt>EffectMod1–4</dt><dd>A modulation source and amount for each setting. The first setting, TIME or SIZE, has two.</dd></div>
+</dl>
+
+<h3 id="effect-types">Types</h3>
+<table>
+<tr><th>Spiral</th><td>A delay with a frequency shifter in the feedback loop, so the echoes climb or fall. SHIFT sets how far each echo moves in hertz, and SPREAD moves the left and right sides apart. With a short TIME and SHIFT close to 0, you get a phaser or flanger that never turns back.</td></tr>
+<tr><th>Crystal</th><td>A delay with a pitch shifter in the feedback loop. PITCH shifts each echo by semitones. The sound is cut into small pieces, and WINDOW sets the length: short pieces buzz, long ones overlap.</td></tr>
+<tr><th>Hall</th><td>A large reverb. FEEDBCK sets the decay, and from 112 up it never ends. SHIMMER adds an octave to the tail.</td></tr>
+<tr><th>Room</th><td>A small, dense reverb. DECAY sets the length, and CHORUS modulates the tail.</td></tr>
+</table>
+<p>TIME ranges from 0.25 to 388 ms in semitone steps, so 12 steps up doubles the time. Changing SIZE on a Hall or Room bends the
+pitch of the tail, so it's worth modulating. TONE is darker below 0 and brighter above. LOWCUT keeps the low end out of the
+reverb.</p>
+<p>MIX sets the levels of the dry sound and the effect, and the display shows both. With Spiral and Crystal, both are at full
+level at 64. With Hall and Room it's 96. Above that the dry sound gets quieter, and at 127 you only hear the effect.</p>
+<p>To tune a Spiral or Crystal to the notes you play, set TIMMOD1 to Keytrack, TIMAMT1 to −64 and TIME to 47. Lower TIME values
+raise the pitch in semitones.</p>
+
+<h3 id="effect-lock">Effect lock</h3>
+<p>With <b>LOCK</b> on, effect settings are persisted as you browse presets, overriding the effect settings saved with each
+sound. Turn display dial 4 on <b>MIX&gt;Effect2</b> to switch it on. The display shows LOCK in the picture of the effect.</p>
+<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>The effect stays for the next sounds</figcaption></figure>
+<p>You can still edit effect settings. <b>Store</b> saves the effect that came with the sound, not the locked one. To store the
+effect you hear, switch LOCK off first, then store.</p>
+<p>When you switch LOCK off, you'll keep hearing the same effect until you load the next sound.</p>
+<p>LOCK isn't saved with the sound. In Multi mode each part has a separate lock. All locks are off when you power on the M.</p>
 
 <h2 id="panel">Panel</h2>
 <h3 id="knobs">Knob modes</h3>
-<p>After you load a sound, the knobs with end stops no longer stand where the sound’s values are. <b>Knobs in Single</b> and
+<p>After you load a sound, the knobs with end stops no longer match the values of the sound. <b>Knobs in Single</b> and
 <b>Knobs in Multi</b> set what happens when you turn one.</p>
 <dl>
-<div><dt>Jump</dt><dd>The value jumps to the position of the knob, as in firmware 1.11.</dd></div>
-<div><dt>Pickup</dt><dd>The value stays until the knob passes it. From there it follows the knob.</dd></div>
-<div><dt>Scale</dt><dd>The value moves at once, in the direction you turn. It moves faster or slower than the knob, so that both reach the end together.</dd></div>
+<div><dt>Jump</dt><dd>The value jumps to the knob position. This is the same behavior as firmware 1.11.</dd></div>
+<div><dt>Pickup</dt><dd>The value doesn't change until the knob passes it. From there it follows the knob.</dd></div>
+<div><dt>Scale</dt><dd>The value starts moving right away in the direction you turn. It moves faster or slower than the knob, so both reach the end together.</dd></div>
 </dl>
-<p>Until knob and value meet, the bar at the top shows the value, and a white mark shows the position of the knob. Loading
-a sound, choosing another part or changing the value in another way starts again. Master Volume always jumps.</p>
-<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>Pickup: Cutoff stays at 87 until the knob, the white mark, gets there</figcaption></figure>
+<p>Until the knob and the value meet, the bar at the top shows the value and a white mark shows the knob position. This starts
+over when you load a sound, select another part or change the value some other way. Master Volume always jumps.</p>
+<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>Pickup: Cutoff stays at 87 until the knob, the white mark, gets there</figcaption></figure>
 
 <h3 id="shift">Shift shortcuts</h3>
 <dl class="wide">
-<div><dt><kbd>Shift</kbd> + <kbd>Sound/System</kbd></dt><dd>Goes on to the next section when it reaches the last page of one. You can walk through all pages of a sound without the mode buttons.</dd></div>
-<div><dt><kbd>Shift</kbd> + display dial</dt><dd>On a modulation source, goes to the next group of sources: wheel and bend, LFOs, envelopes, MIDI controllers, assignable controllers, keyboard and so on.</dd></div>
+<div><dt><kbd>Shift</kbd> + <kbd>Sound/System</kbd></dt><dd>Continues to the next section after the last page of the current one, so you can walk through all pages of a sound without the mode buttons.</dd></div>
+<div><dt><kbd>Shift</kbd> + display dial</dt><dd>On a modulation source, jumps to the next group of sources: wheel and bend, LFOs, envelopes, MIDI controllers, assignable controllers, keyboard and so on. Spread is the last group.</dd></div>
+<div><dt><kbd>Shift</kbd> + Wavetable dial</dt><dd>Changes the warp mode of that oscillator, in the Classic and Modern modes.</dd></div>
+<div><dt><kbd>Shift</kbd> + Wave dial</dt><dd>Changes the warp amount of that oscillator.</dd></div>
 </dl>
 
+<h3 id="store">Store to the last slot</h3>
+<p>Press <kbd>Store</kbd> on the open Store page to go to the slot you stored to last. It's a quick way to store sounds
+one after another: <kbd>Store</kbd>, <kbd>Store</kbd>, one step of the Single/Multi encoder, <kbd>OK</kbd>. In Multi mode it
+goes to the last arrangement. The M remembers the slot until you power it off.</p>
+
 <h3 id="vmax">Voice limit</h3>
-<p><b>V.MAX</b> limits the voices a sound plays in Single mode. Press <kbd>Shift</kbd> + <kbd>Mode/Map</kbd> to open the
-Voice Allocator page and turn display dial 3. <samp>All</samp> uses every voice of the unit.</p>
-<p>With a long release and V.MAX at 3, a chord of three notes rings until you play the next one, which takes over its voices.
-With 6, the last two chords ring. In an arpeggio, V.MAX sets how many notes ring at the same time.</p>
-<p>When you hold more notes than V.MAX allows, <b>V.STEAL</b> selects the note that stops. Notes held by the sustain pedal
-give up their voices as well.</p>
-<p>V.MAX is stored with the sound. It has no effect in the mono play modes or in Multi mode, where the Multi sets the voices
-of each part.</p>
-<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>Three voices: every new chord of three notes ends the last one</figcaption></figure>
+<p><b>V.MAX</b> limits the number of voices a sound can use in Single mode. Press <kbd>Shift</kbd> + <kbd>Mode/Map</kbd> to open
+the Voice Allocator page and turn display dial 3. <samp>All</samp> uses every voice of the unit.</p>
+<p>It's useful for sounds with a long release. With V.MAX at 3, a three-note chord rings until you play the next one, which takes
+over the voices. With 6, the last two chords ring. In an arpeggio, V.MAX sets how many notes ring at the same time.</p>
+<p>If you hold more notes than V.MAX allows, <b>V.STEAL</b> decides which note stops. Notes held by the sustain pedal can be
+stolen too.</p>
+<p>V.MAX is saved with the sound. It doesn't apply to the mono play modes or to Multi mode, where the Multi sets the voices of
+each part.</p>
+<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>Three voices: each new three-note chord replaces the last one</figcaption></figure>
 
 <h3 id="gray">Gray parameters</h3>
-<p>A parameter that has no effect with the current settings is gray, and its dial does nothing. For example, Travel is gray
-in the Classic oscillator mode, and the digital filter is gray while it is off.</p>
-<figure><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAADwCAIAAAD+Tyo8AAAKtElEQVR42u3dXZKsNhaF0ZpOv9kRHkXPww8Oz+JGza9ncHso145uRzmdgHQkJJDE2nEeqkgScdh86AdBfnwQERERERERERERERERERERERERERERERERERERERERERERERERERER0QP1+e1TCDFpuIIREREREREREREREREREa2tf/3nx2ucXO3GQut27K2IVjlGNtLkSHYy6IJTDnrtXT86sm3P7+aFntmrNQBuvv8Anone9GkXXO2uQptfVjod237ncVuDADwZwNmFwdVuKfT1TB0K4CvP47YGAXjW6nd3eXC1uwrdVjsABvBzq9/tR8HVRii0K8Bv9Xy8335Bx7voi8Ghh3gTqXQwEsB9Ad6tDFvVV10LvQDgLG+DAxxPId55KT0gU4yTz90BzrJUbUPXQq8BOH4Ju3EQ60wKFaMP2a1NNMA2McC7LZzgaiMUek0TOl7iXbeRrhw+bLUanQI4UQEGVxuh0CcDnMU43mBuuFpRK50qAT5q5BStNkKhAE4wHE+tOcDXJP5QgLM2lI523FgogLM9TwAvCHBRQ7cVwD0KBXAFSwBeZxAr3ZptCHCnQgEMYDXwZDOxFgO49zUxOLnNINbElfD5OwFNSOgBzJIAf4x9fwjAl1bC5+/Fxx8SbFjopADHe/4NAW515NsWSmfP2obPA5c+pt/qIeSuzwOfnGAYn1M5go83HhA66/3J1T5KHoWd6I0c/c7X5q8QaHJIs48fFDVJPMxARERERERERERERERERERERAvq89unEGLScAUjIiIaQYn592KW4O9j/f3fzwv9+l3MG1mAHaKF/WUwgAWABYAFgAWART3APzZKfJT+9Oij1z1r+1F6DwHM30cA/PblryWJg1X0UWKDJz+K7A+A+QtgBgOYvwBmMID5C2AGAxjApwxODzwweHaA+TvxKPTrka1wsS4eO954/Sg0fxevges863cZdoVuWwPzd2WA05dhBs8OMH8BzGAA83f+QSwGrz2Ixd8VAK4Y/7hyAJPB/PUwg/AwgwCwALAAsACwADCAHSUACwALAAsAi+63kXaH9etuGLSd9XrBBm+8gVGXUcVtJP4u42/U4Fa39c4fguYT68/ck+xk8/UA83dSfxkMYP4CmMEA5i+AGQxg/k4GcN00+kEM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" width="320" height="240" alt=""><figcaption>Classic mode does not use Travel</figcaption></figure>
+<p>Parameters that have no effect with the current settings are gray, and turning the dial does nothing. For example, Travel is
+gray in the Classic oscillator mode, and the digital filter is gray while it's off.</p>
+<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>Classic mode doesn't use Travel</figcaption></figure>
+
+<h3 id="envelopes">Envelope pictures</h3>
+<p>The envelope pages are redone to show the actual curves the M uses for each envelope stage. The dashed line is the end of the
+note. A stage that takes four times as long is twice as wide, so short and long stages both fit.</p>
+<figure><img src="data:image/png;base64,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" width="320" height="240" alt=""><figcaption>A Wave envelope that loops while the note is held</figcaption></figure>
 
 <h3 id="standby">Standby</h3>
-<p><b>Standby</b> on page S4 switches the display and the LEDs off after 1 to 120 minutes without a touch of the panel.
-The M keeps playing. The first press or turn only switches the lights on again.</p>
+<p><b>Standby</b> on page S4 switches off the display and the LEDs after 1 to 120 minutes without a touch of the panel. The M
+keeps playing. The first press or turn only wakes up the panel, so you won't change anything by accident.</p>
 
 <h3 id="led">Single/Multi LED</h3>
 <p><b>Single/Multi LED</b> on page S4 sets what the LED of the Single/Multi encoder does.</p>
 <dl>
 <div><dt>Blink</dt><dd>As in firmware 1.11: on in Multi mode, blinking in Single mode with MPE.</dd></div>
-<div><dt>Fade</dt><dd>It fades slowly in Multi mode and is on in Single mode with MPE.</dd></div>
+<div><dt>Fade</dt><dd>Fades slowly in Multi mode, and stays on in Single mode with MPE.</dd></div>
 </dl>
-<p>In Single mode without MPE it is off.</p>
+<p>In Single mode without MPE the LED is off.</p>
+
+<h3 id="program-change">Program Change</h3>
+<p><b>Program Change</b> on page S5 sets what happens to sounding notes when a part switches to another sound, whether that comes
+from a Program Change, an editor or the panel.</p>
+<dl>
+<div><dt>Tallent</dt><dd>Sounding notes are preserved during program changes, so there's no sudden interruption of sound. This is the same behavior as the Microwave XT. Notes triggered after the program change inherit the new preset. This is the default.</dd></div>
+<div><dt>Stock</dt><dd>As in firmware 1.11: the notes of the part stop.</dd></div>
+</dl>
+<p>Notes from up to three earlier sounds can ring at the same time. If there are no free voices, a new note steals the voice of
+an old one. In the Modern mode, ringing notes stay at the current position in the wavetable. There's only one effect, so ringing
+notes go through the effect of the new sound. A Multi with all four parts enabled has no room for earlier sounds, so the notes
+of the part stop.</p>
 
 <h2 id="multi">Multi mode</h2>
 <ul>
 <li>With the voice expansion, a part can use up to 16 voices.</li>
-<li>Each part with a mono play mode keeps its own held notes and its own sustain pedal.</li>
-<li>Bank Select and Program Change load the sound for every part on the MIDI channel, also while the Multi page is
-open.</li>
-<li>A part with <b>Lock VCF</b> on keeps its filter in step with the others, Envelope Amount, Velocity and Keytrack included.</li>
+<li>Held notes and the sustain pedal are separate for each part with a mono play mode.</li>
+<li>A Program Change loads the sound for every part on the MIDI channel, even while the Multi page is open. Bank Select takes
+effect with the next Program Change.</li>
+<li>The filters of parts with <b>Lock VCF</b> on stay in sync, including Envelope Amount, Velocity and Keytrack.</li>
 </ul>
 
 <h2 id="midi">MIDI</h2>
 <h3 id="clock">Clock</h3>
-<p>With MIDI Clock Mode at Auto, the arpeggiator follows the clock that comes in. The M goes back to its
-own tempo 0.3 seconds after the last clock. With Int it ignores the clock of other devices.</p>
-<p>A Global LFO with MIDISYNC on follows the clock in use, with the arpeggiator on or off.</p>
-<p>The ARP page shows the tempo in use at the lower right. The <samp>BPM</samp> value belongs to the sound and sets the
-tempo of the internal clock.</p>
+<p>With MIDI Clock Mode at Auto, the arpeggiator syncs to the incoming clock. When the clock stops, the M goes back to the
+internal tempo after 0.3 seconds. With Int, the M ignores external clock.</p>
+<p>A Global LFO with MIDISYNC on follows the active clock, whether the arpeggiator is on or off.</p>
+<p>The ARP page shows the active tempo at the lower right. The <samp>BPM</samp> value is saved with the sound and sets the tempo
+of the internal clock.</p>
 
 <h3 id="sends">What the panel sends</h3>
-<p><b>Controls Send</b> on page S2 selects the outputs. These changes now go out too:</p>
+<p><b>Controls Send</b> on page S2 selects the outputs. The panel now also sends:</p>
 <ul>
-<li>parameters that have no controller, as System Exclusive messages</li>
-<li>a sound you load, as Bank Select (controller 32) and Program Change</li>
+<li>parameters that don't have a controller, as System Exclusive messages</li>
+<li>the sound you load, as Bank Select (controller 32) and Program Change</li>
 <li>the settings of a part</li>
 </ul>
 
 <h3 id="nrpn">NRPN</h3>
-<p>NRPN reaches every sound parameter. The number is the parameter number in Waldorf’s System Exclusive specification. The
-<a href="https://github.com/brandon-tallent/waldorf-m-tallent-edition/blob/main/PROTOCOL.md#nrpn">protocol page</a> has
-the details.</p>
+<p>You can control every sound parameter with NRPN. The number is the parameter number in the System Exclusive specification from
+Waldorf. The <a href="https://github.com/brandon-tallent/waldorf-m-tallent-edition/blob/main/PROTOCOL.md#nrpn">protocol page</a>
+has the details.</p>
 
 <h3 id="mpe">MPE</h3>
-<p>The arpeggiator plays the notes of an MPE keyboard. A note starts with the pitch bend, slide
-and pressure its channel already has.</p>
+<p>The arpeggiator now works with MPE keyboards. Notes start with the pitch bend, slide and pressure already set on the
+channel.</p>
 
 <h3 id="editors">Editors</h3>
-<p>An editor can read and set the sound and the settings of each part of a Multi without storing them, and it can send
-Transitions over USB. The
-<a href="https://github.com/brandon-tallent/waldorf-m-tallent-edition/blob/main/PROTOCOL.md">protocol page</a> describes
-the messages.</p>
+<p>Editors can read and set the sound and the settings of each part of a Multi without storing them, and can send Transitions over
+USB. The <a href="https://github.com/brandon-tallent/waldorf-m-tallent-edition/blob/main/PROTOCOL.md">protocol page</a>
+describes the messages.</p>
 
 <h2 id="tuning">Tuning tables</h2>
-<p>Tuning files are in the <samp>TTABLES</samp> folder of the SD card. The M does not create this folder: make it on a
-computer before you save a table. A tuning table plays as soon as you load it. In a tuning file, each line has a note number and a frequency in Hz, such as
-<samp>69 440.5</samp>. The part behind the point is a decimal fraction. A line that does not start with a number is a
-comment.</p>
+<p>Tuning files go in the <samp>TTABLES</samp> folder of the SD card. The M doesn't create this folder, so you'll need to make it
+on a computer before you save a table. A tuning table is active as soon as you load it.</p>
+<p>Each line of a tuning file has a note number and a frequency in Hz, such as <samp>69 440.5</samp>. Decimals are supported.
+Lines that don't start with a number are comments.</p>
+
+<h2 id="sounds">Tallent Edition Sounds</h2>
+<p>The Tallent Edition comes with a bank of 128 sounds that show off the warps, Voice Spread and the effects. They only use the
+factory wavetables, so there's nothing else to load.</p>
+
+<h3 id="load-sounds">Loading them</h3>
+<p>Open the <a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/">installer page</a> in Chrome, Edge or Firefox,
+connect the M over USB, choose a bank and click <b>Load sounds</b>. This replaces the sounds in that bank. The old bank is saved to
+your computer first, and you can load that file on the same page to get it back. The page loads other bank files too.</p>
+<p>If you'd rather use a SysEx application, download
+<a href="tallent-edition-sounds.syx"><samp>tallent-edition-sounds.syx</samp></a> and send it to the M over USB in Single mode. It
+replaces bank 16, so dump anything you want to keep first.</p>
+
+<h3 id="sound-list">The sounds</h3>
+<p>The first 17 sounds go through the warp modes one by one. 73 to 106 are built around the factory wavetables, 107 to 114 run in time
+with the clock, and 122 to 128 are starting points for your own sounds.</p>
+<p>Every sound uses an effect, so you get 6 voices on an 8-voice M and 12 on a 16-voice. Echoes don't sync to the clock. The ones with
+a note value are set up for 120 BPM.</p>
+<table class="sounds"><thead><tr><th>Slot</th><th>Sound</th><th>What it does</th><th>Mod wheel</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Sync Razor BT BT</td><td>Classic hard sync lead, swept by the filter envelope, with quiet Spiral echoes</td><td>Vibrato</td></tr>
+<tr><td>2</td><td>SyncHalf Clav BT BT</td><td>Clav that gets brighter with velocity, through a Spiral phaser that keeps climbing</td><td>Brighter</td></tr>
+<tr><td>3</td><td>SyncWin Vox BT BT</td><td>Two SyncWin formants that drift through the vowels, at a different speed for each voice. Hall with a drifting Size</td><td>Brighter</td></tr>
+<tr><td>4</td><td>Bend+ Pluck BT BT</td><td>Pluck with Bend+ on the filter envelope. Quiet Crystal echoes rise in octaves</td><td>Brighter</td></tr>
+<tr><td>5</td><td>Bend- Bass BT BT</td><td>Bend- closes the wave as the filter envelope falls, over a sine. Small, dark Room</td><td>Brighter</td></tr>
+<tr><td>6</td><td>Bend+/- Tide BT BT</td><td>Two slow LFOs sweep both oscillators from Bend- to Bend+. Hall with a moving Tone</td><td>Brighter</td></tr>
+<tr><td>7</td><td>PWM Strings BT BT</td><td>String machine made from two PWM saws. Voice Spread varies the pan, tuning and attack. Room with plenty of Chorus</td><td>Brighter</td></tr>
+<tr><td>8</td><td>Asym+ Brass BT BT</td><td>Brass section with Asym+ on the swell. Short, bright Hall. Pressure: brighter, with more Hall</td><td>Vibrato</td></tr>
+<tr><td>9</td><td>Asym- Reed BT BT</td><td>Square that thins out to a reed with velocity, with delayed vibrato. Small, dark Room</td><td>Vibrato</td></tr>
+<tr><td>10</td><td>Asym+/- Drift BT BT</td><td>Vocal waves that lean back and forth, never the same way twice. Spiral flanger that keeps falling</td><td>Brighter</td></tr>
+<tr><td>11</td><td>Flip Organ BT BT</td><td>Organ with the octave added by Flip. The Spiral works as a rotary speaker</td><td>Starts the rotor</td></tr>
+<tr><td>12</td><td>Mirror Choir BT BT</td><td>Choir made from a formant table and Mirror, with a different pan and vowel for each voice. Hall</td><td>Brighter</td></tr>
+<tr><td>13</td><td>Quantize Chip BT BT</td><td>Sine that starts in a few coarse steps and smooths out. Rough Crystal echoes rise in octaves</td><td>Vibrato</td></tr>
+<tr><td>14</td><td>FM Electric BT BT</td><td>FM electric piano with a harder strike at high velocity. Slow stereo chorus from the Spiral</td><td>Stereo tremolo</td></tr>
+<tr><td>15</td><td>AM Bells BT BT</td><td>Bells with two inharmonic partials that fade first. Six variations take turns. High velocity adds Shimmer to the Hall</td><td>Vibrato</td></tr>
+<tr><td>16</td><td>RM Gamelan BT BT</td><td>Ring modulation on the strike and a plain wave in the tail. Notes alternate between two tunings, like the paired instruments of a gamelan. Room, more with velocity</td><td></td></tr>
+<tr><td>17</td><td>FM Noise Flute BT BT</td><td>Flute with breath from FM Noise. Hall with a little Shimmer. Pressure: brighter</td><td>Vibrato</td></tr>
+<tr><td>18</td><td>Wobble 1/4 BT BT</td><td>Quarter note wobble: the Global LFO sweeps Sync, Bend+, the filter and the Room</td><td>Brighter</td></tr>
+<tr><td>19</td><td>Acid Mirror BT BT</td><td>Resonant acid line where Mirror follows the filter. High velocity adds an accent and Spiral echoes</td><td>Cutoff</td></tr>
+<tr><td>20</td><td>Talking Bass BT BT</td><td>Talking formants over a clean sub, with a Crystal copy an octave up</td><td>Brighter</td></tr>
+<tr><td>21</td><td>FM Rubber BT BT</td><td>Rubbery FM bass with a different decay for each note. Only the first reflections of a Room</td><td>More bend</td></tr>
+<tr><td>22</td><td>Reese Engine BT BT</td><td>Two pairs of detuned saws with a moving notch. Deep Spiral flanger that keeps falling</td><td>Brighter</td></tr>
+<tr><td>23</td><td>Fuzz Hammer BT BT</td><td>The filter envelope drives Clip'n'Sweep into clipping on each hit, and opens up the Room with it</td><td>Brighter</td></tr>
+<tr><td>24</td><td>Resonant Fall BT BT</td><td>Resonant filter sweep that comes from the wavetable, not the filter. The Spiral echoes fall with it</td><td>Keeps it up</td></tr>
+<tr><td>25</td><td>Band Growl 1/8 BT BT</td><td>Growl in eighths from Resonant3 HP and SyncHalf, over a clean sub, with a synced Spiral flanger</td><td>Brighter</td></tr>
+<tr><td>26</td><td>Round Boot BT BT</td><td>Soft square bass with a short kick at the front. Short, dark Room</td><td>Brighter</td></tr>
+<tr><td>27</td><td>Hollow Steps BT BT</td><td>Hold a note: every sixteenth plays a different synced pulse and sends the Crystal echoes to a different pitch</td><td>Mirror amount</td></tr>
+<tr><td>28</td><td>Steel Slap BT BT</td><td>Slap bass from KarpStrong1 and FM, alternating between dark and bright notes. One Spiral slapback echo</td><td>Palm mute</td></tr>
+<tr><td>29</td><td>Chant Growl BT BT</td><td>Throat singing in dotted eighths, from the Reso Harm wavetable. Long, dark Hall</td><td>Brighter</td></tr>
+<tr><td>30</td><td>Brass Knuckle BT BT</td><td>Low trombone that cracks into Quantize steps at high velocity. Crystal adds the fifth of a power chord</td><td>Brighter</td></tr>
+<tr><td>31</td><td>Ring Drill 1/16 BT BT</td><td>Ring modulation in sixteenths. The Spiral is tuned to the note and shifts by 40 Hz, for a sheet metal sound</td><td>Brighter</td></tr>
+<tr><td>32</td><td>Quant Crush BT BT</td><td>Quantize crushes the wave over and over in time. Crystal with the shortest Window breaks up the echoes too</td><td>Wave</td></tr>
+<tr><td>33</td><td>Mirror Yoi BT BT</td><td>Yoi bass in time with the clock, from Mirror and a formant table through the digital band-pass. Room with Chorus</td><td>Brighter</td></tr>
+<tr><td>34</td><td>Sync Tear BT BT</td><td>Sync swept by the filter envelope and bent in time with the clock. Each Spiral echo is 80 Hz higher</td><td>Sync pitch</td></tr>
+<tr><td>35</td><td>FM Donk BT BT</td><td>FM donk with a single bounce in a large Room</td><td>Shape of the modulator</td></tr>
+<tr><td>36</td><td>Fuzz Wobble BT BT</td><td>Heavy fuzz with Bend+/- and the filter wobbling in eighths. Sharp Spiral phaser that keeps climbing</td><td>Resonance</td></tr>
+<tr><td>37</td><td>Sync Siren BT BT</td><td>Lead with Sync on both oscillators. Pressure raises the sync and sends the Spiral echoes up</td><td>Vibrato</td></tr>
+<tr><td>38</td><td>Vowel Solo BT BT</td><td>Vocal lead with two SyncWin formants. Hall with a little Shimmer</td><td>From ooh to eee</td></tr>
+<tr><td>39</td><td>Glass Lead BT BT</td><td>Glassy FM lead. Quiet Crystal octaves rise behind the notes</td><td>More FM</td></tr>
+<tr><td>40</td><td>Breath Lead BT BT</td><td>Triangle with breath from FM Noise, in the largest Room. Pressure: more breath</td><td>Vibrato</td></tr>
+<tr><td>41</td><td>MPE Vowel BT BT</td><td>For MPE keyboards: slide up the key to open the vowel and add Chorus to the Room. Pressure: brighter</td><td>Brighter</td></tr>
+<tr><td>42</td><td>Fuzz Solo BT BT</td><td>Guitar into a hot amp, with dark Spiral echoes. Pressure: more fuzz</td><td>Guitar feedback, and more echoes</td></tr>
+<tr><td>43</td><td>Overtone Solo BT BT</td><td>Overtone singer: a whistle over a drone, with a little breath. Wide Hall</td><td>Climbs the overtones</td></tr>
+<tr><td>44</td><td>Mirror Lake BT BT</td><td>La Palma's Sun through Mirror on slow LFOs. Each note starts at a different point of the wavetable. The Spiral echoes swing from side to side</td><td>Brighter</td></tr>
+<tr><td>45</td><td>Window Rain BT BT</td><td>Each note gets a different formant and a different distance in the Hall. V.MAX is 6</td><td>Darker</td></tr>
+<tr><td>46</td><td>FM Aurora BT BT</td><td>Pad where both oscillators modulate each other with FM. Hall</td><td>Brighter</td></tr>
+<tr><td>47</td><td>Random Stars BT BT</td><td>Each note gets a random FM depth, pan position and distance in the Hall. V.MAX is 12</td><td>Darker</td></tr>
+<tr><td>48</td><td>Worn Tape Organ BT BT</td><td>Organ on a worn tape machine, with random wobble on the pitch. The Spiral tape echo wobbles along</td><td>Brighter</td></tr>
+<tr><td>49</td><td>Half Sync Haze BT BT</td><td>Two slow SyncHalf sweeps. The notes of a chord open one after the other. Crystal adds a wide copy, detuned by 12 cents</td><td>Brighter</td></tr>
+<tr><td>50</td><td>One Key Maj9 BT BT</td><td>A major ninth chord on every key. Hall with a little Shimmer</td><td>Brighter</td></tr>
+<tr><td>51</td><td>Vowel Weather BT BT</td><td>Two choirs that drift through the vowels, with wind. LFO 1 bends the Crystal echoes out of tune</td><td>Darker</td></tr>
+<tr><td>52</td><td>Overtone Cave BT BT</td><td>Monks an octave apart in a big Hall. The whistled overtone climbs and falls over 15 seconds, at a different speed for each voice</td><td>Brighter</td></tr>
+<tr><td>53</td><td>Halo Clang BT BT</td><td>Vibes without the strike, with partials that shift while you hold the note. The Crystal echoes stack up in fifths</td><td>Darker</td></tr>
+<tr><td>54</td><td>FM Glass BT BT</td><td>Soft glass pad: two sines, with the FM on the filter envelope. Hall</td><td>Darker</td></tr>
+<tr><td>55</td><td>Two Choirs BT BT</td><td>An LFO moves Mirror between two vocal tables, with the voices spread from left to right. Hall</td><td>Darker</td></tr>
+<tr><td>56</td><td>Quant Drift BT BT</td><td>Wavetrip in slow Quantize steps. The Crystal echoes sink in octaves</td><td>Wave of oscillator 2</td></tr>
+<tr><td>57</td><td>Sync Bloom BT BT</td><td>Sync that opens with the filter envelope, under a slow Bend. Hall with plenty of Shimmer</td><td>Sync pitch</td></tr>
+<tr><td>58</td><td>Warp Tide BT BT</td><td>Bend+/- and Asym+/- moving in opposite directions. Spiral peaks climb through the chord without end</td><td>Brighter</td></tr>
+<tr><td>59</td><td>FM Reed Piano BT BT</td><td>FM reed piano that barks at high velocity, through a Spiral phaser</td><td>Tremolo</td></tr>
+<tr><td>60</td><td>Mallet Bend BT BT</td><td>Marimba with a hard Bend+ attack, panned across the keyboard. Large, bright Room</td><td></td></tr>
+<tr><td>61</td><td>Harpsi Sync BT BT</td><td>Harpsichord made from two SyncHalf saws. Small Hall</td><td>Lute stop</td></tr>
+<tr><td>62</td><td>Perc Flip Organ BT BT</td><td>Drawbar organ with percussion from Flip. Small Room with plenty of Chorus</td><td>Starts the rotor</td></tr>
+<tr><td>63</td><td>Celesta AM BT BT</td><td>Celesta with a bright AM strike, in a wooden Room</td><td>More Room</td></tr>
+<tr><td>64</td><td>Sitar Sync BT BT</td><td>Sitar with Sync for the buzz of the bridge. The Spiral follows the newest note and rings like sympathetic strings</td><td>Brighter</td></tr>
+<tr><td>65</td><td>Prepared Grand BT BT</td><td>Prepared piano: SyncWin, Quantize and the pitch of the Crystal echoes change from note to note</td><td>Brighter</td></tr>
+<tr><td>66</td><td>Chord Stab BT BT</td><td>Minor seventh stab from one key, like an old sampler. Long Spiral dub echoes that get darker</td><td>Brighter</td></tr>
+<tr><td>67</td><td>Hollow Keys BT BT</td><td>Woody electric piano that fills out with velocity. Crystal adds a quiet, detuned double</td><td>Stereo tremolo</td></tr>
+<tr><td>68</td><td>Bend Kick BT BT</td><td>Kick made from one sine, with the pitch and Bend+ on the same envelope. Tight Room without the low end. Best around C2</td><td></td></tr>
+<tr><td>69</td><td>FM Noise Snare BT BT</td><td>Snare with six variations that take turns. The Room is a bright plate, louder with velocity</td><td></td></tr>
+<tr><td>70</td><td>FM Noise Hat BT BT</td><td>Hi-hat with six variations that take turns. A very short Spiral Time adds a different metallic ring to each hit</td><td>Opens the hat</td></tr>
+<tr><td>71</td><td>Sync Tom BT BT</td><td>Toms panned across the keyboard. The Spiral echoes drop like disco toms</td><td></td></tr>
+<tr><td>72</td><td>Struck Plate BT BT</td><td>Metal plate, or a gong when you play low. Each hit is a little different. Long, bright Hall</td><td></td></tr>
+<tr><td>73</td><td>Soft Landing BT BT</td><td>Square that melts to a near sine in a third of a second. Soft Spiral echoes from side to side</td><td>Keeps it bright</td></tr>
+<tr><td>74</td><td>Tin Whistle BT BT</td><td>Whistle from Sine Sync1, with breath at the start. Hall with Shimmer</td><td>Climbs the harmonics</td></tr>
+<tr><td>75</td><td>Sine Zap BT BT</td><td>Each note runs down the harmonics of Sine Sync2, over a saw an octave down. The Crystal echoes fall in fourths</td><td>Keeps the harmonics up</td></tr>
+<tr><td>76</td><td>Hornet Lead BT BT</td><td>Buzzing swarm of high partials from the Polated wavetable. The Spiral Shift swings around zero. Pressure: more buzz</td><td>More buzz</td></tr>
+<tr><td>77</td><td>Chip Lead BT BT</td><td>Game console lead that flips between two pulse widths. The smallest Room sounds like a toy speaker</td><td>Thinner pulses</td></tr>
+<tr><td>78</td><td>Cluster Lead BT BT</td><td>Sine that grows the high partials of Mallet Synth, through the digital band-pass. Hall</td><td>Brighter, with a longer Hall</td></tr>
+<tr><td>79</td><td>Hard Edge BT BT</td><td>Fuzz Wave over a saw an octave down. Crystal adds one more octave below. Pressure: brighter</td><td>Harder waves</td></tr>
+<tr><td>80</td><td>Melt Bass BT BT</td><td>Saw that melts to a sine in a third of a second. The Spiral adds a wide double</td><td>Brighter</td></tr>
+<tr><td>81</td><td>Harmonic Wob 1/8 BT BT</td><td>The Global LFO sweeps the first six harmonics in eighths. The Hall fills the gaps</td><td>Higher harmonics</td></tr>
+<tr><td>82</td><td>Tine Bass BT BT</td><td>Electric piano tine over a round bass, with a harder strike at high velocity. Slow Spiral chorus</td><td>Longer tine</td></tr>
+<tr><td>83</td><td>Pulse Reese BT BT</td><td>Two detuned pulses with drifting widths, in the largest Room with full Chorus</td><td>Brighter</td></tr>
+<tr><td>84</td><td>Sync Growl BT BT</td><td>The filter envelope pulls the hard sync, the wave and the Crystal echoes down together</td><td>Keeps the wave up</td></tr>
+<tr><td>85</td><td>Gravel FM BT BT</td><td>Gritty FM bass. Crystal with a very short Window adds more grit</td><td>Different kinds of grit</td></tr>
+<tr><td>86</td><td>Shape Drift BT BT</td><td>Square Sweep opens while Saw Sweep closes, at a different speed for each note. Large, soft Hall</td><td>Brighter</td></tr>
+<tr><td>87</td><td>Beehive Choir BT BT</td><td>Chorus2 rises in one oscillator while it falls in the other. The Crystal echoes are detuned by a different amount for each note</td><td>Asym+</td></tr>
+<tr><td>88</td><td>Paper Strings BT BT</td><td>String ensemble with a different pan, tuning and attack for each voice. Large Room with Chorus</td><td>Thinner</td></tr>
+<tr><td>89</td><td>High Glint BT BT</td><td>High harmonics that glint on a slow LFO, different for each note. Hall with Shimmer</td><td>Bend+</td></tr>
+<tr><td>90</td><td>Tidal Sweep BT BT</td><td>Saw that rises out of a sine and turns into a whistle, over and over. Long Spiral echoes that beat against each other</td><td>Mirror</td></tr>
+<tr><td>91</td><td>Wavetrip 4/4 BT BT</td><td>The Global LFO scans Wavetrip4 once per bar. Dotted eighth Spiral echoes at 120 BPM</td><td>Flip</td></tr>
+<tr><td>92</td><td>Ladder Lead BT BT</td><td>Additive lead over a sine an octave down. The Crystal echoes rise in fourths. Pressure: climbs part of the way</td><td>Climbs from the 3rd to the 15th harmonic</td></tr>
+<tr><td>93</td><td>Night Sax BT BT</td><td>Sax with a rough attack, a little breath and delayed vibrato. Dark Hall. Pressure: brighter</td><td>Brighter</td></tr>
+<tr><td>94</td><td>False Filter BT BT</td><td>Resonant sweep that comes from the wavetable, with the filter wide open. The Spiral flanger moves in step</td><td>Sweeps it up</td></tr>
+<tr><td>95</td><td>Zinger Lead BT BT</td><td>Each note zings through the high waves of Niederzissen into an organ tone. Medium Room</td><td>Back to the high waves</td></tr>
+<tr><td>96</td><td>Pulse Ripper BT BT</td><td>Pulse that rips down from the 12th harmonic, over a sine. Each Spiral echo is 130 Hz lower</td><td>Keeps it up</td></tr>
+<tr><td>97</td><td>Vowel Wobble 1/8 BT BT</td><td>Wobble between two vowels in eighths, over a sine. Small Room with Chorus</td><td>Different vowels</td></tr>
+<tr><td>98</td><td>Formant Pluck BT BT</td><td>Plucked bass with a formant that falls through Strong Harm. Quiet Crystal echoes, each an octave and a fifth higher</td><td>SyncHalf</td></tr>
+<tr><td>99</td><td>Wah Bass BT BT</td><td>Bass guitar with a wah on each note, wider with velocity. The Spiral flanger follows the wah</td><td>Wah pedal</td></tr>
+<tr><td>100</td><td>Deep Wobble 3/16 BT BT</td><td>Feedback wavetable that swells in dotted eighths, over a sine two octaves down. Huge, dark Hall</td><td>Asym+</td></tr>
+<tr><td>101</td><td>Evensong BT BT</td><td>Choir that changes vowels on two slow LFOs, different for each note. Hall</td><td>Bend+</td></tr>
+<tr><td>102</td><td>Harmonic Drift BT BT</td><td>Two sines that wander through the harmonics, different for each note. Slow cloud of Crystal octaves</td><td>Flip</td></tr>
+<tr><td>103</td><td>Sync Glacier BT BT</td><td>Slow sweep through Saw Sync2, at a different speed for each note. The Hall never fades while you hold a key</td><td>Asym-</td></tr>
+<tr><td>104</td><td>Slow Vintage BT BT</td><td>Two oscillators cross Mayschoss Wine in opposite directions over eight seconds. Hall with a drifting Size</td><td>SyncWin</td></tr>
+<tr><td>105</td><td>Winter Bells BT BT</td><td>Bells that ring for different lengths. Hall with Shimmer</td><td>Bend+</td></tr>
+<tr><td>106</td><td>Slow Unfold BT BT</td><td>Two plain waves that unfold into Organ Synth and Resonant3 HP over ten seconds. The Hall opens with them</td><td>Mirror</td></tr>
+<tr><td>107</td><td>Arp Sync Run BT BT</td><td>Hold a chord for a two octave run in sixteenths with drifting Sync. Spiral echoes three steps behind at 120 BPM</td><td>Brighter</td></tr>
+<tr><td>108</td><td>Arp FM Drops BT BT</td><td>Hold a chord: each step has a different FM depth, length and pan. The Crystal echoes climb on some steps and fall on others</td><td>Darker</td></tr>
+<tr><td>109</td><td>S&amp;H Quantizer BT BT</td><td>Sample and hold on Quantize, Sync and the Size of the Room</td><td>Brighter</td></tr>
+<tr><td>110</td><td>Gated Mirror 1/8 BT BT</td><td>Pad gated in eighths. The Hall fills the gaps</td><td>Brighter</td></tr>
+<tr><td>111</td><td>Velo Rotor BT BT</td><td>Velocity sets the LFO speed, so each note of a chord turns like a separate rotor. The Spiral bends the pitch as it turns</td><td>Brighter</td></tr>
+<tr><td>112</td><td>Pump Pad 1/4 BT BT</td><td>Pad that ducks in quarter notes, like a sidechain compressor. The Hall ducks too</td><td>Brighter</td></tr>
+<tr><td>113</td><td>Cross 3 over 4 BT BT</td><td>Hold a chord: an arpeggio in sixteenths against Sync in dotted eighths. The Spiral echoes switch between up and down</td><td>Brighter</td></tr>
+<tr><td>114</td><td>Arp Acid Flip BT BT</td><td>Hold two or three keys for an acid pattern with shifting accents and a slow Flip. Spiral echoes in eighths at 120 BPM</td><td>Cutoff, and more echoes</td></tr>
+<tr><td>115</td><td>Bend Riser BT BT</td><td>Nine second riser on the pitch, Sync, FM Noise and filter. The Hall swallows it on the way up. Let go for the fall</td><td></td></tr>
+<tr><td>116</td><td>Laser Mirror BT BT</td><td>Falling laser shots, at a different speed for each key. Each Crystal echo is a minor third lower</td><td></td></tr>
+<tr><td>117</td><td>Robot Talk BT BT</td><td>Sample and hold on SyncWin, Quantize, the wave position and the Crystal Window</td><td>Brighter</td></tr>
+<tr><td>118</td><td>Glass RM BT BT</td><td>Ring modulation between Glassy and a triangle a fifth above. Six variations from left to right. Hall</td><td>Darker</td></tr>
+<tr><td>119</td><td>Pluck Bass FM BT BT</td><td>The string of 3V Pluck Bass modulates a sine with FM as it dies away. Small Room</td><td>Vibrato</td></tr>
+<tr><td>120</td><td>Guitar RM BT BT</td><td>Guitar with ring modulation from a triangle. Slow stereo chorus from the Spiral</td><td>Darker</td></tr>
+<tr><td>121</td><td>Choir RM BT BT</td><td>Male choir. Ring modulation with a sine adds an octave below. Hall</td><td>Brighter</td></tr>
+<tr><td>122</td><td>Init Warp BT BT</td><td>One saw with an open filter. Turn WARP to try the modes</td><td>Warp amount</td></tr>
+<tr><td>123</td><td>Init Spread Pair BT BT</td><td>Two saws with the same warp, panned by Voice Spread</td><td>Spreads the tuning</td></tr>
+<tr><td>124</td><td>Init FM Pair BT BT</td><td>Two sines: oscillator 2 modulates oscillator 1, with the depth on the filter envelope</td><td></td></tr>
+<tr><td>125</td><td>Init Global LFO BT BT</td><td>One saw with the Global LFO on the warp, in quarter notes</td><td></td></tr>
+<tr><td>126</td><td>Init Humanize BT BT</td><td>One saw with LFO 2 and Humanize on the warp, so no two cycles are the same</td><td></td></tr>
+<tr><td>127</td><td>Init Wave Scan BT BT</td><td>One oscillator without a warp. Pick a wavetable and scan it</td><td>Scans the wavetable</td></tr>
+<tr><td>128</td><td>Init Classic BT BT</td><td>One oscillator in the Classic mode, with the wave envelope on an 8-bit wavetable</td><td>Darker</td></tr>
+</tbody></table>
 
 <h2 id="update">Updating over USB</h2>
-<p>The first installation is from the SD card. After that, the installer page sends later versions over USB. The display
-shows <samp>Firmware Update</samp> and the amount received. The M checks the whole file, installs it and restarts.</p>
+<p>The first installation is from the SD card. After that, you can update over USB with the installer page. The M checks each file
+and restarts when it's done. The display shows the progress under these titles:</p>
+<ul>
+<li><samp>Firmware Update</samp>: the host file, less than a minute.</li>
+<li><samp>DSP Update</samp>: the DSP file, less than ten seconds. A 16-voice M updates both DSPs at once.</li>
+</ul>
+<p>There's no sound while the M installs the DSP file. Leave it on while the display shows <samp>Writing</samp>. If the power
+fails at that point, the M shows <samp>DSP0 NOT FOUND!</samp> for a few seconds at the next start and stays silent. Just install
+the file again.</p>
+<p>You can also install the DSP file from the SD card. <b>Update DSP Firmware</b> on the System Service page writes
+<samp>M_DSP_Firmware.dfu</samp> to both DSPs of a 16-voice M and restarts it, so the row <b>Update EXP Firmware</b> of 1.11 is
+gone.</p>
 
 <h2 id="back">Going back to 1.11</h2>
-<p>Install <samp>M_Host_Firmware.dfu</samp> from Waldorf’s zip file from the SD card. Your sounds, Multis and settings
-stay.</p>
+<p>Install both firmware files of the Waldorf zip file from the SD card: first <samp>M_DSP_Firmware.dfu</samp> with
+<b>Update DSP Firmware</b> on the System Service page, then <samp>M_Host_Firmware.dfu</samp> at power-on. You'll keep all of
+your sounds, Multis and settings.</p>
 
 <h2 id="fixed">Fixed since 1.11</h2>
-<p>These faults of Waldorf’s firmware 1.11 are gone in the Tallent Edition.</p>
-<h3 id="fixed-panel">Panel and display</h3>
-<ul>
-<li>The Store page takes every step of a fast turn of the Sound encoder. 1.11
-took only one.</li>
-<li>After you store to another slot, the Store page no longer warns about that
-slot.</li>
-<li>An arrangement stored to another slot takes its number. 1.11 kept the old one,
-so the next Store offered the slot of the original.</li>
-<li>The display changes without flicker, and no change is lost: names and values
-edited over MIDI show at once.</li>
-<li>The Sound encoder takes every step of a fast turn and loads only the last
-sound of it. No encoder loses a step while a sound loads.</li>
-<li>The page after power-on shows the values of the sound. In 1.11 it showed
-those of an empty sound until you opened it again.</li>
-<li>The ARP page no longer flickers with the beat. A dot beside the tempo blinks
-instead.</li>
-<li>With MIDI Clock Mode Auto the ARP page names the clock in use: AUTO (INT) or
-AUTO (EXT).</li>
-<li>The ARP page shows the tempo of an external clock as a steady number. 1.11
-showed it only after a Start, and the number jumped.</li>
-<li>In Multi mode the sound name no longer prints over the parameter readout.</li>
-<li>The ARP button blinks on the beat after a Stop and a Start. It kept the count
-from before the Stop.</li>
-<li>The BPM value of the ARP page starts at 40, the lowest tempo the arpeggiator
-plays. It went down to 30.</li>
-<li>The LFO LEDs run in every range and symmetry and go fully dark. They froze in
-some settings.</li>
-<li>A character set past the end of a name stays. 1.11 lost it.</li>
-<li>The slot number and the name of a sound have a gap between them. "00.001" and
-"1st Pad" read as one number before.</li>
-<li>The value bar opens on a clear background. Pixels of the sound name stayed
-above it.</li>
-<li>A Multi map names the parts that are off every time it opens.</li>
-<li>The first voice sounds when a VCF Tune page opens. The page was silent until
-you chose another voice.</li>
-</ul>
+<p>These bugs in firmware 1.11 are fixed in the Tallent Edition.</p>
 <h3 id="fixed-midi">MIDI</h3>
 <ul>
-<li>MIDI Clock Mode Auto follows the incoming clock. In 1.11 the arpeggiator ran
-at double speed, on a tempo cut to whole BPM.</li>
-<li>With MIDI Clock Mode Int the arpeggiator ignores the clock of other devices.
-1.11 played on both clocks, too fast and uneven.</li>
-<li>A change of MIDI Clock Mode from Ext to Int or Auto keeps time. In 1.11 the
-clock first ran through all the ticks of the time spent in Ext, and the
-arpeggiator played a burst of notes.</li>
-<li>A received clock is timed to the microsecond. Some were 1 ms off.</li>
-<li>The arpeggiator goes back to its own tempo when an external clock ends. In
-1.11 it kept the last tempo of the clock.</li>
-<li>Notes right behind a program change or a SysEx message play with the new
-sound. 1.11 played them first, and the load cut them off.</li>
-<li>Bank Select in Multi mode loads the sound the part is set to, not the one
-after it. The other parts of the Multi get their program changes too, also
-while the Multi page is open.</li>
-<li>SysEx messages sent without pauses no longer overwrite each other, and a
-SysEx message without its end no longer silences DIN MIDI.</li>
-<li>Up to 512 messages received while a sound is stored are kept. 1.11 kept 64, so
-notes went missing or hung.</li>
+<li>Bend range messages no longer change Osc 2 Octave.</li>
+<li>SysEx and NRPN edits take effect right away and in order.</li>
+<li>SysEx edits sent right after a program change no longer get lost.</li>
+<li>A Program Change for layered parts loads each sound once. With four parts, 1.11
+loaded each one four times and held up MIDI for a third of a second or more.</li>
+<li>Editors can switch between Single and Multi while a System, Store or Multi page
+is open.</li>
+<li>The M no longer stops playing when a connected computer doesn't read from USB.</li>
+<li>The arpeggiator no longer stops after 50 days without a restart.</li>
+<li>With MIDI Clock Mode at Auto, the arpeggiator follows the incoming clock. 1.11
+ran at double speed.</li>
+<li>With MIDI Clock Mode at Int, the arpeggiator ignores external clock.</li>
+<li>Switching MIDI Clock Mode from Ext to Int or Auto no longer plays a burst of
+notes.</li>
+<li>Incoming clock is timed to the microsecond.</li>
+<li>The arpeggiator goes back to the internal tempo when external clock stops.</li>
+<li>Notes right after a program change or a SysEx message play with the new sound.</li>
+<li>Bank Select in Multi mode loads the right sound, not the one after it.</li>
+<li>Program changes reach the other parts of a Multi too, even while the Multi page
+is open.</li>
+<li>SysEx messages sent without pauses no longer overwrite each other, and an
+unfinished one no longer silences DIN MIDI.</li>
+<li>The M keeps up to 512 messages while it stores a sound, so notes no longer go
+missing or hang.</li>
 <li>Reading a sound over SysEx no longer stops MIDI for half a second.</li>
-<li>A Multi dump goes out on DIN once instead of twice.</li>
-<li>A change of Single and Multi mode over SysEx takes effect before the messages
-behind it.</li>
-<li>A Transition switched on or changed over SysEx plays at once.</li>
-<li>Every Global parameter can be read and set over SysEx, limited to its range
-and at once.</li>
+<li>Multi dumps go out on DIN once instead of twice.</li>
+<li>Switching between Single and Multi over SysEx takes effect before the messages
+after it.</li>
+<li>Transitions changed over SysEx play right away.</li>
+<li>Every Global parameter can be read and set over SysEx.</li>
+</ul>
+<h3 id="fixed-panel">Panel and display</h3>
+<ul>
+<li>Envelope pictures show the actual curves, times and loops.</li>
+<li>The VCA Scale pages play the selected voice, like the VCF Tune pages.</li>
+<li>The Recall row always names the sound that Recall loads.</li>
+<li>Pressing the dial on a Transition number loads that Transition.</li>
+<li>AutoTune VCFs no longer silences sounds in the Modern mode or with a
+Transition.</li>
+<li>The Store page follows fast turns of the Sound encoder.</li>
+<li>The Store page no longer warns about the slot you just stored to.</li>
+<li>An arrangement stored to another slot takes the new slot number.</li>
+<li>The display no longer flickers, and edits over MIDI show up right away.</li>
+<li>Fast turns of the Sound encoder count every step and load only the last sound.</li>
+<li>The first page after power-on shows the values of the sound.</li>
+<li>The ARP page no longer flickers with the beat. A dot next to the tempo blinks
+instead.</li>
+<li>The ARP page shows the active clock, AUTO (INT) or AUTO (EXT), and a steady
+tempo for external clock.</li>
+<li>The sound name no longer prints over the parameter readout in Multi mode.</li>
+<li>The ARP button blinks on the beat after a Stop and a Start.</li>
+<li>BPM starts at 40, the lowest tempo the arpeggiator plays.</li>
+<li>The LFO LEDs work in every range and symmetry.</li>
+<li>Characters past the end of a name are saved.</li>
+<li>There's a gap between the slot number and the sound name.</li>
+<li>The value bar no longer leaves pixels of the sound name behind.</li>
+<li>The Multi map always shows which parts are off.</li>
+<li>The first voice sounds as soon as a VCF Tune page opens.</li>
 </ul>
 <h3 id="fixed-sounds">Sounds and parts</h3>
 <ul>
-<li>Each part with a mono play mode has its own held notes and pedal. In a Multi
-they were shared, so parts droned or missed notes.</li>
-<li>A mono part returns to a held note with the velocity of that note.</li>
-<li>A change of the play mode ends the notes of the part. They droned before.</li>
-<li>All Notes Off reaches the mono play modes. It did nothing there.</li>
-<li>A part without voices stays silent. It played on the voices of other parts.</li>
-<li>Lock VCF gives the other parts the right Env Amount, Env Velocity and
-Keytrack. All three were 64 too low.</li>
-<li>Parts with Lock VCF keep the filter of their own sounds when a Multi loads.
-They got that of the last sound.</li>
-<li>The clock sync of the Global LFO works with the arpeggiator off, and a sound
-without sync runs at its own rate. In 1.11 the setting only took effect on
-the beats of a running clock.</li>
-<li>A recalled sound brings its arpeggiator and LFO sync settings. Those of the
-sound before stayed on.</li>
-<li>Sounds loaded one right after another arrive complete. The DSPs lost
-parameters and wavetables of the second one.</li>
-<li>User wavetables arrive complete. A lost sample shifted all waves of the
-oscillator until the next restart.</li>
-<li>A change of Voices, Enable or Aux in a Multi no longer swallows the notes of
-the next tenth of a second.</li>
-<li>A sound with the Modern engine is ready 0.15 s after you choose it instead of
-0.4 s.</li>
-<li>Pan R63 is all the way to the right. The left output kept 1.6 % of the sound.</li>
-<li>Single mode plays the whole keyboard and the Global velocity curve after a
-split Multi.</li>
-<li>The arpeggiator plays the notes of an MPE keyboard, and an MPE note starts
-with the bend, slide and pressure its channel already has.</li>
-<li>An arpeggiator that is off no longer stops a sequencer, and no longer takes
-the keys while the clock stands.</li>
-<li>No voice stays busy or hangs after a Recall, an engine change or a change of
-the Multi.</li>
-<li>Parts of a Multi with different user wavetables each play their own. All of
-them played those of the last part.</li>
-<li>The parts of an erased arrangement take pitch bend, controllers and program
-changes.</li>
+<li>Transitions with a backward loop at or near sample 0 no longer distort.</li>
+<li>BWD loops no longer add noise at low notes.</li>
+<li>The wavetable Wave22 PSax plays the right waves.</li>
+<li>User wavetables in the Modern mode are clean and as loud as the factory tables.
+1.11 added a loud false overtone and played them 6 dB quieter.</li>
+<li>Humanize works for LFO 2.</li>
+<li>The Global LFO stays in time with MIDI clock. 1.11 ran up to 1% slow.</li>
+<li>Held notes and the sustain pedal are separate for each mono part, so parts of a
+Multi no longer drone or miss notes.</li>
+<li>Mono parts return to a held note with the original velocity.</li>
+<li>Changing the play mode no longer leaves notes hanging.</li>
+<li>All Notes Off works in the mono play modes.</li>
+<li>Parts without voices stay silent instead of playing on the voices of other
+parts.</li>
+<li>Lock VCF gives the other parts the right Env Amount, Env Velocity and Keytrack.</li>
+<li>Parts with Lock VCF have the right filter when a Multi loads.</li>
+<li>The Global LFO syncs to clock with the arpeggiator off, and runs at the rate you
+set without sync.</li>
+<li>Recall also restores the arpeggiator and LFO sync settings.</li>
+<li>Sounds loaded in quick succession arrive complete.</li>
+<li>User wavetables arrive complete. One lost sample used to shift all of the waves.</li>
+<li>Changing Voices, Enable or Aux in a Multi no longer drops notes.</li>
+<li>Sounds in the Modern mode load in 0.15 s instead of 0.4 s.</li>
+<li>Pan R63 is all the way to the right.</li>
+<li>Single mode uses the whole keyboard and the Global velocity curve after a split
+Multi.</li>
+<li>The arpeggiator works with MPE keyboards, and notes start with the bend, slide
+and pressure already set on the channel.</li>
+<li>An arpeggiator that's off no longer stops a sequencer or blocks the keys.</li>
+<li>No more stuck voices after a Recall, an engine change or a Multi change.</li>
+<li>Parts with different user wavetables each play the right ones.</li>
+<li>The parts of an erased arrangement respond to pitch bend, controllers and
+program changes.</li>
 </ul>
 <h3 id="fixed-files">Files</h3>
 <ul>
-<li>Tuning files read fractions as decimals: 440.5 is 440.5 Hz. A tuning table
-plays as soon as it is loaded.</li>
-<li>Storing makes the bank file when the internal flash has none, as after a
-Format. 1.11 lost the sound.</li>
+<li>Tuning files accept decimals, and a tuning table is active as soon as you load
+it.</li>
+<li>Storing works after a Format. 1.11 lost the sound.</li>
 </ul>
 </main>
 

@@ -6,9 +6,11 @@
 #include <stdio.h>
 #include <string.h>
 #include "drivers.h"
+#include "dsp_update.h"
 #include "host_update.h"
 #include "micros.h"
 #include "midi.h"
+#include "notice.h"
 #include "storage_files.h"
 #include "sysex_in.h"
 #include "ui.h"
@@ -28,6 +30,7 @@ enum {
 	DOUBLE_WORD = 8,
 	PROBE_PAGE = FLASH_END - PAGE_BYTES,
 	PROBE = FLASH_END - DOUBLE_WORD,
+	HOST_STACK_TOP = 0x20028000,	/* the end of the RAM: the first word of each image for the host */
 
 	PROGRESS_EVERY = 16,		/* blocks between progress redraws */
 	REPLY_DRAIN_MS = 20,		/* lets the last reply leave before the copy */
@@ -61,10 +64,10 @@ static const uint32_t CCR_BFHFNMIGN = 1u << 8, CFSR_BUS_FAULTS = 0xFF00;
 
 FEATURE_RAM static struct {
 	const UpdateTarget *target;
-	uint32_t length, crc, blocks, next;
+	uint32_t length, crc, blocks;
+	uint32_t last, next;		/* the block just stored and the one expected, or 0 */
 	uint32_t heard;			/* microseconds, the last message */
 	bool active, verified;
-	bool finished;			/* the last transfer went well; its last block can come again */
 	char progress[24];
 } update;
 
@@ -276,29 +279,27 @@ void update_reply(uint32_t block, UpdateStatus status)
 	update_send(UPDATE_REPLY, args, sizeof args);
 }
 
-/* Unpacks groups of 8 MIDI bytes: the high bits of up to 7 bytes (bit 0 for the first), then the bytes. */
-static void unpack(const uint8_t *in, uint8_t *out, unsigned count)
+/* Groups of 8 MIDI bytes: the high bits of up to 7 bytes (bit 0 for the first), then the bytes. */
+void update_unpack(const uint8_t *in, void *data)
 {
-	for (unsigned i = 0; i < count; i += 7, in += 8) {
-		for (unsigned j = 0; j < 7 && i + j < count; j++)
+	uint8_t *out = static_cast<uint8_t *>(data);
+
+	for (unsigned i = 0; i < UPDATE_BLOCK_BYTES; i += 7, in += 8)
+		for (unsigned j = 0; j < 7 && i + j < UPDATE_BLOCK_BYTES; j++)
 			out[i + j] = (in[1 + j] & DIGIT_MASK) | (((in[0] >> j) & 1) << 7);
-	}
 }
 
 /* ---- the popup ---- */
 
 static void show(const char *line1, const char *line2)
 {
-	ui_set_text(&popup_window.title, update.target->title);
-	ui_set_text(&popup_window.line1, line1);
-	ui_set_text(&popup_window.line2, line2);
-	popup_window.StatusPanel::draw();
+	popup_say(update.target->title, line1, line2);
 }
 
 static void show_progress()
 {
 	snprintf(update.progress, sizeof update.progress, "%i of %i KB",
-		 static_cast<int>((update.next - 1) * UPDATE_BLOCK_BYTES / 1024), static_cast<int>(update.length / 1024));
+		 static_cast<int>(update.last * UPDATE_BLOCK_BYTES / 1024), static_cast<int>(update.length / 1024));
 	ui_set_text(&popup_window.line2, update.progress);
 	popup_window.line2.LabelWidget::draw();
 }
@@ -311,16 +312,19 @@ bool update_active()
 /* The popup goes, and the screen behind it is drawn again. */
 static void end(bool good)
 {
-	update.active = update.verified = false;
-	update.finished = good;
-	widget_clear(&popup_window);
+	update.active = false;
+	update.verified = good;
+	if (!good)
+		update.last = update.next = 0;
 	if (update.target->finish)
 		update.target->finish(good);
+	widget_clear(&popup_window);
 	screen_queue_post_redraw();
 }
 
 static void fail(uint32_t block, UpdateStatus status, const char *text)
 {
+	update.last = update.next = 0;
 	update_reply(block, status);
 	show("Update failed", text);
 	vTaskDelay(FAILURE_SHOW_MS);
@@ -336,12 +340,14 @@ static bool stage_store(uint32_t offset, const uint8_t *data)
 	return (address % PAGE_BYTES != 0 || flash_erase_page(address)) && flash_program(address, data, UPDATE_BLOCK_BYTES);
 }
 
-static uint32_t stage_crc(uint32_t length)
+/* The image also has to start with a stack in the RAM of the host and an address behind the boot loader. */
+static bool stage_check(uint32_t length, uint32_t crc)
 {
-	return crc32_update(0, reinterpret_cast<const uint8_t *>(STAGE_BASE), length);
+	return flash_word(STAGE_BASE) == HOST_STACK_TOP && flash_word(STAGE_BASE + sizeof(uint32_t)) - APP_BASE < length &&
+	       crc32_update(0, reinterpret_cast<const uint8_t *>(STAGE_BASE), length) == crc;
 }
 
-static const UpdateTarget firmware = {"Firmware Update", stage_store, stage_crc, nullptr};
+static const UpdateTarget firmware = {"Firmware Update", stage_store, stage_check, nullptr};
 
 static void begin_firmware(const uint8_t *b, unsigned length)
 {
@@ -402,21 +408,25 @@ static void install()
 
 void update_cancel(const UpdateTarget *target)
 {
-	if (update.active && update.target == target)
+	if (update.active && update.target != target)
+		return;
+	if (update.active)
 		end(false);
-	update.finished = false;
+	update.last = update.next = 0;
 }
 
 void update_begin(const UpdateTarget *target, uint32_t length, uint32_t crc)
 {
-	if (update.active)
-		update_cancel(update.target);
-	update.finished = false;
+	/* A file whose transfer this one replaces */
+	if (update.active && update.target->finish)
+		update.target->finish(false);
 	update.target = target;
 	update.length = length;
 	update.crc = crc;
 	update.blocks = length / UPDATE_BLOCK_BYTES;
+	update.last = 0;
 	update.next = 1;
+	update.heard = micros_since_boot();
 	update.active = true;
 	update.verified = false;
 	show("Receiving", "");
@@ -429,17 +439,15 @@ static void block(const uint8_t *b, unsigned length)
 	uint32_t index = update_digits(b + U_ARGS, BLOCK_DIGITS);
 	uint8_t data[UPDATE_BLOCK_BYTES];
 
-	if (!update.active) {
-		bool repeat = update.finished && index == update.blocks;	/* the reply to the last block got lost */
-
-		update_reply(index, repeat ? UPDATE_VERIFIED : UPDATE_NOT_STARTED);
-		return;
-	}
-	if (index + 1 == update.next) {		/* a repeat of the block just written */
+	if (index != 0 && index == update.last) {	/* a repeat of the block just written */
 		update_reply(index, update.verified ? UPDATE_VERIFIED : UPDATE_STORED);
 		return;
 	}
-	if (index != update.next || index > update.blocks) {
+	if (!update.active || update.next == 0) {
+		update_reply(index, UPDATE_NOT_STARTED);
+		return;
+	}
+	if (index != update.next) {
 		update_reply(update.next, UPDATE_OUT_OF_ORDER);
 		return;
 	}
@@ -447,19 +455,20 @@ static void block(const uint8_t *b, unsigned length)
 		update_reply(index, UPDATE_BAD_LENGTH);
 		return;
 	}
-	unpack(b + U_ARGS + BLOCK_DIGITS, data, UPDATE_BLOCK_BYTES);
+	update_unpack(b + U_ARGS + BLOCK_DIGITS, data);
 	if (!update.target->store((index - 1) * UPDATE_BLOCK_BYTES, data)) {
 		fail(index, UPDATE_FLASH_ERROR, "Flash error");
 		return;
 	}
-	update.next++;
-	if (index < update.blocks) {
+	update.last = index;
+	update.next = index < update.blocks ? index + 1 : 0;
+	if (update.next != 0) {
 		if (index % PROGRESS_EVERY == 0)
 			show_progress();
 		update_reply(index, UPDATE_STORED);
 		return;
 	}
-	if (update.target->crc(update.length) != update.crc) {
+	if (!update.target->check(update.length, update.crc)) {
 		fail(index, UPDATE_VERIFY_FAILED, "Check failed");
 		return;
 	}
@@ -481,18 +490,20 @@ void update_check()
 
 bool update_message(const uint8_t *b, unsigned length)
 {
-	update.heard = micros_since_boot();
 	switch (b[U_COMMAND]) {
 	case UPDATE_BEGIN: begin_firmware(b, length); break;
 	case UPDATE_BLOCK: block(b, length); break;
 	case UPDATE_CRC_QUERY: crc_query(b, length); break;
 	case UPDATE_INSTALL:
-		if (length == INSTALL_MESSAGE && update.verified)
+		if (length == INSTALL_MESSAGE && update.active && update.verified)
 			install();
 		else
 			update_reply(0, UPDATE_NOT_STARTED);
 		break;
-	default: return false;
+	default:
+		if (!dsp_update_message(b, length))
+			return false;
 	}
+	update.heard = micros_since_boot();
 	return true;
 }

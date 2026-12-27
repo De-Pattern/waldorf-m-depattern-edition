@@ -11,8 +11,7 @@ enum UiEvent {
 	UI_EVT_POT = 2,	/* code = pot slot, value = scaled reading */
 	UI_EVT_KNOB = 5,	/* code = sound parameter number, value = new value; also selects the envelope */
 	UI_EVT_PARAM_CHANGED = 6,	/* code = sound parameter that changed */
-	UI_EVT_MIDI_PROGRAM_CHANGE = 9,	/* code = channel 0-15, value = program */
-	UI_EVT_MIDI_BANK_SELECT = 10,	/* code = channel 0-15, value = CC 32 value */
+	UI_EVT_MIDI_PROGRAM_CHANGE = 9,	/* code = channel 0-15, value = program, and a bank (midi_event.h) */
 	UI_EVT_SET_SOUND_PARAM = 11,	/* from SysEx */
 	UI_EVT_KNOB_HELD = 14,	/* code = sound parameter a pot moved without changing it */
 };

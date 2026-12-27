@@ -1,11 +1,18 @@
 /* The sound parameters of a part: storing one and sending it to the DSPs. */
 #include "dsp_link.h"
+#include "effect_slot.h"
 #include "host_constants.h"
+#include "midi_edit.h"
+#include "mod_source.h"
 #include "part_record.h"
 #include "sound.h"
 #include "sound_load.h"
 #include "system.h"
 #include "voice_alloc.h"
+#include "voice_spread.h"
+#include "voices.h"
+#include "warp.h"
+#include "warp_page.h"
 
 enum : uint8_t {
 	SEND_REAL = 0x80,	/* flag of id: a float parameter of the DSP, else an integer one */
@@ -212,8 +219,8 @@ static const SendEntry send_table[SOUND_PARAM_COUNT] = {
 	/* 187 ARP_PATTERN_IDX */ {},
 	/* 188 ARP_PLAY_DIR */ {},
 	/* 189 ARP_OCTAVE_RANGE */ {},
-	/* 190 ___ARP_LENGTH */ {},
-	/* 191 ___ARP_SORT_ORDER_RESERVED */ {},
+	/* 190 WAVE1_WARP */ whole(k::DSP_INT_WAVE1_WARP),
+	/* 191 WAVE2_WARP */ whole(k::DSP_INT_WAVE2_WARP),
 	/* 192 ___ARP_TIMING_FACTOR_RESERVED */ {},
 	/* 193 ___ARP_VELO_MODE_RESERVED */ {},
 	/* 194 ___ARP_PATTERN_LENGHT_RESERVED */ {},
@@ -262,26 +269,61 @@ static const SendEntry send_table[SOUND_PARAM_COUNT] = {
 	/* 237 SMOOTH_SCAN_WT */ whole(k::DSP_INT_SMOOTH_SCAN_WT),
 };
 
-void sound_param_send_dsp(PartRecord *part, int32_t param, int32_t value, uint32_t dsp)
+/* The parts whose DSP parameters had a warp mode, a bit for each oscillator. The DSPs start with Off, so a sound without
+   warps sends what 1.11 sends until then. */
+FEATURE_RAM static uint8_t warps_sent;
+
+/* The mode for the DSP: Off for a number this version does not know, which stays in the sound. False: nothing to send. */
+static bool warp_to_send(const PartRecord *part, int param, int32_t &mode)
 {
-	if (static_cast<uint32_t>(param) >= SOUND_PARAM_COUNT)
+	unsigned bit = 1 << (part->index * 2 + (param == SP_WAVE2_WARP));
+
+	if (mode >= WARP_MODES)
+		mode = WARP_OFF;
+	if (mode != WARP_OFF)
+		warps_sent |= bit;
+	return warps_sent & bit;
+}
+
+/* The bend range MIDI set for a part, + 1; 0 uses those of the sound. */
+FEATURE_RAM static uint8_t bend_range[4];
+
+static void param_send(const PartRecord *part, int32_t param, int32_t value)
+{
+	if ((param == SP_OSC1_BEND_RANGE || param == SP_OSC2_BEND_RANGE) && bend_range[part->index] != 0)
+		value = bend_range[part->index] - 1;
+	if (is_effect_param(param)) {
+		if (param != SP_EFFECT_LOCK)
+			dsps_send(FRAME_EFFECT_PARAM, part->index, param - SP_EFFECT, value);
+		return;
+	}
+	if (is_warp_mode(param) && !warp_to_send(part, param, value))
 		return;
 	SendEntry entry = send_table[param];
 	uint8_t sent = param == SP_VCA_PAN ? pan_to_dsp(value) : value + (entry.bias & ~SEND_VCF);
 
-	if (param == SP_VCA_PAN)
-		sent = pan_to_dsp(value);
 	if (param == SP_TRANSITION_START_SAMPLE || param == SP_TRANSITION_END_SAMPLE) {
-		uint8_t end = param == SP_TRANSITION_END_SAMPLE ? TRANSITION_RANGE_END : 0;
-		DspFrame frame = {DSP_MSG_TRANSITION_RANGE, static_cast<uint8_t>(part->index | end),
-			static_cast<uint8_t>(value), static_cast<uint8_t>(value >> 8)};
+		unsigned end = param == SP_TRANSITION_END_SAMPLE ? TRANSITION_RANGE_END : 0;
 
-		dsp_link_send(&frame, dsp);
+		dsps_send(DSP_MSG_TRANSITION_RANGE, part->index | end, value, value >> 8);
 	} else if (entry.id & SEND_REAL) {
-		dsp_send_sound_param_float(part->index, entry.id & ~SEND_REAL, sent, dsp);
+		dsps_send(DSP_MSG_SOUND_PARAM_FLOAT, part->index, entry.id & ~SEND_REAL, sent);
 	} else if (entry.id != 0) {
-		dsp_send_sound_param_int(part->index, entry.id, sent, dsp);
+		bool added = value == MOD_SOURCE_VOICE_SPREAD && is_mod_source(param);
+
+		/* A DSP that still has Waldorf's file would read past its table: there the source is off. */
+		dsps_send(DSP_MSG_SOUND_PARAM_INT, part->index, entry.id, added ? static_cast<uint8_t>(MOD_SOURCE_OFF) : sent);
+		if (added)
+			dsps_send(FRAME_ADDED_SOURCE, part->index, entry.id, sent);
 	}
+}
+
+void part_bend_range_set(PartRecord *part, unsigned semitones)
+{
+	bend_range[part->index] = semitones == BEND_RANGE_OF_SOUND ? 0 :
+		(semitones > BEND_RANGE_MAX ? BEND_RANGE_MAX : semitones) + 1;
+	param_send(part, SP_OSC1_BEND_RANGE, part->params[SP_OSC1_BEND_RANGE]);
+	param_send(part, SP_OSC2_BEND_RANGE, part->params[SP_OSC2_BEND_RANGE]);
 }
 
 void sound_set_param(PartRecord *part, int32_t param, int32_t value)
@@ -291,19 +333,23 @@ void sound_set_param(PartRecord *part, int32_t param, int32_t value)
 	if (param == SP_PLAYMODE && value != stored)
 		part_notes_end(*part);
 	sound_set_param_clamped(part, param, value);
-	sound_param_send_dsp(part, param, stored, 0);
-	if (system_dsp_count == DSP_COUNT_DUAL)
-		sound_param_send_dsp(part, param, stored, 1);
+	param_send(part, param, stored);
 	if (param == SP_VOICESTEALMODE)
 		voice_alloc_table.steal_type = stored;
+	if (param == SP_EFFECT)
+		effect_voices_update();
+	if (is_effect_param(param) && param != SP_EFFECT_LOCK)
+		effect_edited(*part);
 }
 
 /* 1.11 gave the parts with Lock VCF on the five VCF controls while a sound loaded too, so all of them got the
    filter of the last one; and it told only the DSPs, without the bias that makes a value unsigned. */
 void sound_edit_param(PartRecord *part, int32_t param, int32_t value)
 {
+	if (is_warp_mode(param) && value >= WARP_MODES)
+		value = WARP_MODES - 1;
 	sound_set_param(part, param, value);
-	if (!(send_table[param].bias & SEND_VCF) || global_settings.multi_mode != 1)
+	if (is_effect_param(param) || !(send_table[param].bias & SEND_VCF) || global_settings.multi_mode != 1)
 		return;
 	for (PartRecord &other : part_records)
 		if (&other != part && other.lock_vcf == 1)

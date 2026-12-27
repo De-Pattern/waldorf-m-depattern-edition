@@ -1,63 +1,155 @@
 # Changelog
 
 Versions are MAJOR.MINOR.PATCH. Major: breaks sounds or the editor protocol.
-Minor: features. Patch: fixes. The installer and the System pages of the M show
-the version.
+Minor: features. Patch: fixes.
 
 ## Unreleased
 
+## 1.2.0 — 2026-12-27
+
+This version updates the DSP too. The installer sends both files over USB.
+
+### Added
+
+- Oscillator warps for the Classic and Modern modes, with the same warp types
+  found in Xfer Serum: Sync, SyncHalf, SyncWin, Bend, PWM, Asym, Flip, Mirror,
+  Quantize, FM, AM, RM and FM Noise. Mode, amount and modulation are separate
+  for each oscillator, and the display shows the wave.
+- Voice Spread, a modulation source that gives each new note a different offset.
+  Use it to spread voices in pan, pitch, cutoff or anything else.
+- Stereo effects from the Microwave XT Tallent Edition: Spiral, Crystal, Hall and
+  Room. Every setting takes modulation. An effect uses two of every eight voices.
+- LOCK on MIX>Effect2 keeps the current effect as you browse presets.
+- Shift and the Wavetable or Wave dial changes the warp mode or amount from any
+  page.
+- Press Store on the open Store page to go to the slot you stored to last.
+- Sounding voices are held when presets are changed, like the Microwave XT. New
+  notes have the new sound. There's a system preference for the old behavior if
+  you prefer it for some reason.
+- RPN 0 sets the pitch bend range of a part.
+- Tallent Edition Sounds: a bank of 128 sounds that show off the new features.
+- The installer page loads sounds over USB: the Tallent Edition Sounds, or a bank
+  file from your computer. It saves the old bank first.
+
+### Fixed: MIDI
+
+- Bend range messages no longer change Osc 2 Octave.
+- SysEx and NRPN edits take effect right away and in order.
+- SysEx edits sent right after a program change no longer get lost.
+- A Program Change for layered parts loads each sound once. With four parts, 1.11
+  loaded each one four times and held up MIDI for a third of a second or more.
+- Editors can switch between Single and Multi while a System, Store or Multi page
+  is open.
+- The M no longer stops playing when a connected computer doesn't read from USB.
+- The arpeggiator no longer stops after 50 days without a restart.
+
+### Fixed: panel and display
+
+- Envelope pictures show the actual curves, times and loops.
+- The VCA Scale pages play the selected voice, like the VCF Tune pages.
+- The Recall row always names the sound that Recall loads.
+- Pressing the dial on a Transition number loads that Transition.
+- AutoTune VCFs no longer silences sounds in the Modern mode or with a
+  Transition.
+
+### Changed
+
+- Presets load in about 10 ms, even with user wavetables or a Transition. 1.11
+  took up to 1.3 seconds.
+- Loading a sound in one part of a Multi no longer interrupts the others.
+- Bank Select waits for the next Program Change.
+- The M starts in one second instead of six.
+- User wavetables and Transitions load without the Transferring dialog, and
+  sounding notes continue when you change a user wavetable.
+- The panel and display are faster:
+
+  | | 1.11 | This version |
+  | --- | --- | --- |
+  | Another page of the panel | 60 to 90 ms | 15 to 20 ms |
+  | Knob under the display | 10 to 45 ms | 2 to 10 ms |
+  | Pot, for example Cutoff | 100 to 130 ms | 25 to 30 ms |
+  | Program Change | 125 ms | 10 ms |
+  | Store page and System page | 220 ms | 30 to 40 ms |
+
+- The sound follows a pot in 2 to 3 ms instead of 8 to 11.
+- The LEDs of Mode, Glide, Osc 2 Sync and Multi respond right away.
+- Storing takes less than 10 ms and doesn't interrupt the sound. 1.11 froze for
+  one to five seconds. If the power fails, the slot has either the old or the new
+  sound, and all other slots are safe.
+- You can send a whole bank of sounds over USB without pauses.
+- Arrangements open in 50 ms, and switching between Single and Multi takes 15 ms.
+  1.11 took more than a second.
+- Init Sound, Random Sound and changing the oscillator mode leave the other parts
+  of a Multi alone.
+- Editors can read a sound in 3 ms and a bank in half a second, without
+  interrupting the sound.
+- Done! and other System messages no longer freeze the M.
+- SD card functions are faster:
+
+  | | 1.11 | This version |
+  | --- | --- | --- |
+  | Load Current Bank | 3.6 minutes | 3 seconds |
+  | Load Multi Bank | 2 minutes | 1.5 seconds |
+  | Restore all from SD | about an hour | 1 minute |
+  | Import 8bit or 16bit User WT | 32 seconds | 0.8 seconds |
+  | Import Transition | 12 seconds | 1.7 seconds |
+  | Save Current Bank | 3.5 seconds | 0.9 seconds |
+  | Dump all sounds to SD | 1 minute | 15 seconds |
+  | Update DSP Firmware, 16 voices | 10 minutes | 10 seconds |
+
+- Update DSP Firmware updates both DSPs of a 16-voice M and restarts it. Flush all
+  transitions replaces Update EXP Firmware.
+- Fast knob movements no longer lag behind on DIN MIDI.
+
+### Fixed: sounds and parts
+
+- Transitions with a backward loop at or near sample 0 no longer distort.
+- BWD loops no longer add noise at low notes.
+- The wavetable Wave22 PSax plays the right waves.
+- User wavetables in the Modern mode are clean and as loud as the factory tables.
+  1.11 added a loud false overtone and played them 6 dB quieter.
+- Humanize works for LFO 2.
+- The Global LFO stays in time with MIDI clock. 1.11 ran up to 1% slow.
+
 ### Fixed
 
-- A SysEx message over USB waits for the program change or note before it. Now
-  and then an edit sent right behind a program change went to the old sound, and
-  was lost when the new one loaded.
-- A Program Change or Bank Select for several parts of a Multi on one channel
-  loads each sound once. In 1.11 four parts loaded theirs four times, which held
-  up MIDI for a third of a second or more.
-- The Recall row names the sound Recall loads. After a Store, the System page or
-  a program change it went on naming another one, as in 1.11.
+- The installer no longer stops with "The M refused the update (status 0)" right
+  after you power on an 8-voice M.
+
+Thanks to Nick Breinich for three of the fixes: SysEx after a program change,
+layered parts and the Recall row.
 
 ## 1.1.0 — 2026-12-25
 
 ### Added
 
-- V.MAX on the Voice Allocator page limits the voices a sound plays in Single
-  mode. With 3, the next chord of three notes cuts the release of the last one.
-  The limit is stored with the sound; firmware 1.11 ignores it.
-- V.STEAL and V.MAX are gray where they have no effect: in Multi mode, which has
-  its own voice settings, and in the mono play modes.
-- Single/Multi LED on page S4 sets what the LED of the Single/Multi encoder does.
-  Blink is as in 1.11: on in Multi mode, blinking in Single mode with MPE. With
-  Fade it fades slowly in Multi mode and is on in Single mode with MPE.
+- V.MAX on the Voice Allocator page limits the voices a sound can use in Single
+  mode. It's saved with the sound.
+- V.STEAL and V.MAX are gray where they have no effect.
+- Single/Multi LED on page S4: Blink works as in 1.11, and Fade is a slow fade.
 
 ### Changed
 
-- The Store page says sound or arrangement in every line, not record.
+- The Store page says sound or arrangement instead of record.
 
 ### Fixed
 
-- A full queue of SysEx over USB no longer garbles the messages that wait in it.
-  A message is lost only when there is no room for it, and notes are not lost
-  with it.
-- A file transfer that starts again with a wrong request no longer stops the M.
-  The last block of a file can be sent again when its reply got lost.
-- An engine or Glide edit over MIDI reaches the part it names, not the part
-  selected on the panel, and works on every page.
-- NRPN works with MPE on. It changed Osc 2 Octave.
-- Knob Pickup and Scale know where a knob is after it moved in a mode with Jump.
-- Shift with the page encoder, or on a modulation source, takes one step a
-  detent, also when you turn fast.
+- A full SysEx queue over USB no longer garbles messages or loses notes.
+- Restarting a file transfer no longer stops the M, and the last block can be sent
+  again if the reply got lost.
+- Engine and Glide edits over MIDI reach the right part, on every page.
+- NRPN works with MPE on.
+- Knob Pickup and Scale keep track of knobs you moved in a mode with Jump.
+- Shift with the page encoder or on a modulation source moves one step per
+  detent.
 
 ### Fixed: panel and display
 
-- The Store page takes every step of a fast turn of the Sound encoder. 1.11
-  took only one.
-- After you store to another slot, the Store page no longer warns about that
-  slot.
-- An arrangement stored to another slot takes its number. 1.11 kept the old one,
-  so the next Store offered the slot of the original.
+- The Store page follows fast turns of the Sound encoder.
+- The Store page no longer warns about the slot you just stored to.
+- An arrangement stored to another slot takes the new slot number.
 
-The fixes and the Fade LED are the work of Nick Breinich.
+Thanks to Nick Breinich for the fixes and the Fade LED.
 
 ## 1.0.0 — 2026-12-23
 
@@ -66,125 +158,95 @@ First public release of the Waldorf M Tallent Edition, for units with firmware
 
 ### Fixed: MIDI
 
-- MIDI Clock Mode Auto follows the incoming clock. In 1.11 the arpeggiator ran
-  at double speed, on a tempo cut to whole BPM.
-- With MIDI Clock Mode Int the arpeggiator ignores the clock of other devices.
-  1.11 played on both clocks, too fast and uneven.
-- A change of MIDI Clock Mode from Ext to Int or Auto keeps time. In 1.11 the
-  clock first ran through all the ticks of the time spent in Ext, and the
-  arpeggiator played a burst of notes.
-- A received clock is timed to the microsecond. Some were 1 ms off.
-- The arpeggiator goes back to its own tempo when an external clock ends. In
-  1.11 it kept the last tempo of the clock.
-- Notes right behind a program change or a SysEx message play with the new
-  sound. 1.11 played them first, and the load cut them off.
-- Bank Select in Multi mode loads the sound the part is set to, not the one
-  after it. The other parts of the Multi get their program changes too, also
-  while the Multi page is open.
-- SysEx messages sent without pauses no longer overwrite each other, and a
-  SysEx message without its end no longer silences DIN MIDI.
-- Up to 512 messages received while a sound is stored are kept. 1.11 kept 64, so
-  notes went missing or hung.
+- With MIDI Clock Mode at Auto, the arpeggiator follows the incoming clock. 1.11
+  ran at double speed.
+- With MIDI Clock Mode at Int, the arpeggiator ignores external clock.
+- Switching MIDI Clock Mode from Ext to Int or Auto no longer plays a burst of
+  notes.
+- Incoming clock is timed to the microsecond.
+- The arpeggiator goes back to the internal tempo when external clock stops.
+- Notes right after a program change or a SysEx message play with the new sound.
+- Bank Select in Multi mode loads the right sound, not the one after it.
+- Program changes reach the other parts of a Multi too, even while the Multi page
+  is open.
+- SysEx messages sent without pauses no longer overwrite each other, and an
+  unfinished one no longer silences DIN MIDI.
+- The M keeps up to 512 messages while it stores a sound, so notes no longer go
+  missing or hang.
 - Reading a sound over SysEx no longer stops MIDI for half a second.
-- A Multi dump goes out on DIN once instead of twice.
-- A change of Single and Multi mode over SysEx takes effect before the messages
-  behind it.
-- A Transition switched on or changed over SysEx plays at once.
-- Every Global parameter can be read and set over SysEx, limited to its range
-  and at once.
+- Multi dumps go out on DIN once instead of twice.
+- Switching between Single and Multi over SysEx takes effect before the messages
+  after it.
+- Transitions changed over SysEx play right away.
+- Every Global parameter can be read and set over SysEx.
 
 ### Fixed: sounds and parts
 
-- Each part with a mono play mode has its own held notes and pedal. In a Multi
-  they were shared, so parts droned or missed notes.
-- A mono part returns to a held note with the velocity of that note.
-- A change of the play mode ends the notes of the part. They droned before.
-- All Notes Off reaches the mono play modes. It did nothing there.
-- A part without voices stays silent. It played on the voices of other parts.
-- Lock VCF gives the other parts the right Env Amount, Env Velocity and
-  Keytrack. All three were 64 too low.
-- Parts with Lock VCF keep the filter of their own sounds when a Multi loads.
-  They got that of the last sound.
-- The clock sync of the Global LFO works with the arpeggiator off, and a sound
-  without sync runs at its own rate. In 1.11 the setting only took effect on
-  the beats of a running clock.
-- A recalled sound brings its arpeggiator and LFO sync settings. Those of the
-  sound before stayed on.
-- Sounds loaded one right after another arrive complete. The DSPs lost
-  parameters and wavetables of the second one.
-- User wavetables arrive complete. A lost sample shifted all waves of the
-  oscillator until the next restart.
-- A change of Voices, Enable or Aux in a Multi no longer swallows the notes of
-  the next tenth of a second.
-- A sound with the Modern engine is ready 0.15 s after you choose it instead of
-  0.4 s.
-- Pan R63 is all the way to the right. The left output kept 1.6 % of the sound.
-- Single mode plays the whole keyboard and the Global velocity curve after a
-  split Multi.
-- The arpeggiator plays the notes of an MPE keyboard, and an MPE note starts
-  with the bend, slide and pressure its channel already has.
-- An arpeggiator that is off no longer stops a sequencer, and no longer takes
-  the keys while the clock stands.
-- No voice stays busy or hangs after a Recall, an engine change or a change of
-  the Multi.
-- Parts of a Multi with different user wavetables each play their own. All of
-  them played those of the last part.
-- The parts of an erased arrangement take pitch bend, controllers and program
-  changes.
+- Held notes and the sustain pedal are separate for each mono part, so parts of a
+  Multi no longer drone or miss notes.
+- Mono parts return to a held note with the original velocity.
+- Changing the play mode no longer leaves notes hanging.
+- All Notes Off works in the mono play modes.
+- Parts without voices stay silent instead of playing on the voices of other
+  parts.
+- Lock VCF gives the other parts the right Env Amount, Env Velocity and Keytrack.
+- Parts with Lock VCF have the right filter when a Multi loads.
+- The Global LFO syncs to clock with the arpeggiator off, and runs at the rate you
+  set without sync.
+- Recall also restores the arpeggiator and LFO sync settings.
+- Sounds loaded in quick succession arrive complete.
+- User wavetables arrive complete. One lost sample used to shift all of the waves.
+- Changing Voices, Enable or Aux in a Multi no longer drops notes.
+- Sounds in the Modern mode load in 0.15 s instead of 0.4 s.
+- Pan R63 is all the way to the right.
+- Single mode uses the whole keyboard and the Global velocity curve after a split
+  Multi.
+- The arpeggiator works with MPE keyboards, and notes start with the bend, slide
+  and pressure already set on the channel.
+- An arpeggiator that's off no longer stops a sequencer or blocks the keys.
+- No more stuck voices after a Recall, an engine change or a Multi change.
+- Parts with different user wavetables each play the right ones.
+- The parts of an erased arrangement respond to pitch bend, controllers and
+  program changes.
 
 ### Fixed: panel and display
 
-- The display changes without flicker, and no change is lost: names and values
-  edited over MIDI show at once.
-- The Sound encoder takes every step of a fast turn and loads only the last
-  sound of it. No encoder loses a step while a sound loads.
-- The page after power-on shows the values of the sound. In 1.11 it showed
-  those of an empty sound until you opened it again.
-- The ARP page no longer flickers with the beat. A dot beside the tempo blinks
+- The display no longer flickers, and edits over MIDI show up right away.
+- Fast turns of the Sound encoder count every step and load only the last sound.
+- The first page after power-on shows the values of the sound.
+- The ARP page no longer flickers with the beat. A dot next to the tempo blinks
   instead.
-- With MIDI Clock Mode Auto the ARP page names the clock in use: AUTO (INT) or
-  AUTO (EXT).
-- The ARP page shows the tempo of an external clock as a steady number. 1.11
-  showed it only after a Start, and the number jumped.
-- In Multi mode the sound name no longer prints over the parameter readout.
-- The ARP button blinks on the beat after a Stop and a Start. It kept the count
-  from before the Stop.
-- The BPM value of the ARP page starts at 40, the lowest tempo the arpeggiator
-  plays. It went down to 30.
-- The LFO LEDs run in every range and symmetry and go fully dark. They froze in
-  some settings.
-- A character set past the end of a name stays. 1.11 lost it.
-- The slot number and the name of a sound have a gap between them. "00.001" and
-  "1st Pad" read as one number before.
-- The value bar opens on a clear background. Pixels of the sound name stayed
-  above it.
-- A Multi map names the parts that are off every time it opens.
-- The first voice sounds when a VCF Tune page opens. The page was silent until
-  you chose another voice.
+- The ARP page shows the active clock, AUTO (INT) or AUTO (EXT), and a steady
+  tempo for external clock.
+- The sound name no longer prints over the parameter readout in Multi mode.
+- The ARP button blinks on the beat after a Stop and a Start.
+- BPM starts at 40, the lowest tempo the arpeggiator plays.
+- The LFO LEDs work in every range and symmetry.
+- Characters past the end of a name are saved.
+- There's a gap between the slot number and the sound name.
+- The value bar no longer leaves pixels of the sound name behind.
+- The Multi map always shows which parts are off.
+- The first voice sounds as soon as a VCF Tune page opens.
 
 ### Fixed: files
 
-- Tuning files read fractions as decimals: 440.5 is 440.5 Hz. A tuning table
-  plays as soon as it is loaded.
-- Storing makes the bank file when the internal flash has none, as after a
-  Format. 1.11 lost the sound.
+- Tuning files accept decimals, and a tuning table is active as soon as you load
+  it.
+- Storing works after a Format. 1.11 lost the sound.
 
 ### Added
 
-- Knob modes: Jump, Pickup and Scale, for Single and Multi mode separately.
-- Shift and the Sound/System encoder walk through all pages of the panel.
-- Shift and a value encoder walk through the modulation sources by group.
-- Parameters that the oscillator mode does not use are gray, and the encoders
-  leave them alone.
-- Page titles beside the values.
-- Standby: the display and the LEDs go dark after a time without input.
+- Knob modes: Jump, Pickup and Scale, separate for Single and Multi mode.
+- Shift and the Sound/System encoder goes through all pages of the panel.
+- Shift and a display dial jumps between groups of modulation sources.
+- Parameters the oscillator mode doesn't use are gray.
+- Page titles next to the values.
+- Standby for the display and the LEDs.
 - NRPN for every sound parameter.
 - The panel sends parameters without a controller as SysEx, and Bank Select and
-  Program Change when it loads a sound.
-- SysEx messages to read and set the sound and the settings of each part
-  without storing them, and the state of the unit.
-- A part can use all 16 voices of a unit with the voice expansion.
-- Firmware updates over USB, from the installer page. The M checks the whole
-  file before it replaces anything.
-- SysEx messages to write and read files of the internal flash, such as
+  Program Change when you load a sound.
+- SysEx messages for editors to read and set each part without storing it.
+- Up to 16 voices for a part with the voice expansion.
+- Firmware updates over USB from the installer page.
+- SysEx messages to read and write files on the internal flash, such as
   Transitions.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Make the Waldorf M Tallent Edition, an unofficial firmware extension for the Waldorf M, from your own copy of Waldorf's firmware 1.11, entirely in your browser.">
+<meta name="description" content="Make the Waldorf M Tallent Edition, an unofficial firmware extension for the Waldorf M, from your own copy of Waldorf's firmware 1.11, and load the Tallent Edition sounds, entirely in your browser.">
 <meta name="theme-color" content="#fafaf8">
 <title>Waldorf M Tallent Edition</title>
 <style>
@@ -32,7 +32,7 @@ li { margin-bottom:.4rem; }
 [role=status] { margin:.9rem 0 0; }
 [role=status]:empty { display:none; }
 [role=status][data-error="true"] { color:#a12924; }
-#download { display:inline-block; margin-top:.75rem; }
+#downloads { margin:.75rem 0 0; padding:0; list-style:none; }
 [hidden] { display:none !important; }
 footer { border-top:1px solid #d4d9d4; padding-top:1.5rem; color:#535d57; font-size:.875rem; }
 .filename { overflow-wrap:anywhere; }
@@ -46,19 +46,21 @@ footer { border-top:1px solid #d4d9d4; padding-top:1.5rem; color:#535d57; font-s
 
 <section aria-labelledby="file">
 <h2 id="file">1. Choose Waldorf’s firmware</h2>
-<p>Download firmware 1.11 (<span class="filename">M_FW_1_11.zip</span>) from <a href="https://waldorfmusic.com/downloads/">Waldorf’s download page</a>, then select it here. The new firmware file downloads automatically.</p>
+<p>Download firmware 1.11 (<span class="filename">M_FW_1_11.zip</span>) from <a href="https://waldorfmusic.com/downloads/">Waldorf’s download page</a>, then select it here. You get two new firmware files.</p>
 <label for="firmware">Firmware 1.11, the zip file</label>
-<input type="file" id="firmware" accept=".zip,.dfu" aria-describedby="privacy status">
+<input type="file" id="firmware" accept=".zip" aria-describedby="privacy status">
 <small id="privacy">Your file stays in your browser. Nothing is uploaded. This tool also works offline.</small>
 <p id="status" role="status" aria-live="polite"></p>
-<a id="download" download="M_Host_Firmware.dfu" hidden>Download M_Host_Firmware.dfu</a>
+<ul id="downloads" hidden>
+<li><a id="download-host" download="M_Host_Firmware.dfu">Download M_Host_Firmware.dfu</a></li>
+<li><a id="download-dsp" download="M_DSP_Firmware.dfu">Download M_DSP_Firmware.dfu</a></li>
+</ul>
 <noscript><p>Enable JavaScript to prepare the firmware in your browser.</p></noscript>
 </section>
 
-<section id="next" aria-labelledby="install" hidden>
-<h2 id="install">2. Install it</h2>
-<h3>From the SD card</h3>
-<p>The first installation is always from the SD card.</p>
+<section aria-labelledby="install">
+<h2 id="install">2. Install it the first time, from the SD card</h2>
+<p>An M with Waldorf’s firmware 1.11 cannot take an update over USB. It needs <span class="filename">M_Host_Firmware.dfu</span> from the SD card once. If your M already runs the Tallent Edition, skip this step.</p>
 <ol>
 <li>Copy <span class="filename">M_Host_Firmware.dfu</span> to the top level of the M’s SD card. Keep the file name.</li>
 <li>Switch the M off and put the card in.</li>
@@ -66,19 +68,43 @@ footer { border-top:1px solid #d4d9d4; padding-top:1.5rem; color:#535d57; font-s
 <li>The display shows <b>Firmware v1.11 found on card</b>. Press <b>OK</b> to start the update. Leave the M on until it is done, then press <b>OK</b> again to restart it.</li>
 <li>Delete the file from the card.</li>
 </ol>
-<h3>Over USB</h3>
-<p>For an M that already runs the Tallent Edition. It takes about a minute. Your sounds, Multis and settings stay. Store the sound you are editing first, because the M restarts.</p>
+</section>
+
+<section aria-labelledby="connection">
+<h2 id="connection">3. Connect the M over USB</h2>
 <div id="usb">
 <button type="button" id="connect">Connect to MIDI</button>
 <div id="ports" hidden>
 <div class="field"><label for="midi-output">MIDI output, to the M</label><select id="midi-output"></select></div>
 <div class="field"><label for="midi-input">MIDI input, from the M</label><select id="midi-input"></select></div>
-<button type="button" id="send" disabled>Install over USB</button>
 </div>
-<progress id="progress" max="1" value="0" aria-label="Installation progress" hidden></progress>
-<p id="midi-status" role="status" aria-live="polite"></p>
+<p id="ports-status" role="status" aria-live="polite"></p>
 </div>
 <p id="usb-unsupported" hidden>This browser can’t send MIDI. Open this page in Chrome, Edge or Firefox.</p>
+</section>
+
+<section aria-labelledby="update">
+<h2 id="update">4. Install over USB</h2>
+<p>This installs both firmware files and takes less than a minute. Do it after the SD card too, because it adds the second file. The M makes no sound during that time and restarts. Your sounds, Multis and settings stay. Store the sound you are editing first.</p>
+<button type="button" id="send" disabled>Install over USB</button>
+<progress id="progress" max="1" value="0" aria-label="Installation progress" hidden></progress>
+<p id="midi-status" role="status" aria-live="polite"></p>
+</section>
+
+<section aria-labelledby="sounds">
+<h2 id="sounds">5. Load the sounds</h2>
+<p>The Tallent Edition comes with 128 sounds that show off the warps, Voice Spread and the effects. The <a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html#sounds">guide</a> lists them all. You don’t need the firmware file from step 1 for this, just an M with version 1.2.0 or later.</p>
+<div class="field"><label for="sounds-choice">Sounds</label><select id="sounds-choice">
+<option value="tallent">Tallent Edition Sounds</option>
+<option value="file">A bank file from your computer</option>
+</select></div>
+<div class="field" hidden><label for="sounds-file">Bank file (.syx)</label><input type="file" id="sounds-file" accept=".syx"></div>
+<div class="field"><label for="sounds-bank">Load into</label><select id="sounds-bank"></select></div>
+<button type="button" id="load" disabled>Load sounds</button>
+<small>This replaces the sounds in that bank. The old bank is saved to your computer first, and you can load that file here to get it back. It takes less than a minute, and the M keeps playing.</small>
+<progress id="load-progress" max="1" value="0" aria-label="Loading progress" hidden></progress>
+<p id="load-status" role="status" aria-live="polite"></p>
+<p hidden>Your old bank: <a id="backup" class="filename"></a></p>
 </section>
 
 <footer>

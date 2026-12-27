@@ -4,8 +4,10 @@
 #include "screens.h"
 #include "sound.h"
 #include "arp.h"
+#include "effect_slot.h"
 #include "event_ring.h"
 #include "host_constants.h"
+#include "warp_page.h"
 
 enum KnobMode : uint8_t { KNOB_JUMP = 0, KNOB_PICKUP = 1, KNOB_SCALE = 2 };
 enum {
@@ -40,7 +42,7 @@ FEATURE_RAM static struct {
 
 static Range range_of(int param)
 {
-	int32_t type = static_cast<int8_t>(sound_param_type_table[param + 1]);
+	const int32_t type = param_type(param);
 
 	return param_type_range(type);
 }
@@ -52,7 +54,7 @@ static int pot_value(int param, int position, const Range &range)
 {
 	int value = range.min + position * (range.max - range.min) / POT_STEPS;
 
-	if (static_cast<int8_t>(sound_param_type_table[param + 1]) != BIPOLAR_TYPE)
+	if (param_type(param) != BIPOLAR_TYPE)
 		return value;
 	if (value < -BIPOLAR_DETENT)
 		return range.min + (value - range.min) * -range.min / (-BIPOLAR_DETENT - range.min);
@@ -111,7 +113,7 @@ void pot_param_set(int param, int position)
 	}
 	if (s->param == param)
 		s->knob = knob;		/* in Jump too: the other mode can have Pickup */
-	if (value != stored || mode == KNOB_JUMP) {
+	if (value != stored) {
 		sound_edit_param(record, param, value);
 		if (param >= SP_ARP_MODE)
 			sound_param_apply_arp_lfo(param, value);
@@ -135,7 +137,9 @@ void value_bar_draw(BarWidget *bar)
 	/* The line inside the frame at the top and bottom, where 1.11 left bits of a longer readout. */
 	lcd_draw_hline(bar->display, bar->x + 1, bar->y + 1, BAR_INSIDE, COLOR_BLACK);
 	lcd_draw_hline(bar->display, bar->x + 1, bar->y + bar->height - 1, BAR_INSIDE, COLOR_BLACK);
+	warp_bar_scale(bar);
 	voice_limit_bar_scale(bar);
+	effect_bar_scale(bar);
 	widget_scale_value(bar);
 	if (marked) {
 		const Range range = range_of(mark.param);

@@ -16,6 +16,8 @@ static_assert(offsetof(StorePage, elsewhere) == 272, "StorePage");
 
 /* Sees every event of the page first; true when it is done. */
 bool store_page_event(StorePage *page, int code, int value, int type) LABEL(store_page_event);
+/* STORE was pressed. If the page is open already, it goes to the slot of the last store, once there was one. */
+void store_page_last(uint8_t *ui);
 /* The sound or the arrangement was written; a negative result is an error. */
 void store_page_stored(StorePage *page, int result) LABEL(store_page_stored);
 /* Reads the name in the chosen slot and shows it, with the question above it. */

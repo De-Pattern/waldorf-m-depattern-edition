@@ -2,6 +2,7 @@
    and tests the key and velocity range of part 1 in Single mode too. */
 #include "event_ring.h"
 #include "midi_edit.h"
+#include "midi_event.h"
 #include "part_midi.h"
 #include "system.h"
 #include "voices.h"
@@ -11,6 +12,7 @@ enum {
 	BEND_CENTER = 8192,
 	KEY_FIRST = 1,		/* the keys Single plays */
 	KEY_LAST = 108,
+	CC_WARP_FIRST = 80,	/* General Purpose 5 to 8, free in 1.11 */
 };
 enum MpeExpression { MPE_BEND, MPE_SLIDE, MPE_PRESSURE, MPE_EXPRESSIONS };
 
@@ -58,21 +60,30 @@ static void source_send(const PartRecord &part, unsigned controller, unsigned va
 		}
 }
 
-/* Program Change and Bank Select. The view loads the sounds of all parts on the channel for one event, so only the first
-   part that takes the message posts it. In 1.11 each of them did, and four parts loaded their sounds four times. */
-static void load_post(const PartRecord &part, unsigned channel, unsigned value, unsigned type, bool multi, uint8_t PartRecord::*filter)
+/* The Bank Select of each channel that waits for its Program Change, + 1. Together they load one sound, as the MIDI
+   standard has it: 1.11 loaded one for each. */
+FEATURE_RAM static uint8_t bank_waiting[CHANNELS];
+
+/* The view loads the sounds of all parts on the channel for one event, so only the first part that takes the message
+   posts it. In 1.11 each of them did, and four parts loaded their sounds four times. */
+static void program_change(const PartRecord &part, unsigned channel, unsigned program, bool multi)
 {
-	if (global_settings.global_pc_filter || (multi && part.*filter))
+	if (global_settings.global_pc_filter || (multi && part.filter_program_change))
 		return;
 	for (const PartRecord *other = part_records; multi && other != &part; other++)
-		if (other->enable && other->midi_channel == part.midi_channel && !(other->*filter))
+		if (other->enable && other->midi_channel == part.midi_channel && !other->filter_program_change)
 			return;
-	event_post(channel, value, type);
+	event_post(channel, program | bank_waiting[channel] << PROGRAM_BANK_SHIFT, UI_EVT_MIDI_PROGRAM_CHANGE);
+	bank_waiting[channel] = 0;
 }
+
+/* From CC_WARP_FIRST on. */
+static const uint8_t warp_controls[] = {SP_WAVE1_WARP, SP_WAVE1_METAPARAM, SP_WAVE2_WARP, SP_WAVE2_METAPARAM};
 
 static void control_change(PartRecord &part, unsigned channel, unsigned controller, unsigned value, bool multi, bool mpe)
 {
 	unsigned mapped = controller - MIDI_CC_MAP_FIRST, offset = controller - MIDI_CC_OFFSET_FIRST;
+	unsigned warp = controller - CC_WARP_FIRST;
 
 	switch (controller) {
 	case MIDI_CC_MOD_WHEEL:
@@ -80,7 +91,7 @@ static void control_change(PartRecord &part, unsigned channel, unsigned controll
 			dsps_send(DSP_MSG_MOD_WHEEL, part.index, value);
 		return;
 	case MIDI_CC_BANK_LSB:
-		load_post(part, channel, value, UI_EVT_MIDI_BANK_SELECT, multi, &PartRecord::filter_bank_select);
+		bank_waiting[channel] = value + 1;
 		return;
 	}
 	if (!mpe && global_settings.control_receive == 0)
@@ -90,6 +101,10 @@ static void control_change(PartRecord &part, unsigned channel, unsigned controll
 	if (mapped < MIDI_CC_MAP_COUNT && midi_cc_param_table[mapped] >= 0) {
 		midi_control_edit(&part, midi_cc_param_table[mapped],
 			value - (offset < MIDI_CC_OFFSET_COUNT ? midi_cc_value_base_table[offset] : 0));
+		return;
+	}
+	if (warp < sizeof warp_controls) {
+		midi_control_edit(&part, warp_controls[warp], value);
 		return;
 	}
 	switch (controller) {
@@ -149,12 +164,13 @@ void midi_part_channel_message(PartRecord *record, uint32_t message)
 	case MIDI_CONTROL_CHANGE:
 		if (mpe && data1 == MIDI_CC_SLIDE)
 			expression_set(MPE_SLIDE, channel, data2);
-		else if (master)
+		/* The bend range of the MPE master is not that of the notes. */
+		else if (!midi_rpn(mpe && master ? nullptr : &part, channel, data1, data2) && master)
 			control_change(part, channel, data1, data2, multi, mpe);
 		return;
 	case MIDI_PROGRAM_CHANGE:
 		if (master)
-			load_post(part, channel, data1, UI_EVT_MIDI_PROGRAM_CHANGE, multi, &PartRecord::filter_program_change);
+			program_change(part, channel, data1, multi);
 		return;
 	case MIDI_CHANNEL_PRESSURE:
 		if (mpe)

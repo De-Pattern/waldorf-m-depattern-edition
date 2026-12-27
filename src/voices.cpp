@@ -2,21 +2,28 @@
    and one pedal for all four parts, keeps its busy voices after the DSPs reset theirs, plays the note of a part
    without voices on the voice of another part, and goes back to a held note with the release velocity. */
 #include "voices.h"
-#include "dsp_queue.h"
+#include "dsp_files.h"
+#include "dsp_send.h"
+#include "effect_slot.h"
 #include "micros.h"
 #include "midi.h"
+#include "part_midi.h"
 #include "platform.h"
 #include "sound.h"
+#include "sound_change.h"
+#include "sound_load.h"
 #include "storage_files.h"
 #include "system.h"
+#include "voice_spread.h"
 
 enum {
 	VOICES_PER_DSP = 8,
 	HELD_MAX = 8,
 	CHANNEL_SHIFT = 4,	/* of the channel in the voice byte of a Note On */
 	TOGGLE_SHIFT = 7,	/* of the bit in its note byte that flips with every Note On */
-	FRAME_GAP_US = 20,
 	TRANSITION_NEITHER = 2,	/* not off (0), not on (1) */
+	TAIL_MS = 10000,	/* of an effect that no sound plays any more */
+	BEND_CENTER = 8192,
 };
 enum PlayMode { PLAY_POLY, PLAY_RETRIGGER, PLAY_LEGATO };
 
@@ -28,13 +35,18 @@ struct HeldNotes {
 };
 FEATURE_RAM static HeldNotes held_notes[PART_COUNT];
 FEATURE_RAM static uint32_t notes_started;	/* orders the voices by age */
+FEATURE_RAM static uint8_t next_place[PART_COUNT];	/* of Voice Spread */
+/* The effect that all voices of a DSP share (Spiral, Crystal, Hall, Room). */
+FEATURE_RAM static bool effect_on;
+FEATURE_RAM static bool effect_ends;	/* no part has one any more, but its tail still rings */
+FEATURE_RAM static uint8_t effect_owner;	/* the part whose type and settings play */
+FEATURE_RAM static uint32_t effect_end_ms;
+FEATURE_RAM static uint8_t parts_known;	/* a bit for each part whose sound is in the DSPs, and no note from before a change */
+FEATURE_RAM uint8_t notes_at_change;
 
 void dsps_send(unsigned message, unsigned index, unsigned low, unsigned high)
 {
-	DspFrame frame = {static_cast<uint8_t>(message), static_cast<uint8_t>(index), static_cast<uint8_t>(low), static_cast<uint8_t>(high)};
-
-	for (uint32_t dsp = 0; dsp < system_dsp_count; dsp++)
-		dsp_link_send(&frame, dsp);
+	dsps_link_send({static_cast<uint8_t>(message), static_cast<uint8_t>(index), static_cast<uint8_t>(low), static_cast<uint8_t>(high)});
 }
 
 static void voice_send(unsigned voice, unsigned message, unsigned low, unsigned high, unsigned channel = 0)
@@ -46,10 +58,37 @@ static void voice_send(unsigned voice, unsigned message, unsigned low, unsigned 
 	dsp_link_send(&frame, object.dsp_port);
 }
 
-static void voice_send_on(unsigned voice, unsigned note, unsigned velocity, unsigned channel)
+static void voice_send_on(const PartRecord &part, unsigned voice, unsigned note, unsigned velocity, unsigned channel)
 {
+	uint8_t &next = next_place[part.index];
+
+	voice_send(voice, FRAME_VOICE_PLACE, next, 0);
+	next = next + 1 < SPREAD_PLACES ? next + 1 : 0;
 	note_on_toggle ^= 1;
 	voice_send(voice, DSP_MSG_NOTE_ON, note | note_on_toggle << TOGGLE_SHIFT, velocity, channel);
+}
+
+static void mono_reset(PartRecord &part)
+{
+	held_notes[part.index].count = 0;
+	part.voice = VOICE_NONE;
+}
+
+/* The voices for notes: all but the two of each DSP that play the effect. With two DSPs the voices take turns, so these
+   are the first ones in both units. */
+static unsigned note_voices()
+{
+	return effect_on ? voice_alloc_table.count * EFFECT_FIRST_VOICE / VOICES_PER_DSP : voice_alloc_table.count;
+}
+
+/* The first part with an effect that is on; PART_COUNT: none. */
+static unsigned effect_part()
+{
+	unsigned part = 0;
+
+	while (part < PART_COUNT && (!part_records[part].enable || part_records[part].params[SP_EFFECT] == EFFECT_OFF))
+		part++;
+	return part;
 }
 
 static bool voice_serves(unsigned voice, const PartRecord &part)
@@ -57,12 +96,124 @@ static bool voice_serves(unsigned voice, const PartRecord &part)
 	return !voice_alloc_table.part_map_valid || voice_alloc_table.part[voice] == part.index;
 }
 
-/* The voices that new notes of a part can take are those below this number. A Multi has its own voice map. */
+/* The voices that new notes of a part can take are those below this number. A Multi has its own voice map. Those that
+   play the effect are behind the others. */
 static unsigned voice_limit(const PartRecord &part)
 {
-	unsigned limit = voice_alloc_table.part_map_valid ? 0 : part.params[SP_VOICE_LIMIT];
+	unsigned limit = voice_alloc_table.part_map_valid ? 0 : part.params[SP_VOICE_LIMIT], most = note_voices();
 
-	return limit ? limit : VOICE_ALLOC_MAX;
+	return limit != 0 && limit < most ? limit : most;
+}
+
+/* What each part gets of the voices: the enabled parts in turn as many as they ask for. The effect has its own from the rest,
+   and then from the part with the most. Returns what is left over. */
+static unsigned voices_divide(uint8_t *shares, unsigned for_effect)
+{
+	unsigned left = voice_alloc_table.count;
+
+	for (const PartRecord &part : part_records) {
+		const unsigned share = !part.enable ? 0 : part.voices < left ? part.voices : left;
+
+		shares[part.index] = share;
+		left -= share;
+	}
+	for (; for_effect != 0; for_effect--) {
+		unsigned most = 0;
+
+		if (left != 0) {
+			left--;
+			continue;
+		}
+		for (unsigned part = 1; part < PART_COUNT; part++)
+			if (shares[part] >= shares[most])
+				most = part;
+		shares[most]--;
+	}
+	return left;
+}
+
+/* The parts one after another, and part 1 has what is left over, as in 1.11. */
+static void voices_in_turn()
+{
+	uint8_t *voice = voice_alloc_table.part, shares[PART_COUNT];
+
+	voices_divide(shares, 0);
+	memset(voice, 0, sizeof voice_alloc_table.part);
+	for (unsigned part = 0; part < PART_COUNT; voice += shares[part++])
+		memset(voice, part, shares[part]);
+}
+
+/* What the effect takes or gives back changes the shares. A voice stays with its part as far as the share goes. */
+static void voice_map_fill()
+{
+	VoiceAllocTable &table = voice_alloc_table;
+	const unsigned count = note_voices();
+	uint8_t shares[PART_COUNT];
+	const unsigned left = voices_divide(shares, table.count - count);
+
+	shares[0] += left;
+	for (unsigned voice = 0; voice < count; voice++)
+		if (shares[table.part[voice]] != 0)
+			shares[table.part[voice]]--;
+		else
+			table.part[voice] = VOICE_NONE;
+	for (unsigned voice = 0, part = 0; voice < count; voice++)
+		if (table.part[voice] == VOICE_NONE) {
+			while (shares[part] == 0)
+				part++;
+			shares[part]--;
+			table.part[voice] = part;
+		}
+	/* The effect plays on the aux output of its part. */
+	memset(&table.part[count], effect_owner, table.count - count);
+}
+
+/* The effect begins, ends or goes to another part. The voices that change hands lose their note, the others play on. */
+static void voices_share()
+{
+	VoiceAllocTable &table = voice_alloc_table;
+	uint8_t before[sizeof table.part];
+
+	memcpy(before, table.part, sizeof before);
+	voice_map_fill();
+	dsps_send(FRAME_EFFECT_VOICES, effect_owner, effect_on);
+	for (unsigned voice = 0; voice < table.count; voice++) {
+		const bool moves = table.part[voice] != before[voice];
+
+		if (!moves && voice < note_voices())
+			continue;
+		table.busy[voice] = 0;
+		for (PartRecord &part : part_records)
+			if (part.voice == voice)
+				mono_reset(part);
+		if (moves)
+			voice_send(voice, DSP_MSG_VOICE_TO_PART, table.part[voice], 0);
+	}
+}
+
+/* The last voices of each DSP play notes again. */
+static void effect_end()
+{
+	effect_on = effect_ends = false;
+	voices_share();
+}
+
+/* Without the tail the part has more voices. A voice limit of its sound leaves those of the tail alone. */
+static bool tail_in_the_way(const PartRecord &part)
+{
+	uint8_t with[PART_COUNT], without[PART_COUNT];
+
+	if (!voice_alloc_table.part_map_valid)
+		return voice_limit(part) == note_voices();
+	const unsigned left = voices_divide(with, voice_alloc_table.count - note_voices()), all_left = voices_divide(without, 0);
+
+	return without[part.index] > with[part.index] || (part.index == 0 && all_left > left);
+}
+
+void effect_tail_check()
+{
+	if (effect_ends && Milliseconds::now() - effect_end_ms > TAIL_MS)
+		effect_end();
 }
 
 /* A voice for a note: the next free one of the part, else the one its steal mode takes, else none. */
@@ -73,6 +224,7 @@ static unsigned voice_take(const PartRecord &part, unsigned note, unsigned chann
 	unsigned mode = table.part_map_valid ? part.steal_mode : table.steal_type;
 	unsigned limit = voice_limit(part), voice = table.next, taken = VOICE_NONE;
 	uint32_t lowest = UINT32_MAX;
+	bool free = false;
 
 	for (unsigned left = table.count; left != 0; left--) {
 		unsigned next = voice + 1 < table.count ? voice + 1 : 0;
@@ -83,6 +235,7 @@ static unsigned voice_take(const PartRecord &part, unsigned note, unsigned chann
 			if (!table.busy[voice]) {
 				table.next = next;
 				taken = voice;
+				free = true;
 				break;
 			}
 			if (mode == STEAL_LATE)
@@ -97,6 +250,10 @@ static unsigned voice_take(const PartRecord &part, unsigned note, unsigned chann
 			}
 		}
 		voice = next;
+	}
+	if (!free && effect_ends && tail_in_the_way(part)) {
+		effect_end();
+		return voice_take(part, note, channel);
 	}
 	if (taken != VOICE_NONE) {
 		last = taken;
@@ -117,7 +274,7 @@ static void mono_play(const PartRecord &part, bool legato)
 	if (legato)
 		voice_send(part.voice, DSP_MSG_NOTE_LEGATO, held.note[top], held.velocity[top]);
 	else
-		voice_send_on(part.voice, held.note[top], held.velocity[top], 0);
+		voice_send_on(part, part.voice, held.note[top], held.velocity[top], 0);
 }
 
 static unsigned held_find(const HeldNotes &held, unsigned note)
@@ -194,7 +351,7 @@ void part_note_on(PartRecord &part, unsigned note, unsigned velocity, unsigned c
 	unsigned voice = voice_take(part, note, channel);
 
 	if (voice != VOICE_NONE)
-		voice_send_on(voice, note, velocity, channel);
+		voice_send_on(part, voice, note, velocity, channel);
 }
 
 void part_note_off(PartRecord &part, unsigned note, unsigned velocity, unsigned channel)
@@ -202,16 +359,16 @@ void part_note_off(PartRecord &part, unsigned note, unsigned velocity, unsigned 
 	VoiceAllocTable &table = voice_alloc_table;
 	unsigned mode = play_mode(part);
 
-	if (mode != PLAY_POLY) {
-		mono_note_off(part, held_notes[part.index], mode != PLAY_RETRIGGER, note, velocity);
-		return;
-	}
+	/* In the mono modes these are notes from before a change of the sound. */
 	for (unsigned voice = 0; voice < table.count; voice++)
-		if (table.busy[voice] && table.note[voice] == note && table.spare[voice] == channel && voice_serves(voice, part)) {
+		if (table.busy[voice] && table.note[voice] == note && table.spare[voice] == channel && voice != part.voice &&
+		    voice_serves(voice, part)) {
 			table.busy[voice] = 0;
 			voice_send(voice, DSP_MSG_NOTE_OFF, note, velocity);
 			return;
 		}
+	if (mode != PLAY_POLY)
+		mono_note_off(part, held_notes[part.index], mode != PLAY_RETRIGGER, note, velocity);
 }
 
 void part_pedal(PartRecord &part, bool down)
@@ -219,10 +376,17 @@ void part_pedal(PartRecord &part, bool down)
 	held_notes[part.index].pedal = down;
 }
 
-static void mono_reset(PartRecord &part)
+/* The voice of a mono part plays on by itself, until the key of its note goes up. */
+static void mono_leave(PartRecord &part)
 {
-	held_notes[part.index].count = 0;
-	part.voice = VOICE_NONE;
+	const HeldNotes &held = held_notes[part.index];
+
+	if (part.voice != VOICE_NONE) {
+		voice_alloc_table.busy[part.voice] = held.count != 0;
+		if (held.count != 0)
+			voice_alloc_table.note[part.voice] = held.note[held.count - 1];
+	}
+	mono_reset(part);
 }
 
 /* The DSPs have reset their voices: no voice is busy and no part holds a note. */
@@ -259,45 +423,97 @@ void dsp_all_notes_off()
 	dsps_send(DSP_MSG_ALL_NOTES_OFF, 0);
 }
 
-static void aux_out_send(unsigned part, bool multi, bool known)
-{
-	unsigned aux_out = multi ? part_records[part].aux_out : 0;
+/* ---- another sound ---- */
 
-	if (known && dsps_have_aux_out(part, aux_out))
-		return;
-	dsps_send(DSP_MSG_PART_AUX_OUT, part, aux_out);
-	delay_us64(FRAME_GAP_US);
+/* The DSPs have room for a sound in each part that is off: the notes that keep theirs go there. */
+static unsigned parts_unused()
+{
+	unsigned parts = 0;
+
+	for (const PartRecord &part : part_records)
+		if (!part.enable)
+			parts |= 1 << part.index;
+	return parts;
 }
 
-/* The part of each voice and the aux output of each part to the DSPs. Single plays on output 0. An aux output stops a
-   DSP for 32 ms, and 1.11 sent all four each time: only what changed goes out. */
+/* A pedal that was down when notes of another part went there would stay down. */
+static void controllers_reset(const PartRecord &part)
+{
+	dsps_send(DSP_MSG_PITCH_BEND, part.index, BEND_CENTER & 0xff, BEND_CENTER >> 8);
+	dsps_send(DSP_MSG_MOD_WHEEL, part.index);
+	dsps_send(DSP_MSG_CHANNEL_PRESSURE, part.index);
+	dsps_send(DSP_MSG_PART_SETTING, part.index, DSP_CTRL_SUSTAIN);
+}
+
+static void sound_change_send(PartRecord &part, unsigned how)
+{
+	const unsigned unused = parts_unused() & ~(1 << part.index);
+
+	if (how == NOTES_KEEP && unused == 0)
+		how = NOTES_CUT;
+	if (how == NOTES_KEEP) {
+		parts_known &= ~unused;
+		mono_leave(part);
+	} else {
+		part_notes_end(part);
+	}
+	dsps_send(FRAME_SOUND_CHANGE, part.index, how, unused);
+}
+
+void part_sound_changes(PartRecord &part)
+{
+	const unsigned known = parts_known;
+
+	parts_known |= 1 << part.index;
+	if (!(known >> part.index & 1))
+		controllers_reset(part);
+	sound_change_send(part, notes_at_change);
+}
+
+/* The sound and the settings of a part that was off, from its record. */
+static void part_send(PartRecord &part)
+{
+	static const uint8_t fields[] = {MP_VOLUME, MP_PAN, MP_PAN_MOD, MP_TRANSPOSE, MP_DETUNE, MP_VELOCITY_CURVE};
+
+	for (int field : fields)
+		part_set_field(&part, field, part_get_field(&part, field));
+	effect_apply(&part, effect_heard(part));
+	sound_apply(part.name, part.params, effect_own(part), &part);
+}
+
+/* ---- the parts ---- */
+
+static void effect_choose()
+{
+	const unsigned part = effect_part();
+
+	effect_ends = false;
+	effect_on = part < PART_COUNT;
+	if (effect_on)
+		effect_owner = part;
+}
+
+/* The part of each voice, and the aux output of each part. Single plays on output 0. */
 static void voice_parts_send(bool multi)
 {
-	for (unsigned voice = 0; voice < voice_alloc_table.count; voice++) {
+	dsps_send(FRAME_EFFECT_VOICES, effect_owner, effect_on);
+	dsps_send(FRAME_SOUND_CHANGE, 0, PARTS_UNUSED, parts_unused());
+	for (unsigned voice = 0; voice < voice_alloc_table.count; voice++)
 		voice_send(voice, DSP_MSG_VOICE_TO_PART, voice_alloc_table.part[voice], 0);
-		delay_us64(FRAME_GAP_US);
-	}
 	for (unsigned part = 0; part < PART_COUNT; part++)
-		aux_out_send(part, multi, true);
-	if (!dsps_shifted_aux_out())
-		aux_out_send(0, multi, false);
+		dsps_send(DSP_MSG_PART_AUX_OUT, part, multi ? part_records[part].aux_out : 0);
 }
 
-/* Multi: the enabled parts in turn get as many voices as they ask for. The voices left over go to part 1. */
+/* Multi. */
 void dsp_send_voice_map(uint32_t count)
 {
-	VoiceAllocTable &table = voice_alloc_table;
-	unsigned voice = 0;
-
 	dsp_all_notes_off();
-	table.count = count;
-	memset(table.part, 0, sizeof table.part);
-	for (unsigned part = 0; part < PART_COUNT; part++)
-		if (part_records[part].enable)
-			for (unsigned left = part_records[part].voices; left != 0 && voice < count; left--)
-				table.part[voice++] = part;
+	voice_alloc_table.count = count;
+	effect_choose();
+	voices_in_turn();
+	voice_map_fill();
 	voice_parts_send(true);
-	table.part_map_valid = 1;
+	voice_alloc_table.part_map_valid = 1;
 }
 
 /* Single: part 1 alone, with every voice and without the Multi settings. */
@@ -315,6 +531,7 @@ void dsp_send_default_part_params()
 	dsps_send(DSP_MSG_PART_PARAM, 0, sizeof neutral, global_settings.velocity_curve);
 	for (PartRecord &part : part_records)
 		part.enable = &part == part_records;
+	effect_choose();
 	voice_parts_send(false);
 	global_settings.multi_mode = 0;
 }
@@ -329,14 +546,42 @@ void part_engine_send(const PartRecord &part, bool build)
 	dsps_send(DSP_MSG_SOUND_PARAM_INT, part.index, k::DSP_INT_TRANSITION_ENABLE, transition);
 }
 
+/* 1.11 ended the notes of all parts and waited 4 ms before and after. */
+void part_engine_changed(PartRecord &part)
+{
+	sound_change_send(part, NOTES_CUT);
+	part_files_choose(part);
+	part_files_first(part);
+	part_engine_send(part, true);
+}
+
 /* The voice map, then the engine of each part for its new voices. In 1.11 the DSPs built all wavetables again here,
    half a second without sound. They have one user wavetable for each oscillator, the one sent last, so all parts with
-   user wavetables then played those of the last part. */
+   user wavetables then played those of the last part. A part that was off gets its whole sound. */
 void dsp_resend_voice_map_and_engine_modes()
 {
 	dsp_send_voice_map(voice_alloc_table.count);
-	for (const PartRecord &part : part_records)
-		part_engine_send(part, !dsps_have_wavetables(part.index, part.params[SP_MMWMODE]));
+	for (PartRecord &part : part_records)
+		if (part.enable && !(parts_known >> part.index & 1))
+			part_send(part);
+		else
+			part_engine_send(part, false);
+}
+
+void effect_voices_update()
+{
+	const unsigned part = effect_part();
+	const bool on = part < PART_COUNT, was_on = effect_on && !effect_ends;
+
+	if ((on == was_on && (!on || part == effect_owner)) || part_state[k::PS_LOADING])
+		return;
+	effect_ends = !on;
+	effect_end_ms = Milliseconds::now();
+	if (on) {
+		effect_on = true;
+		effect_owner = part;
+		voices_share();
+	}
 }
 
 bool part_pan_set(PartRecord *part, int pan)

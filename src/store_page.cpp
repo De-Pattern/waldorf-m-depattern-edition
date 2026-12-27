@@ -11,13 +11,24 @@ enum {
 	SLOTS = 128,		/* in a bank of sounds, and of arrangements */
 	SHIFT_STEP = 16,
 	/* From the Store page to the number of the arrangement in the sound view; the App task holds both. */
-	VIEW_ARRANGEMENT = 0x18 + 0x160 - 0x440,
+	VIEW_ARRANGEMENT = 0x18 + 0x160 - UI_PAGE_STORE,
 };
+
+/* The last store since the M was switched on. The sound and the arrangement count from 1; 0: none yet. */
+FEATURE_RAM static struct {
+	int16_t bank, sound, arrangement;
+} last;
 
 const char str_store_sound[] = "Store sound to:";
 const char str_store_arrangement[] = "Store arrangement to:";
 const char str_replace_sound[] = "Replace another sound?";
 const char str_replace_arrangement[] = "Replace another arrangement?";
+
+static void slot_changed(StorePage *page)
+{
+	page->elsewhere = page->bank != page->from_bank || page->sound != page->from_sound ||
+			  page->arrangement != page->from_arrangement;
+}
 
 /* One slot a detent. The panel multiplies quick detents by 4 or 8, and 1.11 ignored those, so a quick turn lost them.
    Only the last slot of a turn is read from the flash. */
@@ -31,11 +42,27 @@ bool store_page_event(StorePage *page, int code, int value, int type)
 	int next = slot + (value > 0 ? step : -step);
 
 	slot = next < 0 ? SLOTS - 1 : next % SLOTS;
-	page->elsewhere = page->bank != page->from_bank || page->sound != page->from_sound ||
-			  page->arrangement != page->from_arrangement;
+	slot_changed(page);
 	if (!encoder_waits(code))
 		store_page_draw(page);
 	return true;
+}
+
+void store_page_last(uint8_t *ui)
+{
+	StorePage *page = &at<StorePage>(ui, UI_PAGE_STORE);
+	const bool multi = part_state[SEL_MULTI_ACTIVE];
+
+	if (at<int32_t>(part_state, SEL_PAGE) != SEL_PAGE_STORE || (multi ? last.arrangement : last.sound) == 0)
+		return;
+	if (multi) {
+		page->arrangement = last.arrangement - 1;
+	} else {
+		page->bank = last.bank;
+		page->sound = last.sound - 1;
+	}
+	slot_changed(page);
+	store_page_draw(page);
 }
 
 /* What was stored now belongs to its new slot. 1.11 went on asking about another slot, and kept the old number of an
@@ -51,6 +78,10 @@ void store_page_stored(StorePage *page, int result)
 	if (part_state[SEL_MULTI_ACTIVE]) {
 		part_state[PS_MULTI] = page->arrangement;
 		at<int16_t>(page, VIEW_ARRANGEMENT) = page->arrangement;
+		last.arrangement = page->arrangement + 1;
+	} else {
+		last.bank = page->bank;
+		last.sound = page->sound + 1;
 	}
 	selection_log_later();
 	store_page_draw(page);

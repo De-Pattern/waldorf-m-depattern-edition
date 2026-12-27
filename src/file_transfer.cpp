@@ -8,13 +8,14 @@
 #include "storage.h"
 #include "storage_files.h"
 #include "system.h"
-#include "transfer.h"
+#include "dsp_files.h"
 
 enum {
 	NAME_AT = U_ARGS + LENGTH_DIGITS + CRC_DIGITS,	/* in FILE_BEGIN */
 	FILE_MAX_BYTES = 0x100000,
 	DATA_MASK = 0x7F,
 };
+static const lfs_block_t IN_DIRECTORY = 0xfffffffe;	/* the block littlefs notes for a file it keeps in the directory */
 
 FEATURE_RAM static File *incoming;		/* the file while it arrives, else null */
 FEATURE_RAM static char incoming_name[FILE_NAME_BYTES + 1];
@@ -62,7 +63,7 @@ static void transition_reload(int number)
 
 		if (part.params[SP_TRANSITION_ENABLE] == 1 && part.params[SP_MMWMODE] == 0 &&
 		    part.params[SP_TRANSITION_NUMBER] == number)
-			transition_send_to_dsp(number, part.index);
+			part_files_choose(part);
 	}
 }
 
@@ -82,8 +83,8 @@ static bool file_store(uint32_t, const uint8_t *data)
 	return incoming->write(data, UPDATE_BLOCK_BYTES) == UPDATE_BLOCK_BYTES;
 }
 
-/* The CRC of the file as written: read back block by block. */
-static uint32_t file_crc(uint32_t length)
+/* The file as written has the CRC: read back block by block. */
+static bool file_check(uint32_t length, uint32_t wanted)
 {
 	uint8_t data[UPDATE_BLOCK_BYTES];
 	uint32_t crc = 0;
@@ -92,10 +93,10 @@ static uint32_t file_crc(uint32_t length)
 	incoming->open(incoming_name, LFS_O_RDONLY);
 	for (uint32_t done = 0; done < length; done += UPDATE_BLOCK_BYTES) {
 		if (incoming->read(data, UPDATE_BLOCK_BYTES) != UPDATE_BLOCK_BYTES)
-			return 0;
+			return false;
 		crc = crc32_update(crc, data, UPDATE_BLOCK_BYTES);
 	}
-	return crc;
+	return crc == wanted;
 }
 
 static void file_free()
@@ -115,7 +116,21 @@ static void file_finish(bool good)
 		file_changed(incoming_name);
 }
 
-static const UpdateTarget file_target = {incoming_name, file_store, file_crc, file_finish};
+static const UpdateTarget file_target = {incoming_name, file_store, file_check, file_finish};
+
+/* Takes the old contents out of a file that is open, as LFS_O_TRUNC does. 1.11 never makes a file shorter, so its
+   littlefs was built without that. */
+static void file_empty(File *file)
+{
+	lfs_file_t &f = file->file;
+
+	f.ctz.head = IN_DIRECTORY;
+	f.ctz.size = 0;
+	f.flags |= LFS_F_INLINE | LFS_F_DIRTY;
+	f.cache.block = IN_DIRECTORY;
+	f.cache.off = 0;
+	f.cache.size = lfs_main.config.cache_size;
+}
 
 static void file_begin(const uint8_t *b, unsigned length)
 {
@@ -130,11 +145,12 @@ static void file_begin(const uint8_t *b, unsigned length)
 	incoming = static_cast<File *>(pvPortMalloc(sizeof(File)));
 	if (incoming)
 		File_ctor(incoming);
-	if (!incoming || incoming->open(incoming_name, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC) < 0) {
+	if (!incoming || incoming->open(incoming_name, LFS_O_WRONLY | LFS_O_CREAT) < 0) {
 		file_free();
 		update_reply(0, UPDATE_FLASH_ERROR);
 		return;
 	}
+	file_empty(incoming);
 	update_begin(&file_target, size, update_digits(b + U_ARGS + LENGTH_DIGITS, CRC_DIGITS));
 }
 

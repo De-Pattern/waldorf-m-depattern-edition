@@ -16,7 +16,7 @@ enum {
 
 FEATURE_RAM uint8_t multi_led_fades;
 
-/* 1.11 writes the mode of the LED every 200 ms, before this in the same round. */
+/* The main loop writes the mode of the LED before this in the same round. */
 void mode_led_update()
 {
 	PanelLedRecord &led = button_led[LED_MULTI];

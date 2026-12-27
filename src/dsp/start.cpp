@@ -1,0 +1,25 @@
+/* Start-up of the feature RAM and the code in the ITCM RAM. */
+#include <string.h>
+#include "dsp_feature.h"
+#include "effects.h"
+#include "host_link.h"
+#include "mod_sources.h"
+#include "warp_osc.h"
+
+void app_main() LABEL(app_main);
+
+/* Bounds of FEATURE_RAM and ITCM_CODE, and where the image holds the code (linker script). */
+extern "C" char feature_ram_start[], feature_ram_end[], itcm_start[], itcm_end[], itcm_load[];
+
+void features_run()
+{
+	memset(feature_ram_start, 0, feature_ram_end - feature_ram_start);
+	memcpy(itcm_start, itcm_load, itcm_end - itcm_start);
+	__asm__ volatile("dsb\n\tisb");
+	warp_init();
+	mod_sources_init();
+	effects_init();
+	host_link_init();
+	/* A tail call: the stack of app_main starts where it does in 1.11. */
+	app_main();
+}

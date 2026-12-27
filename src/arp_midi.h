@@ -12,6 +12,9 @@ void midi_clock_stamp() LABEL(midi_clock_stamp);
 /* The internal clock takes over, at the tempo of the sound: 0.3 s after the last external clock, and with MIDI Clock
    Mode set to Int or Auto. */
 void midi_clock_own_tempo() LABEL(midi_clock_own_tempo);
+/* Each round of the main loop: after 49.7 days the milliseconds start again at 0. In 1.11 the internal clock then waited
+   for a time that did not come, and the arpeggiator was silent until the next start. */
+void midi_clock_check();
 /* Microseconds of a beat of the external clock; 0 until 13 clocks have come, and 0.3 s after the last. */
 uint32_t midi_clock_beat_us();
 /* Each round of the main loop: the DSPs get a change of the clock sync of the Global LFO, or of its tempo while no clock

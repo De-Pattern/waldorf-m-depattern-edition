@@ -46,6 +46,10 @@ class BarWidget : public WidgetBase {
 static_assert(sizeof(BarWidget) == 28, "BarWidget");
 extern BarWidget value_bar;
 
+/* Label widget: a text field in a bitmap font or one of the vector
+   faces. */
+constexpr int32_t WIDGET_NONE = -999;
+
 enum WidgetAlign {
 	WIDGET_ALIGN_LEFT = 0,
 	WIDGET_ALIGN_RIGHT = 2,
@@ -60,7 +64,14 @@ class LabelWidget : public WidgetBase {
 	void update() override LABEL(widget_draw_if_dirty);
 	uint16_t foreground;
 	uint16_t other18;
-	uint32_t other20[7];
+	uint32_t other20[2];
+	uint16_t other28;
+	uint8_t pad_y;
+	uint8_t other31;
+	uint32_t other32;
+	const char *text;
+	uint32_t other40;
+	int32_t last_b;
 	uint16_t other48;
 	uint8_t dirty;
 };
@@ -80,14 +91,22 @@ class StatusPanel : public WidgetBase {
 static_assert(sizeof(StatusPanel) == 172, "StatusPanel");
 void widget_draw(LabelWidget *w) LABEL(widget_draw);
 void widget_redraw_and_clear(LabelWidget *w) LABEL(widget_redraw_and_clear);
+void widget_draw_value_bar(BarWidget *w) LABEL(widget_draw_value_bar);
 void widget_scale_value(BarWidget *w) LABEL(widget_scale_value);
+
+/* Main view's bar drawn for the bipolar parameter types. */
+void bipolar_bar_draw(BarWidget *w) LABEL(bipolar_bar_draw);
 
 enum UiLayout {
 	LCD_WIDTH = 320,
 };
 
 enum PanelControl {
+	BTN_CANCEL = 8,
+	BTN_OK = 9,
 	BTN_RECALL = 11,
+	BTN_STORE = 13,
+	BTN_ENCODER0 = 27,	/* push of value encoder 0..3 = 27..30 */
 	ENC_VALUE0 = 12,	/* value encoders 0..3 = 12..15 */
 };
 
@@ -114,11 +133,11 @@ void ui_set_text(LabelWidget *w, const char *text) LABEL(ui_set_text);
 /* A page or view of the UI: the base of every page class. The slots it does not override do nothing. */
 class Page {
 	public:
-	virtual void slot0();
-	virtual void slot1();
-	virtual void slot2();
-	virtual void slot3();
-	virtual void slot4();
+	virtual void open() LABEL(ui_method_nop);	/* 0: open or initialise */
+	virtual void tick();
+	virtual void enter();
+	virtual void leave();
+	virtual void select_voice_page();
 	virtual void handle_event(int code, int value, int type);
 };
 
@@ -126,15 +145,39 @@ class Page {
 class View : public Page {
 	public:
 	virtual void param_changed(int param);
-	virtual void slot7();
-	virtual void slot8();
+	virtual void update_graph() LABEL(view_noop);
+	virtual void refresh(int number);
 };
 
 /* A section page of the sound edit view (ARP, ENV, LFO, MIX, OSC, VCA, VCF, WAV, voice allocation). */
 class SectionPage : public View {
 	public:
 	void handle_event(int code, int value, int type) override LABEL(page_handle_event);
+	void refresh(int subpage) override LABEL(page_refresh);
 	virtual void set_subpage(unsigned subpage) = 0;
+};
+
+class EnvPage : public SectionPage {
+	public:
+	void update_graph() override LABEL(env_page_update_graph);
+	void handle_event(int code, int value, int type) override LABEL(env_page_handle_event);
+	void set_subpage(unsigned subpage) override LABEL(env_page_set_subpage);
+	void param_changed(int param) override LABEL(env_page_param_changed);
+	void leave() override LABEL(env_page_leave);
+	void enter() override LABEL(env_page_enter);
+};
+
+class MixPage : public SectionPage {
+	public:
+	virtual void slot10();
+	void set_subpage(unsigned subpage) override LABEL(mix_page_set_subpage);
+	void param_changed(int param) override LABEL(mix_page_param_changed);
+};
+
+class WavPage : public SectionPage {
+	public:
+	void update_graph() override LABEL(wav_page_update_graph);
+	void set_subpage(unsigned subpage) override LABEL(wav_page_set_subpage);
 };
 
 /* The sound edit view: the container of the section pages. */
@@ -149,7 +192,7 @@ class MainView;
 /* Eight-row list page (system menu and settings pages): slot 6 builds the rows of a menu. */
 class ListPage : public Page {
 	public:
-	void slot3() override;
+	void leave() override LABEL(list_page_leave);
 	virtual void slot6() = 0;
 	uint32_t number;		/* the menu or settings page shown */
 	uint8_t other8[6];
@@ -158,7 +201,6 @@ class ListPage : public Page {
 };
 
 void list_page_mark_row(ListPage *page) LABEL(list_page_mark_row);
-void progress_bar_draw(int percent) LABEL(progress_bar_draw);
 void progress_dialog_open() LABEL(progress_dialog_open);
 
 class ParamCell : public WidgetBase {
@@ -167,7 +209,7 @@ class ParamCell : public WidgetBase {
 	void draw() override LABEL(widget_pair_draw);
 	int kind;			/* 0 sound parameter, 1 Multi parameter, 2 from the constructor */
 	PartRecord *record;		/* part record holding the value */
-	int param;
+	int param;			/* SP_NONE (-1) if unbound */
 	uint8_t name_done;		/* nonzero skips the name pass */
 	uint8_t other29;
 	uint8_t dimmed;			/* drawn in COLOR_INACTIVE (param_inactive.cpp); 1.11 leaves it 0 */
@@ -177,6 +219,15 @@ class ParamCell : public WidgetBase {
 
 static_assert(sizeof(ParamCell) == 136, "ParamCell");
 static_assert(offsetof(ParamCell, value_label) == 84, "ParamCell");
+
+class ParamStrip : public WidgetBase {
+	public:
+	void update() override LABEL(param_slots_draw);
+	void draw() override LABEL(param_strip_draw_frame);
+	ParamCell cells[4];
+};
+
+static_assert(sizeof(ParamStrip) == 560, "ParamStrip");
 
 /* The two-line readout of the last edited parameter. */
 class ParamReadout : public WidgetBase {
@@ -188,7 +239,9 @@ class ParamReadout : public WidgetBase {
 	uint8_t other25[3];
 	LabelWidget title;
 	LabelWidget value;
-	uint8_t other132[68];
+	uint8_t other132[65];
+	uint8_t suppress_redraw;
+	uint8_t other198[2];
 };
 
 static_assert(sizeof(ParamReadout) == 200, "ParamReadout");
@@ -209,10 +262,11 @@ class SoundViewRoot : public RootScreen {
 	public:
 	void update() override LABEL(sound_view_update);
 	void draw() override LABEL(sound_view_redraw);
-	uint32_t other224[140];
+	ParamStrip strip;
 	ParamReadout readout;
 	LabelWidget sound_name;
-	uint8_t other1036[8];
+	class MainView *main_view;	/* the main view drawing object */
+	uint8_t other1040[4];
 };
 
 static_assert(__builtin_offsetof(SoundViewRoot, sound_name) == 984, "SoundViewRoot");
@@ -230,7 +284,11 @@ class MainView : public WidgetBase {
 	void draw() override LABEL(main_view_invalidate_entry);
 	void update() override LABEL(main_view_update_entry);
 	static constexpr float MIX_BAR_SCALE = 0.5625f;
-	uint8_t other16[1002];
+	uint8_t other16[516];
+	float curve[101];		/* the graph values and a copy of the last */
+	ClearedBytes<12> rate_text;
+	uint32_t other948[17];
+	uint16_t other1016;
 	ClearedBytes<5> clock_source;
 	uint8_t other1023;
 	uint32_t other1024;
@@ -246,7 +304,7 @@ class MainView : public WidgetBase {
 	uint16_t other1236;
 	ClearedBytes<4> part_off_drawn;
 	uint8_t other1242[2];
-	int32_t kind;
+	volatile int32_t kind;
 	volatile uint8_t drawn;
 	volatile uint8_t full_redraw;
 	volatile uint8_t redraw;
@@ -254,9 +312,12 @@ class MainView : public WidgetBase {
 	uint8_t other1252[8];
 };
 
+static_assert(__builtin_offsetof(MainView, rate_text) == 936, "MainView");
 static_assert(__builtin_offsetof(MainView, kind) == 1244, "MainView");
 static_assert(sizeof(MainView) == 1260, "MainView");
 extern MainView stat_flags;
+
+void sound_param_reset_default(int param) LABEL(sound_param_reset_default);
 
 /* knob_pickup.cpp. */
 void pot_param_set(int param, int position) LABEL(pot_param_set);

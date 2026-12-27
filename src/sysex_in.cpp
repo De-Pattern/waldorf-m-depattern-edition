@@ -1,11 +1,18 @@
 /* SysEx: mode, state, Global parameters, Single dumps and Part settings. */
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include "sysex_in.h"
+#include "bank_files.h"
+#include "din_out.h"
+#include "dsp_update.h"
+#include "effect_slot.h"
 #include "file_transfer.h"
 #include "host_update.h"
 #include "host_data.h"
+#include "main_loop.h"
 #include "midi_edit.h"
+#include "notice.h"
 #include "platform.h"
 #include "sound.h"
 #include "sound_load.h"
@@ -33,10 +40,13 @@ enum {
 	ENCODER_MULTI = 26,
 	SOUND_VIEW = 24,		/* the sound view in the UI context */
 	BANK_MASK = 15,
-	REPLY_GAP_MS = 3,		/* DIN to USB */
-	SAVED_MS = 200,
-	IGNORED_MS = 1000,
+	BANK_WITH_SLOT = 1,		/* 73h: byte 33 has the slot */
 	SAVED_TEXT = 32,
+
+	/* A Single dump with an effect has its parameters between the fill byte and F7, two bytes each like the others. 1.11
+	   and the editors made for it take only the length without them. */
+	EFFECT_AT = SYSEX_LEN_SINGLE_DUMP - 1,
+	SYSEX_LEN_EFFECT_DUMP = SYSEX_LEN_SINGLE_DUMP + 2 * EFFECT_PARAMS,
 
 	PART_BLOCK = 64,		/* bytes of a part in an arrangement dump */
 	PART_FIELDS = 27,
@@ -68,8 +78,7 @@ struct Reply {
 static void reply(Reply &r)
 {
 	r.length = sizeof r.b;
-	midi_din_tx_ring_ptr->transmit(r.b, sizeof r.b);
-	vTaskDelay(REPLY_GAP_MS);
+	din_message(midi_din_tx_ring_ptr, r.b, sizeof r.b);
 	usb_midi_send_sysex(usb_midi_device.tx, &r.length);
 }
 
@@ -79,8 +88,9 @@ void sysex_send_part_sound(const SoundRecord *sound, uint8_t byte5)
 	const int16_t *params = sound->params;
 	struct {
 		uint16_t length;
-		uint8_t b[SYSEX_LEN_SINGLE_DUMP];
+		uint8_t b[SYSEX_LEN_EFFECT_DUMP];
 	} m = {};
+	EffectValues effect;
 
 	memcpy(m.b, header, sizeof header);
 	m.b[B_PART] = byte5;
@@ -91,9 +101,15 @@ void sysex_send_part_sound(const SoundRecord *sound, uint8_t byte5)
 	for (int i = 0; i < SOUND_PARAMS_SENT; i++)
 		put14(&m.b[B_DATA + 2 * i], params[i] + (full_resolution(i) ? 0 : SYSEX_PARAM_BIAS));
 	m.b[SYSEX_LEN_SINGLE_DUMP - 2] = SYSEX_DUMP_FILL;
-	m.b[SYSEX_LEN_SINGLE_DUMP - 1] = MIDI_STATUS_EOX;
 	m.length = SYSEX_LEN_SINGLE_DUMP;
-	midi_din_tx_ring_ptr->transmit(m.b, SYSEX_LEN_SINGLE_DUMP);
+	effect_read(sound_file_rec.record, params, effect);
+	if (effect.v[EFFECT_TYPE] != EFFECT_OFF) {
+		for (int i = 0; i < EFFECT_PARAMS; i++)
+			put14(&m.b[EFFECT_AT + 2 * i], effect.v[i] + SYSEX_PARAM_BIAS);
+		m.length = SYSEX_LEN_EFFECT_DUMP;
+	}
+	m.b[m.length - 1] = MIDI_STATUS_EOX;
+	din_message(midi_din_tx_ring_ptr, m.b, m.length);
 	usb_midi_send_sysex(usb_midi_device.tx, &m.length);
 }
 
@@ -106,7 +122,7 @@ void sysex_send_single_sound(const SoundRecord *sound)
 
 /* Their numbers in a message. 0 answers 1; 1 to 26 are the ids 0 to 25, then come the VCF tunes, the serial
    number, the random spreads, Instant Load, two of the transition loader, and from 65 on the id plus 1. 1.11 knows
-   them up to 80. 94 is the LED of the Single/Multi encoder. */
+   them up to 80. 94 is the LED of the Single/Multi encoder, 95 the notes at a change of the sound. */
 enum {
 	WIRE_VCF_TUNES = 27,
 	WIRE_SERIAL = 43,
@@ -116,13 +132,14 @@ enum {
 	WIRE_TRANSITION_SLOT = 64,
 	WIRE_VCA_SCALES = 65,
 	WIRE_MULTI_LED = GLOBAL_PARAM_TT_FILE_NUM + 2,
-	WIRE_MAX = WIRE_MULTI_LED,
+	WIRE_PROGRAM_CHANGE,
+	WIRE_MAX = WIRE_PROGRAM_CHANGE,
 };
 
 static int wire_id(unsigned n)
 {
-	if (n == WIRE_MULTI_LED)
-		return GLOBAL_PARAM_MULTI_LED;
+	if (n >= WIRE_MULTI_LED)
+		return n - WIRE_MULTI_LED + GLOBAL_PARAM_MULTI_LED;
 	if (n >= WIRE_VCA_SCALES || n < WIRE_VCF_TUNES)
 		return n - 1;
 	if (n < WIRE_SERIAL)
@@ -159,17 +176,34 @@ static void global_param_receive(const uint8_t *b, unsigned n)
 
 /* ---- dumps ---- */
 
-static void popup(const char *line1, const char *line2, int ms)
+static void ignored(const char *message, const char *advice)
 {
-	ui_set_text(&popup_window.title, str_sysex_utility);
-	ui_set_text(&popup_window.line1, line1);
-	ui_set_text(&popup_window.line2, line2);
-	popup_window.StatusPanel::draw();
-	delay_ms(ms);
-	widget_clear(&popup_window);
+	popup_say(str_sysex_utility, message, advice);
+	popup_stay();
 }
 
-static void dump_sound(const uint8_t *b, SoundRecord *sound)
+/* 74h: the sound of a part or of a slot. 1.11 ended all notes for one from a slot. */
+static void sound_request(const uint8_t *b)
+{
+	const int bank = b[B_PARAM], slot = b[B_PARAM + 1] & MIDI_DATA_MAX;
+
+	if (b[B_PART] & SYSEX_PART_FLAG) {
+		sysex_send_part_sound(&part_records[b[B_PART] & PART_MASK], SYSEX_PART_FLAG | (b[B_PART] & PART_MASK));
+		return;
+	}
+	if (bank == 0 && slot == 0) {
+		sysex_send_single_sound(&part_records[part_state[PS_PART]]);
+		return;
+	}
+	SoundRecord sound;
+
+	sound_clear(&sound);
+	if (sound_slot_read(&sound_file_rec, (bank - 1) & BANK_MASK, slot, sound.name) == 0)
+		memcpy(sound.params, sound_file_rec.record.params, sizeof sound.params);
+	sysex_send_single_sound(&sound);
+}
+
+static void dump_sound(const uint8_t *b, bool with_effect, SoundRecord *sound, EffectValues &effect)
 {
 	int high = b[B_HIGH_BITS];
 
@@ -185,42 +219,52 @@ static void dump_sound(const uint8_t *b, SoundRecord *sound)
 		sound_set_param_clamped(sound, i, value);
 	}
 	sound_set_param_clamped(sound, SP_SMOOTH_SCAN_WT, high & 1);
+	effect = effect_defaults;
+	for (int i = 0; with_effect && i < EFFECT_PARAMS; i++)
+		effect.v[i] = param_limited(SP_EFFECT + i, read14(&b[EFFECT_AT + 2 * i]) - SYSEX_PARAM_BIAS);
 }
 
 /* 72h. Bank 0, sound 0 is the sound being played; with byte 34 at 0 it is stored in its slot too. Any other
    number is only stored. Byte 5 as 10h plus a part plays the sound in that part, also in Multi mode. */
-static void single_dump(uint8_t *ui_context, const uint8_t *b)
+static void single_dump(uint8_t *ui_context, const uint8_t *b, bool with_effect)
 {
 	FEATURE_RAM static char saved[SAVED_TEXT];	/* the popup keeps the pointer */
 	int bank = b[B_BANK], slot = b[B_SLOT], part = part_state[PS_PART];
 	bool plays = bank == 0 && slot == 0, to_part = b[B_PART] & SYSEX_PART_FLAG;
 	SoundRecord sound;
+	EffectValues effect;
 
 	if (to_part) {
 		part = b[B_PART] & PART_MASK;
 		if (!plays || (part != 0 && global_settings.multi_mode == 0))
 			return;
 	} else if (global_settings.multi_mode != 0) {
-		popup(str_msg72_ignored, str_switch_to_single_mode, IGNORED_MS);
+		ignored(str_msg72_ignored, str_switch_to_single_mode);
 		return;
 	}
-	dump_sound(b, &sound);
+	dump_sound(b, with_effect, &sound, effect);
+	effect_write(sound_file_rec.record, sound.params, effect);	/* for a store */
 	if (!plays) {
 		bank = (bank - 1) & BANK_MASK;
-		sound_slot_write(&sound_file_rec, bank, slot, &sound);
+		if (sound_slot_write(&sound_file_rec, bank, slot, &sound) < 0)
+			return;
 		snprintf(saved, sizeof saved, str_saved_n_of_m, bank, slot);
-		popup(str_msg72_processed, saved, SAVED_MS);
+		notice_show(saved);
 		return;
 	}
-	sound_apply(sound.name, sound.params, &part_records[part]);
-	if (!to_part && b[B_EDIT] == 0) {
-		sound_slot_write(&sound_file_rec, part_state[k::PS_BANK], part_state[k::PS_SOUND], &sound);
-		popup(str_msg72_processed, str_single_sound_saved, SAVED_MS);
-	}
+	sound_apply(sound.name, sound.params, effect, &part_records[part]);
+	if (!to_part && b[B_EDIT] == 0 &&
+	    sound_slot_write(&sound_file_rec, part_state[k::PS_BANK], part_state[k::PS_SOUND], &sound) >= 0)
+		notice_show(str_single_sound_saved);
 	if (global_settings.multi_mode == 0)
 		sound_view_show_sound_name(ui_context + SOUND_VIEW);
 	else if (part == part_state[PS_PART])
 		sound_view_refresh_titles(ui_context + SOUND_VIEW, 0);
+}
+
+static int part_value(const uint8_t *b, int part, int i)
+{
+	return read14(&b[B_DATA + PART_BLOCK * part + 2 * i]) - SYSEX_PARAM_BIAS;
 }
 
 /* 73h with byte 32 at 2: the settings of the four parts, without a store and without loading their sounds. */
@@ -237,18 +281,77 @@ static void parts_dump(const uint8_t *b)
 	part_state[k::PS_LOADING] = 1;	/* the voice map goes to the DSPs once, at the end */
 	for (int part = 0; part < PART_COUNT; part++)
 		for (int i = 0; i < PART_FIELDS; i++)
-			part_set_field(&part_records[part], fields[i],
-				       read14(&b[B_DATA + PART_BLOCK * part + 2 * i]) - SYSEX_PARAM_BIAS);
+			part_set_field(&part_records[part], fields[i], part_value(b, part, i));
 	part_state[k::PS_LOADING] = 0;
 	dsp_resend_voice_map_and_engine_modes();
+}
+
+/* A part of a dump as a slot has it: the same values in the same order, three of them with two bytes. */
+static void stored_part(MultiSlotPart &stored, const uint8_t *b, int part)
+{
+	static const uint8_t at[PART_FIELDS] = {0, 1, 2, 3, 4, 5, 6, 7, 8, offsetof(MultiSlotPart, transpose),
+		offsetof(MultiSlotPart, detune), 14, 15, offsetof(MultiSlotPart, pan), 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+		29, 30};
+
+	stored = {};
+	for (int i = 0; i < PART_FIELDS; i++) {
+		const int16_t value = part_value(b, part, i);
+		const bool wide = at[i] == offsetof(MultiSlotPart, transpose) || at[i] == offsetof(MultiSlotPart, detune) ||
+			at[i] == offsetof(MultiSlotPart, pan);
+
+		memcpy(reinterpret_cast<uint8_t *>(&stored) + at[i], &value, wide ? 2 : 1);
+	}
+}
+
+/* 73h with byte 32 at 1: an arrangement for the slot in byte 33, else for the one that is open. 1.11 put it into the parts
+   first and then read the open one again, without the changes made to it. */
+static void arrangement_dump(uint8_t *ui_context, const uint8_t *b)
+{
+	const int open = part_state[k::PS_MULTI], slot = b[B_BANK] == BANK_WITH_SLOT ? b[B_SLOT] & MIDI_DATA_MAX : open;
+	MultiSlotPart parts[PART_COUNT];
+	char name[SOUND_NAME_SIZE] = {};
+
+	for (int part = 0; part < PART_COUNT; part++)
+		stored_part(parts[part], b, part);
+	memcpy(name, &b[B_NAME], SOUND_NAME_LEN);
+	multi_slot_store(slot, name, parts);
+	if (slot == open)
+		arrangement_open(ui_context + SOUND_VIEW, slot);
+}
+
+bool sysex_only_stores(const uint8_t *message)
+{
+	const unsigned length = message[0] | message[1] << 8;
+	const uint8_t *b = message + sizeof(uint16_t);
+
+	if (length <= B_SLOT)
+		return false;
+	return b[B_ID] == SYSEX_ID_SINGLE_DUMP ? b[B_BANK] != 0 || b[B_SLOT] != 0 :
+		b[B_ID] == SYSEX_ID_ARRANGEMENT_DUMP && b[B_BANK] == BANK_WITH_SLOT && b[B_SLOT] != part_state[k::PS_MULTI];
+}
+
+/* The encoder switches the mode on the sound page only: the page that is open closes, as with its own button. */
+static void sound_page_open(uint8_t *ui_context)
+{
+	const int page = at<int32_t>(part_state, k::SEL_PAGE);
+
+	if (page != k::SEL_PAGE_SOUND_EDIT)
+		ui_dispatch_event(ui_context, page == k::SEL_PAGE_SYSTEM ? k::BTN_SYSTEM_ENCODER : static_cast<int>(BTN_CANCEL), 1, UI_EVT_BUTTON);
 }
 
 bool sysex_message(uint8_t *ui_context, const uint8_t *message)
 {
 	unsigned length = message[0] | message[1] << 8;
 	const uint8_t *b = message + sizeof(uint16_t);
+	const bool ours = b[B_MAKER] == SYSEX_NON_COMMERCIAL && b[B_MODEL] == UPDATE_ID && length > U_ARGS;
 
-	if (b[B_MAKER] == SYSEX_NON_COMMERCIAL && b[B_MODEL] == UPDATE_ID && length > U_ARGS)
+	if (dsp_updating()) {
+		if (ours)
+			dsp_update_message(b, length);
+		return true;
+	}
+	waiting_events_handle(ui_context);
+	if (ours)
 		return update_message(b, length) || file_message(b, length);
 	if (b[B_MAKER] != SYSEX_MFR_WALDORF)
 		return false;
@@ -264,13 +367,14 @@ bool sysex_message(uint8_t *ui_context, const uint8_t *message)
 	case ID_REQ_MODE:
 		/* At once, so that the messages behind it find the new mode. 1.11 queued a press of the encoder, which
 		   came after them. */
-		if (length == LENGTH_REQUEST && b[B_PART] != global_settings.multi_mode)
+		if (length == LENGTH_REQUEST && b[B_PART] != global_settings.multi_mode) {
+			sound_page_open(ui_context);
 			ui_dispatch_event(ui_context, ENCODER_MULTI, 1, UI_EVT_BUTTON);
+		}
 		return true;
 	case ID_REQ_SINGLE:
-		if (length != LENGTH_REQUEST || !(b[B_PART] & SYSEX_PART_FLAG))
-			return false;
-		sysex_send_part_sound(&part_records[b[B_PART] & PART_MASK], SYSEX_PART_FLAG | (b[B_PART] & PART_MASK));
+		if (length == LENGTH_REQUEST)
+			sound_request(b);
 		return true;
 	case ID_REQ_GLOBAL_PARAM:
 	case ID_GLOBAL_PARAM: {
@@ -281,16 +385,20 @@ bool sysex_message(uint8_t *ui_context, const uint8_t *message)
 		return true;
 	}
 	case SYSEX_ID_SINGLE_DUMP:
-		if (length == SYSEX_LEN_SINGLE_DUMP && b[B_MODEL] == SYSEX_DEV_M) {
-			single_dump(ui_context, b);
+		if ((length == SYSEX_LEN_SINGLE_DUMP || length == SYSEX_LEN_EFFECT_DUMP) && b[B_MODEL] == SYSEX_DEV_M) {
+			single_dump(ui_context, b, length == SYSEX_LEN_EFFECT_DUMP);
 			screen_queue_post_redraw();
 		}
 		return true;
 	case SYSEX_ID_ARRANGEMENT_DUMP:
-		if (length != SYSEX_LEN_ARRANGEMENT_DUMP || b[B_MODEL] != SYSEX_DEV_M || b[B_BANK] != SYSEX_ARRANGEMENT_LIVE ||
-		    global_settings.multi_mode != 1)
-			return false;
-		parts_dump(b);
+		if (length != SYSEX_LEN_ARRANGEMENT_DUMP || b[B_MODEL] != SYSEX_DEV_M)
+			return true;
+		if (global_settings.multi_mode != 1)
+			ignored(str_msg73_ignored, str_switch_to_multi_mode);
+		else if (b[B_BANK] == SYSEX_ARRANGEMENT_LIVE)
+			parts_dump(b);
+		else
+			arrangement_dump(ui_context, b);
 		screen_queue_post_redraw();
 		return true;
 	}

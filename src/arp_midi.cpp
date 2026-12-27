@@ -107,6 +107,16 @@ void midi_clock_own_tempo()
 	midi_clock.tick_us = US_PER_MINUTE / (midi_clock.ppq * tempo);
 }
 
+void midi_clock_check()
+{
+	FEATURE_RAM static uint32_t last;
+	const uint32_t now = Milliseconds::now();
+
+	if (now < last)
+		midi_clock.next_tick_us = midi_clock.last_clock_us = 0;
+	last = now;
+}
+
 /* The tempo of the clock in use; between two external clocks the one that was sent last. */
 static int lfo_tempo()
 {

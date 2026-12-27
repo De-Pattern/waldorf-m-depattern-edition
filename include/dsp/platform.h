@@ -2,5 +2,4 @@
 #pragma once
 #include <stdint.h>
 #include "label.h"
-#if __SIZEOF_POINTER__ == 4
-#endif
+void shift_reg_write_byte(uint8_t byte) LABEL(shift_reg_write_byte);

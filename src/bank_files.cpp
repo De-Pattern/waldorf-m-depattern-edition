@@ -25,24 +25,15 @@ static bool file_missing(const char *path)
 	return missing;
 }
 
-int sound_bank_ensure(SoundIo *io, int bank)
+void sound_bank_ensure(SoundIo *io, int bank)
 {
 	snprintf(io->path, sizeof io->path, fmt_sbank_04i, bank);
 	if (file_missing(io->path))
 		fs_create_default_sound_bank(bank);
-	return 0;
 }
 
-/* The new file gets the record in multi_rec, which the last load or store of an arrangement has overwritten. */
-int multibank_ensure()
+void multi_part_default(MultiSlotPart &part)
 {
-	if (!file_missing(str_multisbank))
-		return 0;
-
-	auto &part = *reinterpret_cast<MultiSlotPart *>(multi_rec + MULTI_SLOT_HEADER_SIZE);
-
-	memset(multi_rec, 0, sizeof multi_rec);
-	strncpy(reinterpret_cast<char *>(multi_rec) + MULTI_SLOT_NAME, str_default_arrangement, SOUND_NAME_LEN);
 	part.midi_channel = MULTI_DEFAULT_CHANNEL;
 	part.sound = 1;
 	part.key_low = MULTI_DEFAULT_KEY_LOW;
@@ -50,9 +41,21 @@ int multibank_ensure()
 	part.velocity_low = MULTI_DEFAULT_VELOCITY_LOW;
 	part.velocity_high = MULTI_DEFAULT_VELOCITY_HIGH;
 	part.volume = MULTI_DEFAULT_VOLUME;
-	part.pan_mod = 1;
 	part.steal_mode = 1;
 	part.voices = 1;
+}
+
+/* The new file gets the record in multi_rec, which has the name and the part of the last arrangement read. */
+void multibank_ensure()
+{
+	if (!file_missing(str_multisbank))
+		return;
+
+	auto &part = *reinterpret_cast<MultiSlotPart *>(multi_rec + MULTI_SLOT_HEADER_SIZE);
+
+	part = {};
+	strncpy(reinterpret_cast<char *>(multi_rec) + MULTI_SLOT_NAME, str_default_arrangement, SOUND_NAME_LEN);
+	multi_part_default(part);
+	part.pan_mod = 1;
 	fs_multibank_create_default();
-	return 0;
 }

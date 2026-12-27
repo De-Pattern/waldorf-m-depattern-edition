@@ -1,0 +1,312 @@
+/* The effects between the voices and the converters: parameters, modulation, levels. Spiral, Crystal, Hall
+   and Room (spiral.cpp, crystal.cpp, tank.cpp) are one stereo effect for all voices of a DSP. */
+#include <math.h>
+#include "../effect.h"
+#include "crystal.h"
+#include "echo_ring.h"
+#include "effects.h"
+#include "fastmath.h"
+#include "mod_sources.h"
+#include "sample_format.h"
+#include "send.h"
+#include "spiral.h"
+#include "tank.h"
+#include "voice.h"
+#include "wavetable.h"
+
+extern const float sound_amount_curve_bipolar[];
+
+namespace {
+
+constexpr int VOICES = 8, PARTS = 4, SENDERS = EFFECT_FIRST_VOICE;
+constexpr int BLOCK = 16;
+constexpr float KNOB_END = 127, AMOUNT_ONE = 128;	/* a full amount goes over the whole knob */
+constexpr float KNOB_SMOOTHING = 0.06f;		/* of the way to the knob in a block: 7 ms */
+constexpr float KNOB_NEAR = 0.06f;
+constexpr float SEMITONES = 12;
+
+/* The effects as the XT has them. */
+constexpr float TIME_FIRST = 10.124f;		/* samples at 0, a semitone longer with each step */
+constexpr float WINDOW_HALF = 1024, WINDOW_STEP = 109, WINDOW_LEAST = 64, WINDOW_STEPS = 16;	/* Crystal */
+constexpr float ROOM_LATE = 16, HALL_LATE = 32;	/* samples that the end of the ring moves */
+constexpr float LINE_MIX = 64, TANK_MIX = 96;	/* the knob with all of the effect and all of the sound */
+
+/* The analog filter of a voice: its pole for a cutoff of 0 to 1 and its resonance. */
+constexpr float FILTER_MIDDLE = 1063.68f, FILTER_OCTAVES = 10.836f, FILTER_RESONANCE = 6.4f, FILTER_RESONANCE_MAX = 3.5f;
+constexpr float OFFSET_PART = 1.0f / 64;	/* the mean of the input, 6 Hz: a Spiral would shift it to a tone */
+/* One converter plays the echoes of six voices. A loud chord turns them down in a block and comes back in 200 ms. */
+constexpr float OUTPUT_MOST = 1.3f, OUTPUT_RETURNS = 1.002f;
+constexpr float DAC_FULL = 65535;		/* the code of an open amplifier */
+
+struct Part {
+	int8_t value[EFFECT_PARAMS];
+	float knob[EFFECT_KNOBS];
+};
+
+struct Ram {
+	Part part[PARTS];
+	union {
+		spiral::State spiral;
+		crystal::State crystal;
+		tank::State tank;
+	} shared;
+	send::Filter filter[SENDERS];
+	float level[SENDERS];
+	float mean, gain, master;
+	struct {
+		float time, feedback, shift, damping, spread;
+	} set;				/* the settings with their modulation, 0 to 127 */
+	uint8_t stage[SENDERS];		/* of the amplifier envelope in the last block */
+	uint8_t newest;			/* the voice whose sources move the settings */
+	uint8_t owner;			/* the part whose effect plays */
+	uint8_t type;			/* what played in the last block */
+	bool shared_on;
+	bool filled;			/* the delay lines have only what this effect put there */
+};
+FEATURE_RAM Ram ram;
+
+inline float limited(float v, float low, float high)
+{
+	return fminf(fmaxf(v, low), high);
+}
+
+/* What a source adds to its knob. */
+inline float modulation(const Part &p, int voice, int mod)
+{
+	const int amount = p.value[mod + 1];
+
+	return amount ? sound_amount_curve_bipolar[amount + EFFECT_CENTRE] * mod_sources[p.value[mod]].values[voice] * AMOUNT_ONE : 0;
+}
+
+/* A setting with its modulation, 0 to 127. */
+inline float setting(const Part &p, int voice, int knob, int mod)
+{
+	return limited(p.knob[knob] + modulation(p, voice, mod), 0, KNOB_END);
+}
+
+inline float time(const Part &p, int voice)
+{
+	return p.knob[EFFECT_TIME] + modulation(p, voice, EFFECT_TIME_MOD1) + modulation(p, voice, EFFECT_TIME_MOD2);
+}
+
+void scale_block(uint16_t *block, float gain)
+{
+	constexpr int CENTRE = 0x7fff, GAIN_BITS = 15;
+	const int whole = (int)(gain * (1 << GAIN_BITS));
+
+	for (int i = 0; i < BLOCK; i++)
+		block[i] = CENTRE + ((block[i] - CENTRE) * whole >> GAIN_BITS);
+}
+
+/* The amplifier code of a gain ends at DAC_FULL. master: what the master volume makes of a gain of 1. */
+inline float heard(float gain, float scale, float master)
+{
+	const float code = gain * scale;
+
+	return code * master > 1 ? 1 / master : code;
+}
+
+/* A voice into the input: with the levels of its amplifier, so that the effect hears its envelope and both its sides. Mix
+   opens the effect up to a point and then takes the voice out. */
+void voice_send(const Part &p, int voice, uint16_t *block, float *input)
+{
+	const bool line = ram.type == EFFECT_SPIRAL || ram.type == EFFECT_CRYSTAL;
+	const float mix = setting(p, voice, EFFECT_MIX, EFFECT_MIX_MOD), both = line ? LINE_MIX : TANK_MIX;
+	const float master = fmaxf(ram.master, 1 / DAC_FULL), scale = voice_vca_scale[voice];
+	const float hz = FILTER_MIDDLE * fastpow2(FILTER_OCTAVES * (voice_dac_cutoff[voice] - 0.5f));
+	const float resonance = fminf(voice_dac_res[voice] * FILTER_RESONANCE, FILTER_RESONANCE_MAX);
+	const float level = fminf(mix * (1 / both), 1) *
+		(heard(voice_vca_gain_left[voice], scale, master) + heard(voice_vca_gain_right[voice], scale, master));
+
+	send::add(ram.filter[voice], send::filter_settings(hz, resonance), block, input, ram.level[voice], level);
+	ram.level[voice] = level;
+	if (mix > both)
+		scale_block(block, (KNOB_END - mix) * (1 / (KNOB_END - both)));
+}
+
+inline float time_samples(float steps)
+{
+	return TIME_FIRST * fastpow2(steps * (1 / SEMITONES));
+}
+
+/* Half the way of a head: four octaves below the middle of the knob, straight on above it. */
+inline float window_samples(float knob)
+{
+	return knob < 0 ? WINDOW_LEAST * fastpow2((knob + EFFECT_CENTRE) * (1 / WINDOW_STEPS)) : WINDOW_HALF + WINDOW_STEP * knob;
+}
+
+void shared_clear()
+{
+	uint16_t *const ring[tank::HALVES] = {reinterpret_cast<uint16_t *>(calib_fft_im),
+		reinterpret_cast<uint16_t *>(curve_ram + echo::CURVE_FLOATS_USED)};
+
+	ram.filled = true;
+	if (ram.type == EFFECT_SPIRAL)
+		spiral::clear(ram.shared.spiral);
+	else if (ram.type == EFFECT_CRYSTAL)
+		crystal::clear(ram.shared.crystal);
+	else
+		tank::clear(ram.shared.tank, ring);
+}
+
+void shared_settings(const Part &p, int voice)
+{
+	ram.set = {limited(time(p, voice), 0, KNOB_END), setting(p, voice, EFFECT_FEEDBACK, EFFECT_FEEDBACK_MOD),
+		setting(p, voice, EFFECT_SHIFT, EFFECT_SHIFT_MOD), setting(p, voice, EFFECT_DAMPING, EFFECT_DAMPING_MOD),
+		setting(p, voice, EFFECT_SPREAD, EFFECT_SPREAD_MOD)};
+}
+
+void shared_effect(const float *input, float (*out)[BLOCK])
+{
+	uint16_t *const ring[tank::HALVES] = {reinterpret_cast<uint16_t *>(calib_fft_im),
+		reinterpret_cast<uint16_t *>(curve_ram + echo::CURVE_FLOATS_USED)};
+	const auto &set = ram.set;
+	const float shift = set.shift - EFFECT_CENTRE, tone = set.damping - EFFECT_CENTRE;
+
+	if (ram.type == EFFECT_SPIRAL)
+		spiral::run(ram.shared.spiral, input, out, {time_samples(set.time), set.feedback, shift, set.damping, set.spread});
+	else if (ram.type == EFFECT_CRYSTAL)
+		crystal::run(ram.shared.crystal, input, out, {time_samples(set.time), set.feedback,
+			fastpow2(shift * (1 / SEMITONES)), set.damping, window_samples(set.spread - EFFECT_CENTRE)});
+	else if (ram.type == EFFECT_HALL)
+		tank::run(ram.shared.tank, ring, tank::hall, input, out, {set.time, set.feedback, set.shift, HALL_LATE, tone, set.spread});
+	else
+		tank::run(ram.shared.tank, ring, tank::room, input, out, {set.time, set.feedback, 0, ROOM_LATE + set.shift, tone, set.spread});
+}
+
+/* Without the mean of the voices. */
+void input_level(float *input)
+{
+	float sum = 0;
+
+	for (int i = 0; i < BLOCK; i++)
+		sum += input[i];
+	ram.mean += (sum * (1.0f / BLOCK) - ram.mean) * OFFSET_PART;
+	for (int i = 0; i < BLOCK; i++)
+		input[i] -= ram.mean;
+}
+
+/* Both sides to the converters of the last two voices, whose filters and amplifiers are open. The master volume is in the
+   samples, for the amplifiers of the voices have an end. */
+void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float master)
+{
+	float peak = 0;
+
+	for (int side = 0; side < 2; side++)
+		for (int i = 0; i < BLOCK; i++)
+			peak = fmaxf(peak, fabsf(out[side][i]));
+	const float before = ram.gain, gain = fminf(before * OUTPUT_RETURNS, 1), most = OUTPUT_MOST / fmaxf(peak * master, OUTPUT_MOST);
+	ram.gain = fminf(gain, most);
+	const float from = before * ram.master, step = (ram.gain * master - from) * (1.0f / BLOCK);
+	ram.master = master;
+	for (int side = 0; side < 2; side++) {
+		const int voice = EFFECT_LEFT_VOICE + side;
+		float level = from;
+
+		for (int i = 0; i < BLOCK; i++) {
+			level += step;
+			blocks[voice][i] = (uint16_t)(uint32_t)(SAMPLE_CENTRE + limited(out[side][i] * level, -OUTPUT_MOST, OUTPUT_MOST) * SAMPLE_SCALE);
+		}
+		if (voice_state[voice].solo)
+			continue;
+		const float open = DAC_FULL / fmaxf(voice_vca_scale[voice] * master_gain, 1);
+		voice_dac_cutoff[voice] = 1;
+		voice_dac_res[voice] = 0;
+		voice_vca_gain_left[voice] = side == 0 ? open : 0;
+		voice_vca_gain_right[voice] = side == 0 ? 0 : open;
+	}
+}
+
+void smooth_knobs()
+{
+	for (Part &p : ram.part) {
+		if (p.value[EFFECT_TYPE] == EFFECT_OFF)
+			continue;
+		for (int i = EFFECT_TIME; i < EFFECT_KNOBS; i++) {
+			const float to = p.value[i], left = to - p.knob[i];
+			p.knob[i] = fabsf(left) < KNOB_NEAR ? to : p.knob[i] + left * KNOB_SMOOTHING;
+		}
+	}
+}
+
+}
+
+void effects_init()
+{
+	ram.gain = 1;
+}
+
+void effects_run(uint16_t (*blocks)[16])
+{
+	smooth_knobs();
+	if (!ram.shared_on)
+		return;
+	const int type = ram.part[ram.owner].value[EFFECT_TYPE];
+	const bool plays = type != EFFECT_OFF, other = plays && type != ram.type;
+	float input[BLOCK] = {}, out[2][BLOCK];
+
+	if (other)
+		ram.type = type;
+	for (int voice = 0; voice < SENDERS; voice++) {
+		const Part &p = ram.part[voice_state[voice].part];
+		const int stage = adsr_voice[voice].state;
+
+		/* The stages go down in number; only a new note goes up. */
+		if (stage > ram.stage[voice] && voice_state[voice].part == ram.owner)
+			ram.newest = voice;
+		ram.stage[voice] = stage;
+		if (stage > 0 && !voice_state[voice].solo && p.value[EFFECT_TYPE] != EFFECT_OFF)
+			voice_send(p, voice, blocks[voice], input);
+		else
+			ram.level[voice] = 0;
+	}
+	/* After Off the last effect rings on, with its settings. */
+	if (ram.type == EFFECT_OFF)
+		return;
+	if (plays)
+		shared_settings(ram.part[ram.owner], ram.newest);
+	if (other || !ram.filled)
+		shared_clear();
+	input_level(input);
+	shared_effect(input, out);
+	shared_output(blocks, out, master_gain * (1 / DAC_FULL));
+}
+
+void effect_param_set(unsigned part, unsigned param, int8_t value)
+{
+	if (part >= PARTS || param >= EFFECT_PARAMS)
+		return;
+	const bool source = param >= EFFECT_KNOBS && (param - EFFECT_KNOBS) % 2 == 0;
+	Part &p = ram.part[part];
+
+	if (source ? value < 0 || value >= MOD_SOURCES : value < -EFFECT_CENTRE)
+		return;
+	/* An effect starts with its values: the type comes after them. */
+	if (param == EFFECT_TYPE && p.value[EFFECT_TYPE] == EFFECT_OFF)
+		for (int i = EFFECT_TIME; i < EFFECT_KNOBS; i++)
+			p.knob[i] = p.value[i];
+	p.value[param] = value;
+}
+
+void effects_part_copy(unsigned from, unsigned to)
+{
+	ram.part[to] = ram.part[from];
+}
+
+void effect_voices_set(unsigned part, bool on)
+{
+	if (part < PARTS)
+		ram.owner = part;
+	if (on == ram.shared_on)
+		return;
+	ram.shared_on = on;
+	ram.type = EFFECT_OFF;
+	ram.filled = false;
+	for (int voice = EFFECT_FIRST_VOICE; voice < VOICES; voice++)
+		adsr_voice[voice].state = 0;
+}
+
+void effect_ram_lost()
+{
+	ram.filled = false;
+}

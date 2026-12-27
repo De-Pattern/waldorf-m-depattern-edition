@@ -1,6 +1,7 @@
 /* What every feature file shares. */
 #pragma once
 #include "label.h"
+#include "mcu.h"
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -15,6 +16,11 @@ BaseType_t task_create(TaskFunction_t entry, const char *name, uint16_t stack_wo
 		       TaskHandle_t *handle) LABEL(task_create);
 /* The running task (FreeRTOS). */
 extern "C" void *volatile pxCurrentTCB;
+
+/* The milliseconds since the start, as 1.11 counts them. */
+struct Milliseconds : mcu::SysTick {
+	static uint32_t now() { return get().*(&Milliseconds::ticks); }
+};
 
 /* Queues an event {code, value, UI_EVT_*} for the App task's main loop unless the queue is full. */
 void event_post(uint32_t code, uint32_t value, uint32_t type);

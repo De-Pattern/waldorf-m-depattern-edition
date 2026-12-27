@@ -1,5 +1,7 @@
 /* What the panel changes, sent as MIDI to the outputs the Global parameter Controls Send selects. */
 #include <string.h>
+#include "din_out.h"
+#include "effect_slot.h"
 #include "midi_edit.h"
 #include "event_ring.h"
 #include "host_data.h"
@@ -27,13 +29,82 @@ struct ShortSysex {
 	uint8_t bytes[SYSEX_LEN_PARAM];
 };
 
+/* What waits for the DIN output, with the newest value of each parameter. A SysEx message takes 4 ms there and a pot
+   moves on every 2 ms; 1.11 put all of them in a ring of 1024 bytes, late by up to 0.3 s, and wrote over what was still in it. */
+enum {
+	LATER_MAX = 8,
+	DIN_AHEAD = 12,			/* bytes in the ring */
+	DIN_SPARE = 64,			/* what a dump leaves free there for notes and the clock */
+	SYSEX_VALUE_AT = 8,
+	CONTROLLER_VALUE_AT = 2,
+	PROGRAM_CHANGE_LENGTH = 2,
+};
+FEATURE_RAM static struct {
+	uint8_t count;
+	ShortSysex messages[LATER_MAX];
+} later;
+
+struct TxRing : mcu::UART_Transmitter_INT {
+	static int waiting(mcu::UART_Transmitter_INT &ring) { return (ring.*(&TxRing::txBuffer)).count; }
+	static int room(mcu::UART_Transmitter_INT &ring) { return (ring.*(&TxRing::txBuffer)).length - waiting(ring); }
+};
+
+void din_message(mcu::UART_Transmitter_INT *ring, const uint8_t *bytes, int length)
+{
+	if (TxRing::room(*ring) >= length + DIN_SPARE)
+		ring->transmit(const_cast<uint8_t *>(bytes), length);
+}
+
+static void later_first_out()
+{
+	midi_din_tx_ring_ptr->transmit(later.messages[0].bytes, later.messages[0].length);
+	later.count--;
+	memmove(&later.messages[0], &later.messages[1], later.count * sizeof later.messages[0]);
+}
+
+void midi_later_out()
+{
+	while (later.count != 0 && TxRing::waiting(*midi_din_tx_ring_ptr) < DIN_AHEAD)
+		later_first_out();
+}
+
+/* The same but for the value. */
+static bool same_target(const ShortSysex &a, const ShortSysex &b)
+{
+	unsigned i = a.length == SYSEX_LEN_PARAM ? SYSEX_VALUE_AT : CONTROLLER_VALUE_AT;
+
+	if (a.length != b.length)
+		return false;
+	while (i-- != 0)
+		if (a.bytes[i] != b.bytes[i])
+			return false;
+	return true;
+}
+
+static void send_din(const ShortSysex &m)
+{
+	/* Nothing goes past a program change. */
+	for (unsigned i = later.count; i-- != 0 && later.messages[i].length != PROGRAM_CHANGE_LENGTH;)
+		if (same_target(later.messages[i], m)) {
+			later.messages[i] = m;
+			return;
+		}
+	if (later.count == LATER_MAX) {
+		while (TxRing::room(*midi_din_tx_ring_ptr) < DIN_SPARE)		/* behind a dump */
+			vTaskDelay(1);
+		later_first_out();
+	}
+	later.messages[later.count++] = m;
+	midi_later_out();
+}
+
 /* A SysEx message of 12 bytes, or a channel message of two or three. */
 static void send(ShortSysex &m)
 {
 	int output = global_param_get(GLOBAL_PARAM_CONTROL_SEND);
 
 	if (output & OUTPUT_DIN)
-		midi_din_tx_ring_ptr->transmit(m.bytes, m.length);
+		send_din(m);
 	if (!(output & OUTPUT_USB))
 		return;
 	if (m.length == SYSEX_LEN_PARAM)
@@ -69,7 +140,7 @@ static void send_param(int id, int part, int number, int value)
 	send(m);
 }
 
-static void send_sound_param(int param, int value)
+void midi_sound_param_out(int param, int value)
 {
 	int part = global_settings.multi_mode ? part_state[PS_PART] : 0;
 
@@ -83,7 +154,7 @@ static void send_sound_param(int param, int value)
 void midi_send_control_change(uint32_t controller, uint32_t value)
 {
 	if (controller == CC_OSC2_OCTAVE)
-		send_sound_param(SP_OSC2_OCTAVE, value - OCTAVE_OFFSET);
+		midi_sound_param_out(SP_OSC2_OCTAVE, value - OCTAVE_OFFSET);
 	else
 		send_channel(MIDI_CONTROL_CHANGE, controller, value, 3);
 }
@@ -94,9 +165,9 @@ uint32_t midi_knob_out(uint32_t code, int value)
 	bool from_midi = code != param;
 
 	part_state[k::SEL_SKIP_NEXT_CC] = from_midi;	/* 1.11 sends the control change unless this is set */
-	if (!from_midi && param < SOUND_PARAM_COUNT &&
+	if (!from_midi && param < SP_EFFECT_END &&
 	    (param >= KNOBS_WITH_CC || static_cast<int8_t>(knob_cc_table[param]) <= 0))
-		send_sound_param(param, value);
+		midi_sound_param_out(param, value);
 	return param;
 }
 
@@ -110,7 +181,7 @@ void part_assign_sound_out(void *view, int bank, int slot, int part)
 {
 	part_assign_sound(view, bank, slot, part);
 	send_channel(MIDI_CONTROL_CHANGE, MIDI_CC_BANK_LSB, bank, 3);
-	send_channel(MIDI_PROGRAM_CHANGE, slot, 0, 2);
+	send_channel(MIDI_PROGRAM_CHANGE, slot, 0, PROGRAM_CHANGE_LENGTH);
 }
 
 void midi_state_bytes(uint8_t out[SYSEX_LEN_PARAM])

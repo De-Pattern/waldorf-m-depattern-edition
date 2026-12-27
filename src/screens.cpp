@@ -2,6 +2,8 @@
 #include <string.h>
 #include "screens.h"
 #include "name_editor.h"
+#include "effect_slot.h"
+#include "warp_page.h"
 
 enum {
 	TITLES_Y = 167,
@@ -31,11 +33,23 @@ void sound_edit_readout_on_top()
 	sound_edit_page.readout.update();
 }
 
-void main_view_marks_clear(MainView *view)
+bool main_view_draw_first(MainView *view)
 {
 	view->drawn = 1;
 	view->redraw = 0;
 	view->data_changed = 0;
+	const int kind = view->kind;	/* once: the App task may open another page while this one is drawn */
+
+	return effect_picture_draw(view, kind) || warp_picture_draw(view, kind) || envelope_picture_draw(view, kind) ||
+	       curve_picture_draw(view, kind);
+}
+
+void cell_forget(int slot)
+{
+	ParamCell &cell = sound_edit_page.strip.cells[slot];
+
+	cell.name_label.last_b = WIDGET_NONE;
+	cell.value_label.last_b = WIDGET_NONE;
 }
 
 /* The mark goes before drawing: a text set meanwhile draws again. */

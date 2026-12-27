@@ -28,12 +28,6 @@ static void lights(bool on)
 	asleep = !on;
 }
 
-void lfo_leds_release()
-{
-	button_led[LED_LFO1].level = 0;
-	button_led[LED_LFO2].level = 0;
-}
-
 void standby_wake()
 {
 	if (asleep)

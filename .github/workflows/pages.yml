@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - manual.html
+      - tallent-edition-sounds.syx
       - patcher.html
       - .github/workflows/pages.yml
   workflow_dispatch:
@@ -31,6 +32,7 @@ jobs:
           mkdir _site
           cp patcher.html _site/index.html
           cp manual.html _site/manual.html
+          cp tallent-edition-sounds.syx _site/tallent-edition-sounds.syx
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

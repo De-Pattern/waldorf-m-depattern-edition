@@ -36,13 +36,15 @@ enum UpdateStatus : uint8_t {
 	UPDATE_INSTALLING = 8,
 	UPDATE_NO_FILE = 9,
 	UPDATE_NO_ROOM = 10,		/* this unit has no flash for a second image */
+	UPDATE_WRONG_IMAGE = 11,	/* made for the other processor, or no image */
+	UPDATE_NO_DSP = 12,		/* the DSP does not answer */
 };
 
 /* Where the blocks of a transfer go. */
 struct UpdateTarget {
 	const char *title;		/* of the popup */
 	bool (*store)(uint32_t offset, const uint8_t *data);
-	uint32_t (*crc)(uint32_t length);	/* of what was stored */
+	bool (*check)(uint32_t length, uint32_t crc);	/* what was stored is what was sent */
 	void (*finish)(bool good);	/* or null: a good transfer waits for INSTALL */
 };
 
@@ -59,5 +61,7 @@ void update_check();
 
 uint32_t update_digits(const uint8_t *p, unsigned count);
 uint8_t *update_put_digits(uint8_t *p, uint32_t value, unsigned count);
+/* The 256 bytes of an UPDATE_BLOCK. */
+void update_unpack(const uint8_t *in, void *data);
 void update_send(uint8_t command, const uint8_t *args, unsigned count);
 void update_reply(uint32_t block, UpdateStatus status);

@@ -3,3 +3,7 @@
 #pragma once
 
 enum { EDIT_FROM_MIDI = 0x10000 };
+
+/* The value of a UI_EVT_MIDI_PROGRAM_CHANGE: the program in the lowest byte, above it the Bank Select that came before it,
+   + 1. 0: none, the part stays in its bank. */
+enum { PROGRAM_BANK_SHIFT = 8 };

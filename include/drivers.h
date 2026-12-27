@@ -14,3 +14,6 @@ static const uint32_t US_PER_SECOND = 1000000;
 
 /* Pins. */
 void dsp_pin_a_write(uint32_t unit, uint32_t level) LABEL(dsp_pin_a_write);
+
+void dsp_pin_b_set(uint32_t unit) LABEL(dsp_pin_b_set);
+void dsp_route_pin_write(uint32_t level) LABEL(dsp_route_pin_write);
