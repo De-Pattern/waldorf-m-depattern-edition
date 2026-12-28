@@ -5,6 +5,13 @@ Minor: features. Patch: fixes.
 
 ## Unreleased
 
+## 1.2.1 — 2026-12-28
+
+### Fixed
+
+- The Aux outputs of a Multi follow the Aux setting of each part again. In 1.2.0
+  parts could play on another output than the one set, or not be heard (#10).
+
 ## 1.2.0 — 2026-12-27
 
 This version updates the DSP too. The installer sends both files over USB.

@@ -150,7 +150,7 @@ struct MultiSlotPart {
 	uint8_t filter_poly_pressure;
 	uint8_t filter_volume;
 	uint8_t filter_pan;
-	uint8_t reserved27;               /* no part field; written as 0 and read back ignored */
+	uint8_t reserved27;             /* no part field; written as 0 and read back ignored */
 	uint8_t steal_mode;
 	uint8_t voices;
 	uint8_t lock_vcf;

@@ -12,10 +12,12 @@ enum : uint32_t {
 static const volatile uint32_t &pins = *reinterpret_cast<const volatile uint32_t *>(0x40020010);
 static volatile uint32_t &pins_set = *reinterpret_cast<volatile uint32_t *>(0x40020018);
 
+/* The load needs a variable: a cast to void does not read through a reference. */
 static void settle()
 {
-	for (unsigned i = 0; i < SETTLE_READS; i++)
-		(void)pins;
+	for (unsigned i = 0; i < SETTLE_READS; i++) {
+		[[maybe_unused]] const uint32_t level = pins;
+	}
 }
 
 /* 1.11 takes 2 ms for a bit, and there is no sound for the 32 ms of a change. The register needs no such time: the other

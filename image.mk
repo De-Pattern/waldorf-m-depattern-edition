@@ -3,6 +3,8 @@
 #
 # The host code uses integer registers only: the stock callers keep floating-point values across the calls we take over.
 # On the DSP the veneers keep those registers.
+#
+# A warning ends the build: GCC says so when a statement that looks like the read of a register reads nothing.
 PUBLIC_DIR := $(dir $(lastword $(MAKEFILE_LIST)))
 VERSION := $(shell cat $(PUBLIC_DIR)VERSION)
 ARCH_host := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
@@ -10,7 +12,7 @@ ARCH_dsp := -mcpu=cortex-m7 -mthumb -mfloat-abi=hard -mfpu=fpv5-sp-d16
 OPT_host := -Os
 OPT_dsp := -O2 -ffast-math
 CXXFLAGS := $(ARCH_$(IMAGE)) $(OPT_$(IMAGE)) -ffunction-sections -fdata-sections -fno-common -std=gnu++17 -fno-exceptions \
-	-fno-rtti -fno-threadsafe-statics -DWM_PATCH -DWM_VERSION='"$(VERSION)"' $(INCLUDES)
+	-fno-rtti -fno-threadsafe-statics -Werror -DWM_PATCH -DWM_VERSION='"$(VERSION)"' $(INCLUDES)
 MAKE_PATCH := python3 -I $(PUBLIC_DIR)tools/make_patch.py --prefix $(PREFIX)
 OBJ := $(patsubst %.cpp,$(OUT)/%.o,$(notdir $(SRC)))
 vpath %.cpp $(sort $(dir $(SRC)))
