@@ -6,6 +6,7 @@
 #include "ui.h"
 #include "event_ring.h"
 #include "ring.h"
+constexpr unsigned FRAME_SELECT_VIEW = 1080;
 constexpr unsigned FRAME_CLOCK_BEATS = 2160;	/* u16: MIDI clock ticks since the last beat, 0..23 */
 
 /* Runs the panel test (panel_test.cpp); never returns. */

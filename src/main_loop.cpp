@@ -11,6 +11,7 @@
 #include "midi_edit.h"
 #include "mode_led.h"
 #include "notice.h"
+#include "panel_encoders.h"
 #include "panel_settings.h"
 #include "part_midi.h"
 #include "selection_log.h"
@@ -25,6 +26,7 @@ static void main_loop_event(uint8_t *frame, uint32_t code, uint32_t value, uint3
 		return;
 	if (type == UI_EVT_BUTTON ? value == 1 : type <= UI_EVT_POT)
 		notice_end();
+	code = panel_control(frame, code, type);
 	if (type == UI_EVT_SET_SOUND_PARAM) {
 		midi_edit_apply(code, value);
 		return;

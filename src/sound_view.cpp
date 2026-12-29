@@ -5,6 +5,7 @@
 #include "midi.h"
 #include "midi_event.h"
 #include "multi_page.h"
+#include "panel_encoders.h"
 #include "sound_load.h"
 #include "system.h"
 #include "ui_views.h"
@@ -43,7 +44,7 @@ bool encoder_waits(unsigned code)
 	for (int i = 0; i < ring.count; i++) {
 		const SystemEvent &event = ring.buffer[(ring.read + i) % ring.capacity];
 
-		if (event.type == UI_EVT_ENCODER && event.code == code)
+		if (event.type == UI_EVT_ENCODER && encoder_control(event.code) == code)
 			return true;
 	}
 	return false;

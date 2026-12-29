@@ -189,6 +189,8 @@ These numbers are new:
 | 93 | Tuning file |
 | 94 | Single/Multi LED: 0 Blink, 1 Fade |
 | 95 | Program Change: 0 Tallent, 1 Stock |
+| 96 | Main Encoders: 0 Stock, 1 Swapped |
+| 97 | Envelope Dials: 0 Stock, 1 Grouped |
 
 ## What the panel sends
 

@@ -122,7 +122,8 @@ void sysex_send_single_sound(const SoundRecord *sound)
 
 /* Their numbers in a message. 0 answers 1; 1 to 26 are the ids 0 to 25, then come the VCF tunes, the serial
    number, the random spreads, Instant Load, two of the transition loader, and from 65 on the id plus 1. 1.11 knows
-   them up to 80. 94 is the LED of the Single/Multi encoder, 95 the notes at a change of the sound. */
+   them up to 80. 94 is the LED of the Single/Multi encoder, 95 the notes at a change of the sound, 96 and 97 the
+   places of the encoders. */
 enum {
 	WIRE_VCF_TUNES = 27,
 	WIRE_SERIAL = 43,
@@ -133,7 +134,9 @@ enum {
 	WIRE_VCA_SCALES = 65,
 	WIRE_MULTI_LED = GLOBAL_PARAM_TT_FILE_NUM + 2,
 	WIRE_PROGRAM_CHANGE,
-	WIRE_MAX = WIRE_PROGRAM_CHANGE,
+	WIRE_MAIN_ENCODERS,
+	WIRE_ENVELOPE_DIALS,
+	WIRE_MAX = WIRE_ENVELOPE_DIALS,
 };
 
 static int wire_id(unsigned n)

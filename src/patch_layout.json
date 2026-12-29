@@ -70,11 +70,15 @@
   {"kind": "call", "address": "0x08016c18", "hook": "panel_setting_rows", "bytes": 4, "keep": []},
   {"kind": "asm", "address": "0x08016c1c", "bytes": 2, "text": "b.n syspage_s4_mpe+128"},
   {"kind": "asm", "address": "0x08016c6c", "bytes": 2, "text": "movs r2, #8"},
+  {"kind": "call", "address": "0x08016d6c", "hook": "encoder_setting_rows", "bytes": 4, "keep": []},
+  {"kind": "asm", "address": "0x08016d70", "bytes": 2, "text": "b.n syspage_s6_tuning_tables+88"},
+  {"kind": "asm", "address": "0x08016dc0", "bytes": 2, "text": "movs r2, #6"},
   {"kind": "asm", "address": "0x08016e84", "bytes": 2, "text": "movs r2, #58"},
   {"kind": "call", "address": "0x08016e8a", "hook": "system_page_row_set", "bytes": 4, "keep": ["ip"]},
   {"kind": "asm", "address": "0x08016e8e", "bytes": 2, "text": "b.n syspage_s5_row_test_mode_done+30"},
   {"kind": "asm", "address": "0x08016e98", "bytes": 2, "text": "movs r2, #8"},
   {"kind": "word", "address": "0x08016ebc", "bytes": 4, "value": "str_mpe_panel"},
+  {"kind": "word", "address": "0x08016ecc", "bytes": 4, "value": "str_tuning_encoders"},
   {"kind": "call", "address": "0x08016eda", "hook": "settings_voice_release", "bytes": 6, "keep": [], "resume": "0x08016ee4"},
   {"kind": "call", "address": "0x08016f6e", "hook": "settings_row_mark", "bytes": 4, "keep": ["ip"]},
   {"kind": "asm", "address": "0x08016f72", "bytes": 2, "text": "b.n system_settings_event_default"},
@@ -266,6 +270,8 @@
   {"kind": "word", "address": "0x08036c1c", "bytes": 4, "value": "40"},
   {"kind": "word", "address": "0x08038ab4", "bytes": 4, "value": "str_multi_led"},
   {"kind": "word", "address": "0x08038ab8", "bytes": 4, "value": "str_program_change"},
+  {"kind": "word", "address": "0x08038abc", "bytes": 4, "value": "str_main_encoders"},
+  {"kind": "word", "address": "0x08038ac0", "bytes": 4, "value": "str_envelope_dials"},
   {"kind": "word", "address": "0x08038b28", "bytes": 4, "value": "str_knobs_single"},
   {"kind": "word", "address": "0x08038b2c", "bytes": 4, "value": "str_knobs_multi"},
   {"kind": "word", "address": "0x08038b30", "bytes": 4, "value": "str_standby"},
@@ -306,6 +312,7 @@
   ["0x08014564", "0x080147e4"],
   ["0x080147e8", "0x080149b8"],
   ["0x08016c20", "0x08016c6c"],
+  ["0x08016d74", "0x08016d98"],
   ["0x08016ef4", "0x08016f10"],
   ["0x08016f74", "0x08016f90"],
   ["0x08016fec", "0x08017018"],
@@ -644,6 +651,7 @@
   "sysmenu_wait_2s_close_popup": "0x0801ab26",
   "syspage_s4_mpe": "0x08016bec",
   "syspage_s5_row_test_mode_done": "0x08016e7a",
+  "syspage_s6_tuning_tables": "0x08016d40",
   "system_clock_ring": "0x2000b050",
   "system_dsp_count": "0x2000afd8",
   "system_event_ring": "0x2000afb8",
@@ -671,5 +679,5 @@
   "widget_scale_value": "0x0800fe40",
   "wt_read_buf": "0x200020cc"
  },
- "functions": ["File_close", "File_ctor", "File_dtor", "File_open", "File_read", "File_seek_set", "File_write", "_ZN3mcu12USB_Endpoint7receiveEPhi", "_ZN3mcu12USB_Endpoint8transmitEPhi", "_ZN3mcu13Timer_Channel10setCompareEm", "_ZN3mcu17UART_Receiver_INT11clearBufferEv", "_ZN3mcu17UART_Receiver_INT7receiveEv", "_ZN3mcu20UART_Transmitter_INT8transmitEPhi", "_ZN3mcu3RCC13getSYSCLKFreqEv", "__aeabi_d2f", "__aeabi_dmul", "__aeabi_i2d", "__aeabi_uldivmod", "__popcountsi2", "arp_process_message", "arr_done", "arrangement_open", "clock_header_text_build", "crc32_update", "delay_us64", "dsp_link_send", "dsp_pin_a_write", "dsp_pin_b_set", "dsp_route_pin_write", "dsp_send_global_lfo_sync", "dsp_send_global_param", "env_page_enter", "env_page_handle_event", "env_page_leave", "env_page_set_subpage", "f_lseek", "f_open", "f_read", "f_sync", "f_write", "fs_create_default_sound_bank", "fs_multibank_create_default", "global_param_get", "global_param_set", "lcd_fill_circle", "lcd_set_window", "lcd_text_din16", "lcd_write_bytes", "led_update_done", "lfs_crc", "list_page_mark_row", "main_loop_arp_out", "main_view_text_build", "main_view_update_exit", "memcpy", "memmove", "memset", "midi_event_queue_and_flush", "midi_in_and_panel_poll", "midi_realtime_handler", "midi_rx_clock_byte", "midi_rx_next_byte", "page_bind_slot", "page_refresh", "page_set_title", "panel_draw_frame", "panel_led_shift_out", "panel_mux_select", "panel_scan_step", "param_readout_update", "param_type_range", "part_assign_sound", "part_get_field", "part_set_field", "part_title_set", "parts_reset", "popup_show", "progress_dialog_open", "pset_clamp_max", "pvPortMalloc", "recall_title_set", "sd_card_detect_and_init", "sd_write_m_log", "snprintf", "sound_clear", "sound_copy_name", "sound_init_default", "sound_param_apply_arp_lfo", "sound_param_default", "sound_param_format_value", "sound_param_randomized", "sound_param_section_label", "sound_slot_read", "sound_view_handle_event", "sound_view_refresh_titles", "sound_view_select_page", "sound_view_show_sound_name", "store_page_draw", "strcmp", "strlen", "strncmp", "strncpy", "strtol", "sysex_dispatch", "sysex_req_arr_done", "sysex_return", "sysmenu_flush_transitions", "sysmenu_wait_2s_close_popup", "syspage_s4_mpe", "syspage_s5_row_test_mode_done", "system_page_row_set", "system_settings_event_default", "task_create", "tuning_note_send_to_dsp", "ui_button_multi_encoder_enter_done", "ui_dispatch_event", "ui_method_nop", "ui_set_text", "usb_midi_send_short", "vPortFree", "vTaskDelay", "view_noop", "widget_clear", "widget_draw", "widget_scale_value"]
+ "functions": ["File_close", "File_ctor", "File_dtor", "File_open", "File_read", "File_seek_set", "File_write", "_ZN3mcu12USB_Endpoint7receiveEPhi", "_ZN3mcu12USB_Endpoint8transmitEPhi", "_ZN3mcu13Timer_Channel10setCompareEm", "_ZN3mcu17UART_Receiver_INT11clearBufferEv", "_ZN3mcu17UART_Receiver_INT7receiveEv", "_ZN3mcu20UART_Transmitter_INT8transmitEPhi", "_ZN3mcu3RCC13getSYSCLKFreqEv", "__aeabi_d2f", "__aeabi_dmul", "__aeabi_i2d", "__aeabi_uldivmod", "__popcountsi2", "arp_process_message", "arr_done", "arrangement_open", "clock_header_text_build", "crc32_update", "delay_us64", "dsp_link_send", "dsp_pin_a_write", "dsp_pin_b_set", "dsp_route_pin_write", "dsp_send_global_lfo_sync", "dsp_send_global_param", "env_page_enter", "env_page_handle_event", "env_page_leave", "env_page_set_subpage", "f_lseek", "f_open", "f_read", "f_sync", "f_write", "fs_create_default_sound_bank", "fs_multibank_create_default", "global_param_get", "global_param_set", "lcd_fill_circle", "lcd_set_window", "lcd_text_din16", "lcd_write_bytes", "led_update_done", "lfs_crc", "list_page_mark_row", "main_loop_arp_out", "main_view_text_build", "main_view_update_exit", "memcpy", "memmove", "memset", "midi_event_queue_and_flush", "midi_in_and_panel_poll", "midi_realtime_handler", "midi_rx_clock_byte", "midi_rx_next_byte", "page_bind_slot", "page_refresh", "page_set_title", "panel_draw_frame", "panel_led_shift_out", "panel_mux_select", "panel_scan_step", "param_readout_update", "param_type_range", "part_assign_sound", "part_get_field", "part_set_field", "part_title_set", "parts_reset", "popup_show", "progress_dialog_open", "pset_clamp_max", "pvPortMalloc", "recall_title_set", "sd_card_detect_and_init", "sd_write_m_log", "snprintf", "sound_clear", "sound_copy_name", "sound_init_default", "sound_param_apply_arp_lfo", "sound_param_default", "sound_param_format_value", "sound_param_randomized", "sound_param_section_label", "sound_slot_read", "sound_view_handle_event", "sound_view_refresh_titles", "sound_view_select_page", "sound_view_show_sound_name", "store_page_draw", "strcmp", "strlen", "strncmp", "strncpy", "strtol", "sysex_dispatch", "sysex_req_arr_done", "sysex_return", "sysmenu_flush_transitions", "sysmenu_wait_2s_close_popup", "syspage_s4_mpe", "syspage_s5_row_test_mode_done", "syspage_s6_tuning_tables", "system_page_row_set", "system_settings_event_default", "task_create", "tuning_note_send_to_dsp", "ui_button_multi_encoder_enter_done", "ui_dispatch_event", "ui_method_nop", "ui_set_text", "usb_midi_send_short", "vPortFree", "vTaskDelay", "view_noop", "widget_clear", "widget_draw", "widget_scale_value"]
 }

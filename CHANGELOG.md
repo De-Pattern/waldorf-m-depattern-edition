@@ -5,6 +5,16 @@ Minor: features. Patch: fixes.
 
 ## Unreleased
 
+## 1.3.0 — 2026-12-28
+
+### Added
+
+- Main Encoders on page S6: Swapped selects sounds with the Sound/System encoder
+  and pages with the Single/Multi encoder (#11). Stock is the default.
+- Envelope Dials on page S6: Grouped puts the four times of the Wave and Free
+  envelopes on the left dials and the four levels on the right dials (#11).
+  Stock is the default.
+
 ## 1.2.1 — 2026-12-28
 
 ### Fixed
