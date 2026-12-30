@@ -8,7 +8,7 @@ firmware 1.11.
 **[Install the firmware](https://de-pattern.github.io/waldorf-m-depattern-edition/patcher.html)** ·
 **[Download the desktop librarian](https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest)**
 
-> **Test version.** 0.6.0 runs on one real M so far. Read
+> **Test version.** 0.6.0 runs on one real M so far, 0.7.0 has run in emulators only. Read
 > [Safety and rescue](docs/SAFETY-AND-RESCUE.md) before you install it.
 
 ![Four screens of the M in Maroon with their dials turning: an envelope, the Wave envelope, Carter and Water](docs/images/screens-moving.gif)
@@ -47,9 +47,8 @@ firmware 1.11.
 | **Carter** | Spiral | A delay with 12 taps on a grid of 3 by 4 | TIME, FEEDBCK, WALK through the grid, DAMPING, SPREAD |
 | **Grains** | Crystal | A granular delay, three grains at a time | TIME, FEEDBCK, PITCH, SCATTER, SIZE |
 | **Hall** | as before | The Hall of the Tallent Edition | SIZE, FEEDBCK, SHIMMER, TONE, LOWCUT |
-| **Vocoder** | Room | 12 bands of your sound shape a drone at one fixed pitch | PITCH, DECAY, FORMANT, NOISE, SPREAD |
-| **Water** | new | Your sound opens eight narrow bands of itself, after WATER of FASCIA in RIFT. BUBBLE adds drops that ring and climb, from none at 0 to a stream | DEPTH, BUBBLE, BEND, SIZE, SPREAD |
-| **VocKeys** | new | The vocoder on your keys: each held note plays its own saw, with its bends and glides, so chords work. The highs of your sound come through | PITCH up or down in semitones, DECAY, FORMANT, CARRIER, SPREAD |
+| **VocKeys** | Room | The vocoder on your keys: each held note plays its own saw, with its bends and glides, so chords work. The highs of your sound come through | PITCH up or down in semitones, DECAY, FORMANT, CARRIER, SPREAD |
+| **Water** | new | Your sound opens eight narrow bands of itself, after WATER of FASCIA in RIFT. SHIFT moves what they play by up to 1 kHz down or up: a few steps from the middle it drifts, further out it rings like a bell | DEPTH, SHIFT, BEND, SIZE, SPREAD |
 
 Each has MIX too, and modulation for every dial. None costs more processor time than the Room of the Tallent Edition, by an estimate
 from an emulator.
@@ -77,7 +76,8 @@ from an emulator.
 
 | Version | New |
 | --- | --- |
-| **0.6.0** | VocKeys. Pictures of the envelopes with their curves. The amplifier moves in every sample with PUNCH or a curve. Less load. Sounds of the Tallent Edition 1.4.0 |
+| **0.7.0** | VocKeys without its scratching. Water with a frequency shifter in the place of its bubbles. The drone Vocoder is gone |
+| 0.6.0 | VocKeys. Pictures of the envelopes with their curves. The amplifier moves in every sample with PUNCH or a curve. Less load. Sounds of the Tallent Edition 1.4.0 |
 | 0.5.0 | Water. MAX right after Off on every source dial |
 | 0.4.0 | The name, the Maroon display, the mark, a new installer page |
 | 0.3.0 | The first one for everybody: PUNCH, curves, Shift bends, Detune modulation, Carter, Grains, Vocoder, Wine and Amber, M Librarian |

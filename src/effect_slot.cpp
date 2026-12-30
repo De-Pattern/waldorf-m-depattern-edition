@@ -106,7 +106,7 @@ void effect_from_stock(EffectValues &effect, const int16_t *params)
 
 void effect_from_tallent(EffectValues &effect, const int16_t *params, int attack, int decay)
 {
-	enum { CRYSTAL = EFFECT_GRAINS, ROOM = EFFECT_VOCODER };
+	enum { CRYSTAL = EFFECT_GRAINS, ROOM = 4 };
 	int8_t *v = effect.v;
 
 	memset(&v[EFFECT_SLOT_PARAMS], 0, EFFECT_PARAMS - EFFECT_SLOT_PARAMS);
@@ -126,6 +126,23 @@ void effect_from_tallent(EffectValues &effect, const int16_t *params, int attack
 	v[crystal ? EFFECT_DAMPING_MOD : EFFECT_SHIFT_MOD] = 0;
 }
 
+/* The Vocoder: its pitch was that of a note, now it lies on the notes; its Noise is the right half of Carrier. Water had the
+   number of its bubbles where it has Shift. */
+void effect_from_before(EffectValues &effect)
+{
+	int8_t *v = effect.v;
+
+	if (v[EFFECT_TYPE] == EFFECT_OLD_VOCODER) {
+		v[EFFECT_TYPE] = EFFECT_VOCKEYS;
+		v[EFFECT_TIME] = EFFECT_CENTRE;
+		v[EFFECT_DAMPING] = EFFECT_CENTRE + v[EFFECT_DAMPING] / 2;
+	} else if (v[EFFECT_TYPE] == EFFECT_OLD_WATER) {
+		v[EFFECT_TYPE] = EFFECT_WATER;
+		v[EFFECT_FEEDBACK] = EFFECT_CENTRE;
+		v[EFFECT_FEEDBACK_MOD + 1] = 0;
+	}
+}
+
 void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &effect)
 {
 	const StoredEffect &stored = stored_effect(const_cast<SoundSlot &>(slot));
@@ -136,8 +153,10 @@ void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &eff
 			return;
 		}
 	effect = stored.effect;
-	if (stored.check == check_of(params, effect))
+	if (stored.check == check_of(params, effect)) {
+		effect_from_before(effect);
 		return;
+	}
 	if (stored.check == check_of(params, effect, EFFECT_SLOT_PARAMS)) {
 		/* 1.4.0 has a check and two curves behind it. */
 		enum { CURVES_CHECK = 24, CURVES = 28, CURVE_COUNT = 2 };

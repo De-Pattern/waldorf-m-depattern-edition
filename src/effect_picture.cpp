@@ -1,5 +1,5 @@
 /* The picture of the effect: what a click becomes, over 1.2 seconds. Carter shows its taps, the echoes of
-   Grains climb or fall in pieces, a Hall gives a tail that swells and fades, and the Vocoder has bands. Whole numbers: levels count 32768 for 1. The code of the host has no floating point. */
+   Grains climb or fall in pieces, a Hall gives a tail that swells and fades, and VocKeys and Water have bands. Whole numbers: levels count 32768 for 1. The code of the host has no floating point. */
 #include "effect_slot.h"
 #include "host_constants.h"
 #include "screens.h"
@@ -83,7 +83,7 @@ static void climb_draw(const MainView *view, const int16_t *effect, int32_t wet,
 	}
 }
 
-/* The bands, moved by Formant, and the drops of Water, which climb with Bend. */
+/* The bands, moved by Formant. Of Water those that play are moved by Bend, and what Shift makes lies beside them. */
 static void bands_draw(const MainView *view, const int16_t *effect, int32_t wet)
 {
 	for (int band = 0; band < BANDS_SHOWN; band++) {
@@ -92,14 +92,12 @@ static void bands_draw(const MainView *view, const int16_t *effect, int32_t wet)
 		int32_t level = times(wet, LEVEL_ONE - (band * 7 & 15) * (LEVEL_ONE / 20));
 
 		if (effect[EFFECT_TYPE] == EFFECT_WATER) {
-			const int bubble = effect[EFFECT_FEEDBACK];
+			const int shift = effect[EFFECT_FEEDBACK] - EFFECT_CENTRE, beside = x + shift / 2;
 
-			x = band * BAND_STEP + BAND_STEP;
-			for (int drop = 1; drop <= 3; drop++)	/* smaller and smaller */
-				if ((band * 5 + drop * 3) % 16 * 8 < bubble)
-					climbing_echo(view, x + drop * PIECE_STEP, times(wet, LEVEL_ONE / 8) / drop,
-						      drop * (effect[EFFECT_SHIFT] - EFFECT_CENTRE) / 6, COLOR_WHITE);
-			level = times(level, LEVEL_ONE - bubble * (LEVEL_ONE / 200));
+			if (shift != 0 && beside >= 0)
+				climbing_echo(view, beside, level / 2, 0, COLOR_WHITE);
+			if ((band & 1) == 0)
+				x = band * BAND_STEP + BAND_STEP;
 		}
 		climbing_echo(view, x < 0 ? COLUMNS : x, level, 0, band & 1 ? COLOR_GOLD : COLOR_YELLOW);
 	}
@@ -149,7 +147,7 @@ bool effect_picture_draw(MainView *view, int kind)
 	lcd_draw_hline(view->display, view->x + LEFT, view->y + MIDDLE, COLUMNS, COLOR_RULE);
 	if (type == EFFECT_HALL)
 		tail_draw(view, effect, wet);
-	else if (type >= EFFECT_VOCODER)
+	else if (type > EFFECT_HALL)
 		bands_draw(view, effect, wet);
 	else if (type != EFFECT_OFF)
 		climb_draw(view, effect, wet, octave_step(TIME_STEP_LAST, TIME_LAST - effect[EFFECT_TIME]));

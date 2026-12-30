@@ -1,6 +1,7 @@
 /* The effects between the voices and the converters: parameters, modulation, levels. Carter, Grains, Hall,
-   Vocoder, VocKeys and Water (carter.cpp, grains.cpp, tank.cpp, vocoder.cpp, water.cpp) are one stereo effect for all voices of a DSP. */
+   VocKeys and Water (carter.cpp, grains.cpp, tank.cpp, vocoder.cpp, water.cpp) are one stereo effect for all voices of a DSP. */
 #include <math.h>
+#include <string.h>
 #include "../effect.h"
 #include "carter.h"
 #include "echo_ring.h"
@@ -37,7 +38,8 @@ constexpr float LINE_MIX = 64, TANK_MIX = 96;	/* the knob with all of the effect
 /* The analog filter of a voice: its pole for a cutoff of 0 to 1 and its resonance. */
 constexpr float FILTER_MIDDLE = 1063.68f, FILTER_OCTAVES = 10.836f, FILTER_RESONANCE = 6.4f, FILTER_RESONANCE_MAX = 3.5f;
 constexpr float OFFSET_PART = 1.0f / 64;	/* the mean of the input, 6 Hz: a Spiral would shift it to a tone */
-/* One converter plays the echoes of six voices. A loud chord turns them down in a block and comes back in 200 ms. */
+/* One converter plays the echoes of six voices. A loud chord turns them down and comes back in 200 ms. The output waits for a
+   block, 0.4 ms, so that the level is down when the peak comes. */
 constexpr float OUTPUT_MOST = 1.3f, OUTPUT_RETURNS = 1.002f;
 constexpr float DAC_FULL = 65535;		/* the code of an open amplifier */
 
@@ -58,6 +60,7 @@ struct Ram {
 	send::Filter filter[SENDERS];
 	float level[SENDERS];
 	float mean, gain, master;
+	float held[2][BLOCK], held_peak;	/* the output that waits */
 	struct {
 		float time, feedback, shift, damping, spread;
 	} set;				/* the settings with their modulation, 0 to 127 */
@@ -150,12 +153,12 @@ void shared_clear()
 		carter::clear(ram.shared.carter);
 	else if (ram.type == EFFECT_GRAINS)
 		grains::clear(ram.shared.grains);
-	else if (ram.type == EFFECT_VOCODER || ram.type == EFFECT_VOCKEYS)
-		vocoder::clear(ram.shared.vocoder);
-	else if (ram.type == EFFECT_WATER)
+	else if (ram.type == EFFECT_HALL)
+		tank::clear(ram.shared.tank, ring);
+	else if (effect_place(ram.type) == EFFECT_PLACE_WATER)
 		water::clear(ram.shared.water);
 	else
-		tank::clear(ram.shared.tank, ring);
+		vocoder::clear(ram.shared.vocoder);
 }
 
 void shared_settings(const Part &p, int voice)
@@ -177,9 +180,8 @@ void vocoder_keys(const float *input, float (*out)[BLOCK])
 		keys.step[voice] = mdual_osc_voice[voice].freq_out_1 * (1 / SAMPLE_RATE);
 		keys.level[voice] = ram.level[voice];
 	}
-	keys.own = fmaxf(-carrier, 0);
 	vocoder::run(ram.shared.vocoder, input, out, {set.time - EFFECT_CENTRE, set.feedback, set.shift - EFFECT_CENTRE,
-		fmaxf(carrier, 0) * (KNOB_END * EFFECT_CENTRE / (EFFECT_CENTRE - 1)), set.spread}, &keys);
+		fmaxf(-carrier, 0), fmaxf(carrier, 0) * (1.0f * EFFECT_CENTRE / (EFFECT_CENTRE - 1)), set.spread}, keys);
 }
 
 void shared_effect(const float *input, float (*out)[BLOCK])
@@ -197,10 +199,8 @@ void shared_effect(const float *input, float (*out)[BLOCK])
 			fastpow2(shift * (1 / SEMITONES)), set.damping, window_samples(set.spread - EFFECT_CENTRE)});
 	else if (ram.type == EFFECT_HALL)
 		tank::run(ram.shared.tank, ring, tank::hall, input, out, {set.time, set.feedback, set.shift, HALL_LATE, tone, set.spread});
-	else if (ram.type == EFFECT_WATER)
-		water::run(ram.shared.water, input, out, {set.time, set.feedback, shift, set.damping, set.spread});
-	else if (ram.type == EFFECT_VOCODER)
-		vocoder::run(ram.shared.vocoder, input, out, {set.time, set.feedback, shift, set.damping, set.spread});
+	else if (effect_place(ram.type) == EFFECT_PLACE_WATER)
+		water::run(ram.shared.water, input, out, {set.time, set.feedback - EFFECT_CENTRE, shift, set.damping, set.spread});
 	else
 		vocoder_keys(input, out);
 }
@@ -224,19 +224,23 @@ void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float m
 	float peak = 0;
 
 	for (int side = 0; side < 2; side++)
+		_Pragma("GCC unroll 4")
 		for (int i = 0; i < BLOCK; i++)
 			peak = fmaxf(peak, fabsf(out[side][i]));
-	const float before = ram.gain, gain = fminf(before * OUTPUT_RETURNS, 1), most = OUTPUT_MOST / fmaxf(peak * master, OUTPUT_MOST);
-	ram.gain = fminf(gain, most);
+	const float before = ram.gain, most = OUTPUT_MOST / fmaxf(fmaxf(peak, ram.held_peak) * master, OUTPUT_MOST);
+	ram.gain = fminf(fminf(before * OUTPUT_RETURNS, 1), most);
+	ram.held_peak = peak;
 	const float from = before * ram.master, step = (ram.gain * master - from) * (1.0f / BLOCK);
 	ram.master = master;
 	for (int side = 0; side < 2; side++) {
 		const int voice = EFFECT_LEFT_VOICE + side;
 		float level = from;
 
+		_Pragma("GCC unroll 4")
 		for (int i = 0; i < BLOCK; i++) {
 			level += step;
-			blocks[voice][i] = (uint16_t)(uint32_t)(SAMPLE_CENTRE + limited(out[side][i] * level, -OUTPUT_MOST, OUTPUT_MOST) * SAMPLE_SCALE);
+			blocks[voice][i] = (uint16_t)(uint32_t)(SAMPLE_CENTRE + limited(ram.held[side][i] * level, -OUTPUT_MOST, OUTPUT_MOST) * SAMPLE_SCALE);
+			ram.held[side][i] = out[side][i];
 		}
 		if (voice_state[voice].solo)
 			continue;
@@ -338,6 +342,8 @@ void effect_voices_set(unsigned part, bool on)
 	ram.shared_on = on;
 	ram.type = EFFECT_OFF;
 	ram.filled = false;
+	ram.held_peak = 0;
+	memset(ram.held, 0, sizeof ram.held);
 	for (int voice = EFFECT_FIRST_VOICE; voice < VOICES; voice++)
 		adsr_voice[voice].state = 0;
 }

@@ -1,7 +1,7 @@
 import sys,json,hashlib,os
 sys.path.insert(0,'/home/claude/m/re');sys.path.insert(0,'/home/claude/m/te')
 import patcher,apply
-out='/mnt/user-data/outputs/m-firmware-dp2/';os.makedirs(out,exist_ok=True)
+out='out/';os.makedirs(out,exist_ok=True)
 for n,f in(('host','M_Host_Firmware.dfu'),('dsp','M_DSP_Firmware.dfu')):
     im,bad,t=apply.build(n);p=json.load(open(f'/home/claude/m/te/build/{n}/{n}.wmpatch'));p=p['images'][n] if 'images' in p else p
     assert im==open(f'/home/claude/m/re/{n}_new.bin','rb').read(),'not the tested image '+n

@@ -15,7 +15,7 @@ def fx(seed,blocks=2500):
         d.wi(0x20030a20+56*v+12,8 if v<6 else 0);d.wf(0x2002f3fc+4*v,1.0)
     hs=[u.hook_add(UC_HOOK_MEM_WRITE,w),u.hook_add(UC_HOOK_MEM_READ,rdh)]
     for b in range(blocks):
-        if b%600==0:typ=rnd.randrange(1,5);d.call(ps,0,0,typ)
+        if b%600==0:typ=rnd.randrange(1,8);d.call(ps,0,0,typ)
         if b%5==0:d.call(ps,0,rnd.randrange(1,7),rnd.choice([0,127,rnd.randrange(128),64]))
         if b%40==0:d.call(ps,0,rnd.choice([7,9,11,13,15,17,19]),rnd.randrange(39));d.call(ps,0,rnd.choice([8,10,12,14,16,18,20]),rnd.randrange(-64,64))
         for v in range(6):

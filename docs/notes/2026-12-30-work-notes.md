@@ -44,6 +44,16 @@ filters run at half the rate. Loops must not become calls of the slow memset of 
 - `lcd.py` models the LCD from the bytes on its bus; `t_maroon.py` compares each pixel with a calculation of its own: no difference.
 - `web/look/`: colours, grain and shadows of both web pages, the mark (`icons.py`), fonts, and the pictures of the display.
 
+## VocKeys and Water (0.7.0)
+- The scratching of VocKeys in 0.6.0, measured on a plain saw as the slow movement of narrow bands: up to 80 % at 220 Hz. Three causes:
+  two saws per note a few cents apart cancel overtones as they drift; saws and input made at half the rate fold back; and an output
+  2.8 times too loud, pressed against a limiter that turned down only after the peak. Now 2 % or less up to 4.5 kHz.
+- One saw per note from a 32 bit phase at the full rate, then halved. The levels of the bands are means before they are followed.
+- The limiter holds a block of 0.4 ms, so the level is down when the peak comes. All effects have it.
+- SHIFT of Water: two chains of four allpasses a quarter of a wave apart, and a sine. A sine came out at the wanted place with the
+  other side 33 dB down or more.
+- Cost of the dearest block, weighted: VocKeys 9586, Water 8873, Hall 9455, Carter 7894, Grains 7448. The Room of 1.3.0 takes 9599.
+
 ## Compiler
 Tallent builds the host with GCC 7-2018-q2; this fork uses 14.2 for both images. That made the fault of 0.1.0 and 0.2.0
 (see [SAFETY-AND-RESCUE.md](../SAFETY-AND-RESCUE.md)): code that runs at another address than it is linked to must call nothing.

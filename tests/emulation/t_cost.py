@@ -17,6 +17,7 @@ def cost(typ,seeds=6,blocks=900):
         k=[127,127,127,127,127,127] if seed==0 else [0]*6 if seed==1 else [r.randrange(128) for _ in range(6)]
         for i,x in enumerate(k):d.call(ps,0,i+1,x)
         for v in range(8):d.wi(0x20030a20+56*v+12,8 if v<6 else 0);d.wf(0x2002f3fc+4*v,1.0)
+        for v in range(8):d.wf(0x2002fc60+440*v+140,220.0*2**(v*.4))
         c=[0,0]
         def hk(uc,a,sz,x):c[0]+=1;c[1]+=weight(uc,a,sz)
         for b in range(blocks):
@@ -31,6 +32,6 @@ def cost(typ,seeds=6,blocks=900):
             if m:u.hook_del(h);u.ctl_flush_tb();allc.append(tuple(c))
     a=np.array(allc);return a
 if __name__=='__main__':
-    N=['','Spiral','Crystal','Hall','Room'] if os.environ.get('REF') else ['','Carter','Grains','Hall','Vocoder']
+    N=['','Spiral','Crystal','Hall','Room'] if os.environ.get('REF') else ['','Carter','Grains','Hall','-','-','VocKeys','Water']
     for t in (map(int,os.environ["T"].split(",")) if "T" in os.environ else range(1,5)):
         a=cost(t);print(f'{N[t]:8s} instructions mean {a[:,0].mean():.0f} worst {a[:,0].max()}   weighted mean {a[:,1].mean():.0f} worst {a[:,1].max()}',flush=True)

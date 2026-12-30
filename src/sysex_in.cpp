@@ -247,6 +247,8 @@ static void dump_sound(const uint8_t *b, int added, SoundRecord *sound, EffectVa
 		effect_from_tallent(effect, sound->params, 0, 0);
 	else if (added == TALLENT_CURVED_PARAMS)
 		effect_from_tallent(effect, sound->params, curve_limited(extra[EFFECT_SLOT_PARAMS]), curve_limited(extra[EFFECT_SLOT_PARAMS + 1]));
+	else
+		effect_from_before(effect);
 	if (added < EFFECT_PARAMS)	/* it is behind the effect now */
 		memset(&sound->params[SP_TALLENT_DETUNE], 0, TALLENT_DETUNE_PARAMS * sizeof sound->params[0]);
 }

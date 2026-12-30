@@ -11,7 +11,9 @@ const want={1:[1,80,90,64,0,33,30,7,9,7,9,7,9,7,9,0,9,7,9,7,9],2:[2,80,90,64,99,
 for(const t of[1,2,3,4])assert.deepEqual(C.converted({...S[0],fx:v(t)},'dp').sound.fx.slice(0,21),want[t]);
 const dp={...S[0],kind:'dp',fx:[4,...Array(20).fill(5),9,-20,0,0,0,0,0,3,12,0,0]};
 assert.deepEqual(C.parse(C.toSlot(dp,1,0)),{...dp,base:[...C.toSlot(dp,1,0).slice(0,511)]});
-let c=C.converted(dp,'tallent');assert.equal(c.sound.kind,'stock');assert.deepEqual(c.lost,['Vocoder','envelope curves','detune modulation']);
+let c=C.converted(dp,'tallent');assert.equal(c.sound.kind,'stock');assert.deepEqual(c.lost,['VocKeys','envelope curves','detune modulation']);
+{const o=(t,x)=>C.converted({...dp,fx:[t,50,30,64,70,81,60,...dp.fx.slice(7)]},'dp').sound.fx.slice(0,13);
+ assert.deepEqual(o(4),[6,64,30,64,70,104,60,5,5,5,5,5,5]);assert.deepEqual(o(5),[7,50,64,64,70,81,60,5,5,5,5,5,0]);assert.deepEqual(o(7).slice(0,3),[7,50,30]);}
 assert.equal(C.nameOf(C.renamed(dp,'Ünicode name that is far too long for it')).length,25);
 // against each firmware
 for(const fw of['stock','tallent','dp']){

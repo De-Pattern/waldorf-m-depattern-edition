@@ -14,5 +14,5 @@ def run(img,elf,typ,par):
         else:s.block()
     return max(n)
 C={21:30,22:-20,23:40,24:20,25:30,26:20,27:-20,28:7,29:20,30:7,31:-20}
-O=('dsp.bin','/home/claude/m/ref/build/dsp/patch.elf');N=('dsp_new.bin','/home/claude/m/te/build/dsp/patch.elf');Q=('dsp050.bin','/home/claude/m/pub/build/dsp/patch.elf')
-for n,a in {'1.3.0 no effect':(*O,0,{}),'1.3.0 Spiral':(*O,1,{}),'1.3.0 Crystal':(*O,2,{}),'1.3.0 Room':(*O,4,{}),'0.5.0 Vocoder, curves':(*Q,4,C),'new no effect':(*N,0,{}),'new no effect, curves':(*N,0,C),'new Carter, curves':(*N,1,C),'new Vocoder, curves':(*N,4,C),'new Water, curves':(*N,5,C),'new VocKeys, curves':(*N,6,C),'new VocKeys own, curves':(*N,6,{**C,5:20})}.items():print(f'{n:26s}{run(*a)}',flush=True)
+O=('dsp.bin','/home/claude/m/ref/build/dsp/patch.elf');N=('dsp_new.bin','/home/claude/m/te/build/dsp/patch.elf')
+for n,a in {'1.3.0 no effect':(*O,0,{}),'1.3.0 Spiral':(*O,1,{}),'1.3.0 Crystal':(*O,2,{}),'1.3.0 Room':(*O,4,{}),'new no effect':(*N,0,{}),'new no effect, curves':(*N,0,C),'new Carter, curves':(*N,1,C),'new Hall, curves':(*N,3,C),'new Water, curves':(*N,7,C),'new VocKeys, curves':(*N,6,C),'new VocKeys own, curves':(*N,6,{**C,5:20})}.items():print(f'{n:26s}{run(*a)}',flush=True)

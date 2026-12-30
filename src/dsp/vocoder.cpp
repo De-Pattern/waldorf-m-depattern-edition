@@ -17,14 +17,19 @@ constexpr float HALF_RATE = shared::SAMPLE_RATE / 2;
 constexpr float DAMP = 0.28f;				/* 1 / Q */
 constexpr float FORMANT_OCTAVES = 1.0f / 24, FORMANT_GLIDE = 0.5f;
 constexpr float HIGHEST = 6000, LOWEST_PLAYED = 40;
-constexpr float RISE = 0.35f;				/* of the way in a block: a millisecond */
+/* Parts of the way in a block. The mean comes first: the peak of a wave depends on where a block cuts it, and a level that
+   follows peaks trembles. */
+constexpr float MEAN = 0.15f, RISE = 0.35f;
 constexpr float FALL_FIRST = 0.12f, FALL_OCTAVES = 9.0f / 127;	/* 3 ms to 1.7 s */
-constexpr float SECOND_SAW = 1.0058f;			/* ten cents above the first */
 constexpr float LEVEL = 2.4f, NOISE_LEVEL = 1.6f;
-/* VocKeys */
-constexpr float WEIGHT_GLIDE = 0.15f, UNHEARD = 0.004f, QUIET = 1e-5f;
-constexpr float DRIFT = 0.7f * 2 / HALF_RATE * HALF, PAIR_NEAR = 0.12f, PAIR_FAR = 0.3f, PAIR_FROM = 0.25f, PAIR_RISE = 8;	/* 0.7 Hz: how far a pair is apart, in waves */
-constexpr float OWN_LEVEL = 0.3f, OWN_PART = 0.02f, OWN_MOST = 12, AIR = 0.5f, STEP_MOST = 0.45f, KEYS_LEVEL = 2.8f;
+constexpr float WEIGHT_GLIDE = 0.15f, UNHEARD = 0.004f, QUIET = 1e-5f,
+	STEP_MOST = 0.2f;	/* a saw above that has nothing in the bands */
+constexpr float WAVE = 4294967296.0f;
+constexpr uint32_t JUMP = 1u << 31;		/* the phase where a saw falls */
+constexpr float OWN_LEVEL = 0.3f, OWN_MOST = 12, AIR = 0.18f;
+/* What comes out is as loud as the voices. The level follows in 100 ms, and rests while they fall silent, so that a long Decay
+   rings on. */
+constexpr float POWER_PART = 0.02f, LOUD_PART = 0.01f, LOUD_LEAST = 0.3f, LOUD_MOST = 8, FALLING = 0.3f, SIDES = 1.3f;	/* for what Spread takes */
 
 /* The step of a filter with its middle there: 2 sin(pi hz / rate), up to a third of the rate. */
 inline float filter_step(float hz)
@@ -35,33 +40,44 @@ inline float filter_step(float hz)
 }
 
 /* The band, 1 / DAMP at its middle (H. Chamberlin). */
-inline float pass(float &low, float &band, float step, float in)
+inline float pass(float &low, float &band, float step, float rest, float in)
 {
 	low += step * band;
-	band += step * (in - low - DAMP * band);
+	band = band * rest + step * (in - low);		/* rest: 1 - step * DAMP */
 	return band;
 }
 
-/* What rounds the jump of a saw. */
-inline float corner(float phase, float step, float steps)
+/* Half the samples, with what would fold back taken down: 1, 3, 3, 1. */
+inline void halved(float *before, const float *in, float *out)
 {
-	if (phase < step) {
-		const float t = phase * steps;
-		return t + t - t * t - 1;
+	float a = before[0], b = before[1];
+
+	_Pragma("GCC unroll 8")
+	for (int i = 0; i < HALF; i++) {
+		const float c = in[2 * i], d = in[2 * i + 1];
+
+		out[i] = (a + d) * 0.125f + (b + c) * 0.375f;
+		a = c;
+		b = d;
 	}
-	if (phase > 1 - step) {
-		const float t = (phase - 1) * steps;
-		return t * t + t + t + 1;
-	}
-	return 0;
+	before[0] = a;
+	before[1] = b;
+}
+
+/* What rounds the jump of a saw. at: from the jump, in steps, -1 to 1. */
+inline float corner(float at)
+{
+	const float rest = 1 - fabsf(at);
+
+	return at < 0 ? rest * rest : -rest * rest;
 }
 
 }
 
-/* A saw for each voice that sounds, and a second one that wanders against it for up to three notes: a larger chord is thick
-   without. All together are as loud as one pair. After the last note its pitch stays, for what
-   still rings. */
-static void play_keys(State &s, const Keys &keys, float bend, float saws, float *carrier)
+/* A saw for each voice that sounds, all together as loud as one. No second one beside it: two that drift apart take each other's
+   harmonics out and in again, some 13 times a second in the high bands, and it scratches. After the last note its pitch
+   stays, for what still rings. */
+static void play_keys(State &s, const Keys &keys, float bend, float saws, float *wide)
 {
 	float sum = QUIET;
 
@@ -69,45 +85,32 @@ static void play_keys(State &s, const Keys &keys, float bend, float saws, float 
 		sum += level;
 	const float part = sum > 2 * QUIET ? 1 / sum : 0;
 
-	s.drift += DRIFT;
-	if (s.drift >= 1)
-		s.drift -= 2;
-	const float apart = PAIR_NEAR + PAIR_FAR * fabsf(s.drift);
-
 	for (int v = 0; v < VOICES; v++) {
-		float &weight = s.weight[v];
+		const float from = s.weight[v], to = part != 0 ? from + (keys.level[v] * part - from) * WEIGHT_GLIDE : from;
 
-		if (part != 0)
-			weight += (keys.level[v] * part - weight) * WEIGHT_GLIDE;
-		if (weight < UNHEARD)
+		s.weight[v] = to;
+		const float step = keys.step[v] * bend * 0.5f;
+
+		if ((to < UNHEARD && from < UNHEARD) || step >= STEP_MOST || step <= 0)
 			continue;
-		const float step = fminf(keys.step[v] * bend, STEP_MOST), steps = 1 / step, level = weight * saws;
-		const float second = fminf((weight - PAIR_FROM) * PAIR_RISE, 1);
-		float phase = s.voice_phase[v];
+		/* Two samples for each one of the carrier: at half the rate the overtones of a saw fold back and beat with it. */
+		const uint32_t by = (uint32_t)(step * WAVE), near = by + JUMP;
+		const float steps = 1 / (step * WAVE), more = (to - from) * saws * (2 / WAVE * 4 / BLOCK);
+		uint32_t phase = s.phase[v];	/* as a signed number it is the saw */
+		float level = from * saws * (2 / WAVE);
 
-		if (second <= 0) {
-			_Pragma("GCC unroll 8")
-			for (int i = 0; i < HALF; i++) {
-				phase += step;
-				if (phase >= 1)
-					phase -= 1;
-				carrier[i] += (2 * phase - 1 - corner(phase, step, steps)) * level;
+		/* The level goes in steps of four samples: it moves little in a block. */
+		for (int i = 0; i < BLOCK; i += 4) {
+			level += more;
+			_Pragma("GCC unroll 4")
+			for (int n = i; n < i + 4; n++) {
+				phase += by;
+				wide[n] += (float)(int32_t)phase * level;
+				if (__builtin_expect(phase + near < 2 * by, 0))
+					wide[n] -= corner((float)(int32_t)(phase + JUMP) * steps) * level * (WAVE / 2);
 			}
-			s.voice_phase[v] = phase;
-			continue;
 		}
-
-		_Pragma("GCC unroll 8")
-		for (int i = 0; i < HALF; i++) {
-			phase += step;
-			if (phase >= 1)
-				phase -= 1;
-			float other = phase + apart;
-			if (other >= 1)
-				other -= 1;
-			carrier[i] += (2 * phase - 1 - corner(phase, step, steps) + (2 * other - 1 - corner(other, step, steps)) * second) * level;
-		}
-		s.voice_phase[v] = phase;
+		s.phase[v] = phase;
 	}
 }
 
@@ -115,6 +118,7 @@ void clear(State &s)
 {
 	memset(&s, 0, sizeof s);
 	s.random.state = RANDOM_SEED;
+	s.loud = 1;
 	float hz = LOWEST;
 
 	for (int n = 0; n < BANDS; n++, hz *= fastpow2(BAND_OCTAVES)) {
@@ -123,15 +127,12 @@ void clear(State &s)
 	}
 }
 
-void run(State &s, const float *in, shared::Sides out, const Settings &to, const Keys *keys)
+void run(State &s, const float *in, shared::Sides out, const Settings &to, const Keys &keys)
 {
-	const float base = 440 / HALF_RATE * fastpow2((to.pitch - 69) * (1.0f / 12));	/* of the Vocoder */
-	const float step[2] = {base, base * SECOND_SAW};
-	const float steps[2] = {1 / step[0], 1 / step[0] * (1 / SECOND_SAW)};
-	const float noise = to.noise * (1 / STEPS), saws = 0.5f * (1 - noise), hiss = noise * NOISE_LEVEL;
+	const float saws = 1 - to.own - to.noise, hiss = to.noise * NOISE_LEVEL;
 	const float fall = FALL_FIRST * fastpow2(-to.decay * FALL_OCTAVES);
 	const float narrow = 1 - to.spread * (1 / STEPS);
-	float carrier[HALF], heard[HALF], bands[2][HALF], half[2][HALF];
+	float carrier[HALF], heard[HALF], bands[2][HALF];
 
 	/* One band goes to its new place in a block, all of them in 5 ms. */
 	for (int n = s.begun ? s.next : 0, end = s.begun ? n + 1 : BANDS; n < end; n++) {
@@ -141,92 +142,105 @@ void run(State &s, const float *in, shared::Sides out, const Settings &to, const
 
 		b.step = s.begun ? b.step + (step - b.step) * FORMANT_GLIDE : step;
 		/* A band that would lie outside is silent. */
-		b.hz = hz < LOWEST_PLAYED || hz > HIGHEST ? 0 : LEVEL * DAMP * DAMP * (keys != nullptr ? KEYS_LEVEL : 1);
+		b.hz = hz < LOWEST_PLAYED || hz > HIGHEST ? 0 : LEVEL * DAMP * DAMP;
 	}
 	s.next = (s.next + 1) % BANDS;
 	s.begun = true;
 
+	halved(s.in_before, in, heard);
+	_Pragma("GCC unroll 8")
 	for (int i = 0; i < HALF; i++) {
 		bands[0][i] = bands[1][i] = 0;
-		heard[i] = 0.5f * (in[2 * i] + in[2 * i + 1]);
 		carrier[i] = s.random.sides() * hiss;
 	}
-	if (keys != nullptr) {
-		float power = 0;
+	float power = 0, made = 0, wide[BLOCK] = {}, saw[HALF];
 
-		if (saws > 0)
-			play_keys(s, *keys, fastpow2(to.pitch * (1.0f / 12)), saws * (1 - keys->own), carrier);
+	_Pragma("GCC unroll 8")
+	for (int i = 0; i < HALF; i++)
+		power += heard[i] * heard[i];
+	if (saws > 0)
+		play_keys(s, keys, fastpow2(to.pitch * (1.0f / 12)), saws, wide);
+	halved(s.saw_before, wide, saw);
+	if (to.own > 0) {
+		const float own = to.own * fminf(OWN_LEVEL / sqrtf(s.power * (1.0f / HALF) + QUIET), OWN_MOST);
+
+		_Pragma("GCC unroll 8")
 		for (int i = 0; i < HALF; i++)
-			power += heard[i] * heard[i];
-		s.own_level += (power * (1.0f / HALF) - s.own_level) * OWN_PART;
-		if (keys->own > 0) {
-			const float own = keys->own * fminf(OWN_LEVEL / sqrtf(s.own_level + QUIET), OWN_MOST);
-
-			for (int i = 0; i < HALF; i++)
-				carrier[i] += heard[i] * own;
-		}
+			carrier[i] += heard[i] * own;
 	}
-	for (int i = 0; keys == nullptr && i < HALF; i++) {
-		float v = 0;
-
-		for (int n = 0; n < 2; n++) {
-			float &phase = s.phase[n];
-
-			phase += step[n];
-			if (phase >= 1)
-				phase -= 1;
-			v += 2 * phase - 1 - corner(phase, step[n], steps[n]);
-		}
-		carrier[i] += v * saws;
-	}
+	_Pragma("GCC unroll 8")
+	for (int i = 0; i < HALF; i++)
+		carrier[i] += saw[i];
 	for (int n = 0; n < BANDS; n++) {
 		Band &h = s.heard[n], &p = s.played[n];
 		float *const add = bands[n % 2];
 		float low = h.low, band = h.band, sum = 0;
-		const float here = h.step, there = p.step;
+		const float here = h.step, there = p.step, rest = 1 - here * DAMP, rest_there = 1 - there * DAMP;
 
 		_Pragma("GCC unroll 8")
 		for (int i = 0; i < HALF; i++)
-			sum += fabsf(pass(low, band, here, heard[i]));
+			sum += fabsf(pass(low, band, here, rest, heard[i]));
 		h.low = low;
 		h.band = band;
 		sum *= 1.0f / HALF;
-		s.level[n] += (sum - s.level[n]) * (sum > s.level[n] ? RISE : fall);
+		s.mean[n] += (sum - s.mean[n]) * MEAN;
+		s.level[n] += (s.mean[n] - s.level[n]) * (s.mean[n] > s.level[n] ? RISE : fall);
 
 		float gain = s.gain[n];
-		const float gain_step = (s.level[n] * p.hz - gain) * (1.0f / HALF);
+		const float gain_step = (s.level[n] * p.hz - gain) * (2.0f / HALF);
 
 		low = p.low;
 		band = p.band;
-		_Pragma("GCC unroll 8")
-		for (int i = 0; i < HALF; i++) {
+		_Pragma("GCC unroll 4")
+		for (int i = 0; i < HALF; i += 2) {
 			gain += gain_step;
-			add[i] += gain * pass(low, band, there, carrier[i]);
+			add[i] += gain * pass(low, band, there, rest_there, carrier[i]);
+			add[i + 1] += gain * pass(low, band, there, rest_there, carrier[i + 1]);
 		}
 		p.low = low;
 		p.band = band;
 		s.gain[n] = gain;
 	}
+	const float before = s.loud;
+
+	_Pragma("GCC unroll 8")
 	for (int i = 0; i < HALF; i++) {
-		const float even = bands[0][i], odd = bands[1][i];
+		const float sum = bands[0][i] + bands[1][i];
 
-		half[0][i] = even + narrow * odd;
-		half[1][i] = odd + narrow * even;
+		made += sum * sum;
 	}
-	for (int side = 0; side < 2; side++)
-		for (int i = 0; i < HALF; i++) {
-			out[side][2 * i] = 0.5f * (s.last[side] + half[side][i]);
-			out[side][2 * i + 1] = s.last[side] = half[side][i];
-		}
-	if (keys != nullptr)		/* what lies above the bands */
-		for (int i = 0; i < BLOCK; i += 2) {
-			const float air = (in[i] - in[i + 1]) * (0.5f * AIR);
+	s.power += (power - s.power) * POWER_PART;
+	s.made += (made * before * before - s.made) * POWER_PART;
+	if (power > s.power * FALLING && s.power > QUIET) {
+		const float off = SIDES * sqrtf(s.power / (s.made + QUIET));
 
-			out[0][i] += air;
-			out[1][i] += air;
-			out[0][i + 1] -= air;
-			out[1][i + 1] -= air;
-		}
+		s.loud = fminf(fmaxf(before * (1 + LOUD_PART * (fminf(off, 2) - 1)), LOUD_LEAST), LOUD_MOST);
+	}
+	const float more = (s.loud - before) * (1.0f / HALF);
+	float loud = before, left_before = s.last[0], right_before = s.last[1], air0 = s.air[0], air1 = s.air[1];
+
+	/* What lies above the bands goes by them at the full rate. */
+	_Pragma("GCC unroll 8")
+	for (int i = 0; i < HALF; i++) {
+		const float even = bands[0][i], odd = bands[1][i], a = in[2 * i], b = in[2 * i + 1];
+		const float first = (2 * air1 - air0 - a) * AIR, second = (2 * a - air1 - b) * AIR;
+
+		loud += more;
+		const float left = (even + narrow * odd) * loud, right = (odd + narrow * even) * loud;
+
+		out[0][2 * i] = 0.5f * (left_before + left) + first;
+		out[0][2 * i + 1] = left + second;
+		out[1][2 * i] = 0.5f * (right_before + right) + first;
+		out[1][2 * i + 1] = right + second;
+		left_before = left;
+		right_before = right;
+		air0 = a;
+		air1 = b;
+	}
+	s.last[0] = left_before;
+	s.last[1] = right_before;
+	s.air[0] = air0;
+	s.air[1] = air1;
 }
 
 }

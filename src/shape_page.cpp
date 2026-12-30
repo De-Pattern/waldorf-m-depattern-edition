@@ -73,6 +73,11 @@ const char *shape_param_name(int param)
 
 int mod_step(int param, int value, int step)
 {
+	if (param == SP_EFFECT) {
+		const int place = effect_place(value) + step;
+
+		return effect_at_place(place < 0 ? 0 : place);
+	}
 	if (!is_mod_source(param))
 		return value + step;
 	/* Off, MAX, and then the others as they are. */

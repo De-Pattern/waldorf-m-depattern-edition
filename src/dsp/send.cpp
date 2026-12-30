@@ -22,6 +22,7 @@ void add(Filter &f, const FilterSettings &to, const uint16_t *block, float *inpu
 	const float part = to.part, resonance = to.resonance, step = (to_level - from_level) * (1.0f / BLOCK);
 	float level = from_level;
 
+	_Pragma("GCC unroll 4")
 	for (int i = 0; i < BLOCK; i++) {
 		const float x = sample_value(block[i]) - resonance * d;
 		d += part * (c - d);

@@ -1,6 +1,6 @@
 # What Depattern fw adds and changes
 
-Version 0.6.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Version 0.7.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
 Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
@@ -36,9 +36,8 @@ Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except
 | **Carter** | Spiral | A delay with 12 taps on a grid of 3 by 4 | TIME, FEEDBCK, WALK through the grid, DAMPING, SPREAD |
 | **Grains** | Crystal | A granular delay, three grains at a time | TIME, FEEDBCK, PITCH, SCATTER, SIZE |
 | **Hall** | as before | The Hall of the Tallent Edition | SIZE, FEEDBCK, SHIMMER, TONE, LOWCUT |
-| **Vocoder** | Room | 12 bands of your sound shape a drone at one fixed pitch | PITCH, DECAY, FORMANT, NOISE, SPREAD |
-| **Water** | new | Your sound opens eight narrow bands of itself, after WATER of FASCIA in RIFT. BUBBLE adds drops that ring and climb, from none at 0 to a stream | DEPTH, BUBBLE, BEND, SIZE, SPREAD |
-| **VocKeys** | new | The vocoder on your keys: each held note plays its own saw, with its bends and glides, so chords work. The highs of your sound come through | PITCH up or down in semitones, DECAY, FORMANT, CARRIER, SPREAD |
+| **VocKeys** | Room | The vocoder on your keys: each held note plays its own saw, with its bends and glides, so chords work. The highs of your sound come through | PITCH up or down in semitones, DECAY, FORMANT, CARRIER, SPREAD |
+| **Water** | new | Your sound opens eight narrow bands of itself, after WATER of FASCIA in RIFT. SHIFT moves what they play by up to 1 kHz down or up: a few steps from the middle it drifts, further out it rings like a bell | DEPTH, SHIFT, BEND, SIZE, SPREAD |
 
 Each has MIX too, and modulation for every dial. CARRIER of VocKeys has saws in the middle, your own sound to the left, which makes a
 filter that talks, and noise to the right.
@@ -52,14 +51,16 @@ instructions than under 1.3.0.
 - Tallent Edition: Spiral loads as Carter, Crystal as Grains, Room as Hall. From 1.4.0 the two envelope curves and the modulation of
   Detune come along too. Its curves follow another law, so they sound close to it and not the same.
 - Waldorf 1.11: as they are.
-- Vocoder, Water and VocKeys play on no other firmware. The librarian says so when it converts.
+- Depattern fw up to 0.6.0: a sound with the drone Vocoder loads as VocKeys, on your notes and not on its fixed pitch, with its Noise as
+  the right half of CARRIER. A sound with Water loads without its bubbles.
+- VocKeys and Water play on no other firmware. The librarian says so when it converts.
 
 ## Display and versions
 
 - **Display Color** (System page S6): Blue as in 1.11, Wine, Amber or Maroon. Press STORE to keep it.
   Maroon draws grain and a shadow of pixels behind boxes, like the pages of this project.
-- **The version** shows on the start screen (`Depattern 0.6.0`) and in the first line of the System pages
-  (`1.11-Depattern-0.6.0`). The librarian shows it when it connects.
+- **The version** shows on the start screen (`Depattern 0.7.0`) and in the first line of the System pages
+  (`1.11-Depattern-0.7.0`). The librarian shows it when it connects.
 
 ## M Librarian
 
@@ -80,5 +81,5 @@ instructions than under 1.3.0.
 ## Known limits
 
 - One curve for each of the Wave and Free envelopes, not one for each stage: the sound has no room left for more.
-- 0.6.0 runs on one real M so far.
+- 0.6.0 runs on one real M so far, 0.7.0 has run in emulators only.
 - Settings of the envelopes that are very short still move in the steps of 1.11. See [SAFETY-AND-RESCUE.md](SAFETY-AND-RESCUE.md).

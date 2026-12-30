@@ -48,6 +48,8 @@ void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &eff
 void effect_from_tallent(EffectValues &effect, const int16_t *params, int attack, int decay);
 /* The effect of a sound that came without one: Off. */
 void effect_from_stock(EffectValues &effect, const int16_t *params);
+/* One of a release up to 0.6.0. */
+void effect_from_before(EffectValues &effect);
 /* Puts it behind the sound in the slot. */
 void effect_write(SoundSlot &slot, const int16_t *params, const EffectValues &effect);
 /* Into a part and the DSPs, whether it is locked or not; the parameters from first on. */

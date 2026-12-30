@@ -32,3 +32,20 @@ def tallent(v):
     u.mem_write(slot+64+476,struct.pack('<I21b',c,*v)+b'\x55'*20);return rd()
 for nm,ty in(('Spiral',1),('Crystal',2),('Hall',3),('Room',4)):
     r=tallent([ty,80,90,64,99,33,30]+[7,9]*7);print('Tallent',nm,'->',['Off','Carter','Grains','Hall','Vocoder'][r[0]],r[:21],'shapes',set(r[21:]))
+# 1.4.0: curves behind the effect, detune in 192 to 195
+for a,k in((40,-20),(-64,127),(0,0)):
+    params[192:196]=[38,32,3,-8];put(par,params);tallent([3,80,90,64,99,33,30]+[7,9]*7)
+    c=5381
+    for x in params:c=(c*33^(x&0xffff))&0xffffffff
+    for x in(a,k):c=(c*33^(x&255))&0xffffffff
+    u.mem_write(slot+64+476+28,struct.pack('<I2b',c,a,k));print('Tallent 1.4.0 curves',a,k,'->',rd()[21:])
+
+# sounds of 0.6.0: a Vocoder and a Water with bubbles
+params[192:196]=[0]*4;put(par,params)
+for ty in(4,5,6,7):
+    v=[ty,50,30,90,70,81,60]+[7,9]*7+[50,20,-30,5,6,-64,63,30,25,38,-7]
+    u.mem_write(eff,struct.pack('<32b',*v));call('effect_write(SoundSlot&, short const*, EffectValues const&)',slot,par,eff);r=rd()
+    w=list(v)
+    if ty==4:w[0],w[1],w[5]=6,64,104
+    if ty==5:w[0],w[2],w[12]=7,64,0
+    print('0.6.0 type',ty,'->',r[:7],'as wanted',r==w)

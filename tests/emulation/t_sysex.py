@@ -36,3 +36,9 @@ for i,e in enumerate(E):
         if len(r)==len(want) and not d:ok+=1
         else:bad.append((i,k,len(r),len(want),d[:6]))
 print('equal',ok,'different',len(bad),bad[:6])
+ok=0;bad=[]
+for i,e in enumerate(json.load(open('/tmp/emit14.json'))):
+    send(e['raw']);r=part(0);w=e['want'];d=[(j,x,y) for j,(x,y) in enumerate(zip(r,w)) if x!=y]
+    if len(r)==len(w) and not d:ok+=1
+    else:bad.append((i,len(e['raw']),len(r),len(w),d[:6]))
+print('Tallent 1.4.0: equal',ok,'different',len(bad),bad[:6])

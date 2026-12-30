@@ -1,6 +1,6 @@
 # Safety and rescue
 
-**Version 0.6.0 runs on one real M so far.** You install it at your own risk.
+**Version 0.6.0 runs on one real M so far, 0.7.0 has run in emulators only.** You install it at your own risk.
 
 ## What an installation changes
 

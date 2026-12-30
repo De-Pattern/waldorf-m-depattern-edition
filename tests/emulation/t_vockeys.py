@@ -15,6 +15,6 @@ def run(typ,par,chords,N=110):
 def notes(y):
     n=len(y);sp=abs(np.fft.rfft((y-y.mean())*np.hanning(n),65536));f=np.arange(len(sp))*39660/65536
     return {m:round(20*np.log10(sp[(f>440*2**((m-69.4)/12))&(f<440*2**((m-68.6)/12))].max()/sp.max()),0) for m in range(48,78)}
-for name,typ,par in(('Vocoder at note 50',4,{1:50}),('VocKeys',6,{}),('VocKeys +12',6,{1:76}),('VocKeys own',6,{5:0})):
+for name,typ,par in(('VocKeys',6,{}),('VocKeys +12',6,{1:76}),('VocKeys own',6,{5:0})):
     y=run(typ,par,((50,57,62),(53,60,65)));a,b=notes(y[14*128:54*128]),notes(y[75*128:110*128])
     print(name,'rms',round(y[3000:].std()),'peak',abs(y).max().round(),'| first chord loudest',sorted(sorted(a,key=a.get)[-4:]),'| second',sorted(sorted(b,key=b.get)[-4:]),flush=True)

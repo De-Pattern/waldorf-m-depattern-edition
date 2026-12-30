@@ -7,7 +7,7 @@ const DETUNE = 192, DETUNES = 4;       // parameters of 1.11 where Tallent 1.4.0
 export const SLOTS = 128, BANKS = 16;
 const LENGTHS = {[PLAIN]: 0, [PLAIN + 2 * TALLENT_FX]: TALLENT_FX, [PLAIN + 2 * CURVED_FX]: CURVED_FX, [PLAIN + 2 * DP_FX]: DP_FX};
 export const FIRMWARE = {stock: 'Waldorf 1.11', tallent: 'Tallent Edition', dp: 'Depattern fw'};
-const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Carter', 'Grains', 'Hall', 'Vocoder', 'Water', 'VocKeys']};
+const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Carter', 'Grains', 'Hall', 'VocKeys', 'Water', 'VocKeys', 'Water']};    // 4 and 5: a Vocoder and a Water of up to 0.6.0
 const HALL = 3, CARTER = 1, GRAINS = 2, FOURTH = 4, SHIFT = 4, DAMPING = 5, SHIFT_MOD = 15, DAMPING_MOD = 17, CENTRE = 64;
 
 export const isDump = b => HEAD.every((x, i) => b[i] === x) && b[4] === DUMP && b.length in LENGTHS && b[b.length - 1] === EOX;
@@ -52,6 +52,14 @@ function added(s) {
   return [0, curve(-attack), curve(decay), curve(-attack), curve(decay), both, both, ...tallentDetune(s)];
 }
 
+// A sound of up to 0.6.0 as 0.7.0 takes it: effect_from_before() of the firmware.
+function newer(s) {
+  const fx = s.fx?.slice();
+  if (fx?.[0] === 4) { fx[0] = 6; fx[1] = CENTRE; fx[DAMPING] = CENTRE + Math.trunc(fx[DAMPING] / 2); return {sound: {...s, fx}, lost: ['The Vocoder becomes VocKeys']}; }
+  if (fx?.[0] === 5) { fx[0] = 7; fx[2] = CENTRE; fx[12] = 0; return {sound: {...s, fx}, lost: ['the bubbles of Water']}; }
+  return {sound: s, lost: []};
+}
+
 // The sound as another firmware takes it, and what it loses on the way.
 export function converted(s, to) {
   const lost = [];
@@ -61,7 +69,7 @@ export function converted(s, to) {
     if (detuned(s)) lost.push('detune modulation');
     return {sound: {base: s.base, kind: 'stock', fx: null}, lost};
   }
-  if (s.kind === to) return {sound: s, lost};
+  if (s.kind === to) return to === 'dp' ? newer(s) : {sound: s, lost};
   if (!s.fx) return {sound: to === 'dp' && detuned(s) ? {...s, kind: to, fx: [0, 80, 90, CENTRE, ...Array(TALLENT_FX - 4).fill(0), ...added(s)], base: emptied(s).base} : to === 'dp' ? emptied(s) : s, lost};
   const fx = s.fx.slice(0, TALLENT_FX), type = fx[0];
   if (to === 'dp') {                        // as effect_from_tallent() of the firmware does it

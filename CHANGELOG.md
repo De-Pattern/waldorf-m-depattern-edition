@@ -10,6 +10,24 @@ Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 d
 - A choice of the version to install, from 0.3.0 on. The page says which one the M runs and which one it installs.
 - This list of every change.
 
+## 0.7.0 — 2026-12-30
+
+### Changed
+
+- **VocKeys** no longer scratches. Two saws per note drifted against each other and took overtones out and in again; now one clean saw
+  plays each note. The bands follow your sound without trembling, and the effect comes out as loud as what goes in.
+- **Water**: BUBBLE is gone and the drops with it. In its place **SHIFT** moves the bands that play by up to 1 kHz down or up, in tenths
+  of a Hz near the middle. SIZE is now how long a swell lasts.
+- The level control behind every effect sees a peak 0.4 ms before it comes out and turns it down in time. It cut the tops off before.
+
+### Removed
+
+- The drone **Vocoder**. VocKeys has taken its place.
+
+### Sounds
+
+- A sound with the Vocoder loads as VocKeys and one with Water loads without its bubbles, from the M's memory and from SysEx.
+
 ## 0.6.0 — 2026-12-30
 
 ### Added
