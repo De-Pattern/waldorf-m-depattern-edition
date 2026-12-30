@@ -11,7 +11,7 @@ firmware 1.11.
 > **Test version.** An earlier version runs on a real M. Version 0.5.0 has run in emulators only. Read
 > [Safety and rescue](docs/SAFETY-AND-RESCUE.md) before you install it.
 
-![The M in Maroon](docs/images/screens-maroon.png)
+![Four screens of the M in Maroon with their dials turning: an envelope, the Wave envelope, Carter and Water](docs/images/screens-moving.gif)
 
 - Envelopes with PUNCH and curves. Hold Shift to bend a stage.
 - Detune of each oscillator as a modulation destination, and MODCTR that starts at MAX.
