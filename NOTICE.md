@@ -24,6 +24,7 @@ with. Each keeps its own license:
 | [mcu_stm32l4xx](https://github.com/sourcebox/mcu_stm32l4xx) | Oliver Rockstedt | MIT |
 | [FreeRTOS](https://www.freertos.org) 10.1.1 | Amazon.com, Inc. | MIT |
 | [littlefs](https://github.com/littlefs-project/littlefs) 2.1.0 | Arm Limited | BSD 3-Clause |
+| [Space Grotesk](https://github.com/floriankarsten/space-grotesk) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), in the installer page | their authors | SIL Open Font License 1.1 (web/look/fonts) |
 | [FatFs](http://elm-chan.org/fsw/ff/) R0.14 | ChaN | FatFs license (BSD style) |
 
 `lib/mcu_stm32l4xx/mcu/core/SysTick.h` is changed here: `getClockCycles` counts a

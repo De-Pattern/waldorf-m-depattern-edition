@@ -1,10 +1,12 @@
-# What the Depattern Edition adds and changes
+# What Depattern fw adds and changes
 
-Version 0.3.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Version 0.4.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
 Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the three effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
 ![The new pages in the Wine display color](images/screens-wine.png)
+
+![Maroon, as the display gets it](images/screens-maroon.png)
 
 ## Envelopes
 
@@ -35,9 +37,10 @@ the Tallent Edition load with Carter for Spiral, Grains for Crystal and Hall for
 
 ## Display and versions
 
-- **Display Color** (System page S6): Blue as in 1.11, Wine or Amber. Press STORE to keep it.
-- **The version** shows on the start screen (`Depattern 0.3.0`) and in the first line of the System pages
-  (`1.11-Depattern-0.3.0`). The librarian shows it when it connects.
+- **Display Color** (System page S6): Blue as in 1.11, Wine, Amber or Maroon. Press STORE to keep it.
+  Maroon draws grain and a shadow of pixels behind boxes, like the pages of this project.
+- **The version** shows on the start screen (`Depattern 0.4.0`) and in the first line of the System pages
+  (`1.11-Depattern-0.4.0`). The librarian shows it when it connects.
 
 ## M Librarian
 

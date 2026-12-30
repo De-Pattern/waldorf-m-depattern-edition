@@ -16,7 +16,11 @@ enum {
 	TILES_X = FRAME_WIDTH / TILE,
 	TILES_Y = FRAME_HEIGHT / TILE,
 	WORD_PIXELS = 4,		/* in a word of the frame */
-	PALETTE_SIZE = 192,
+	PALETTE_SIZE = 160,
+	/* The last ones are for what Maroon adds as it sends: the shadow, and the grain of the background, areas and cells. */
+	COLORS_MAX = PALETTE_SIZE - 4,
+	STYLE_SHADOW = COLORS_MAX, STYLE_GROUND, STYLE_AREA, STYLE_CELL,
+	SHADOW_NEAR = 2, SHADOW_FAR = 4,	/* pixels to the right and down */
 	RECENT_COLORS = 32,		/* a power of 2 */
 	/* Rows above .bss (the linker script checks the room); the rest come from the FreeRTOS heap. No tile lies in both. */
 	TOP_ROWS = 12 * TILE,
@@ -47,6 +51,7 @@ FEATURE_RAM static struct {
 	volatile uint8_t blank_y, blank_height;		/* rows of the value bar; height 0: none */
 	uint16_t palette[PALETTE_SIZE];
 	uint16_t shown[PALETTE_SIZE];	/* in the colour of the display */
+	uint8_t grained[PALETTE_SIZE];	/* in Maroon the index of the grain on this colour, for an area or a cell: these cast shadows */
 	volatile bool recolor_wanted;	/* for the Screen Task */
 	/* Tiles drawn by the Screen Task and by other tasks: a word for a row of tiles, bit n is tile n. */
 	uint32_t dirty_screen[TILES_Y];
@@ -82,13 +87,29 @@ static constexpr uint16_t lcd_rgb(unsigned red, unsigned green, unsigned blue)
 	return blue >> 3 << 11 | green >> 2 << 5 | red >> 3;
 }
 
+static constexpr uint16_t MAROON_GROUND = lcd_rgb(8, 8, 8), MAROON_AREA = lcd_rgb(128, 44, 60), MAROON_CELL = lcd_rgb(32, 28, 32);
+
 /* A colour of 1.11 as the LCD gets it. Grey, white and red stay, and what is more blue than red turns into the colour of
-   the display: Amber keeps the shades, Wine has one for the text and lines, one for the areas and one for the cells. */
+   the display: Amber keeps the shades, Wine has one for the text and lines, one for the areas and one for the cells. Maroon has
+   its own ground and cells, too. */
 static uint16_t in_display_color(uint32_t c)
 {
 	enum { BLUE_SHIFT = 11, GREEN_SHIFT = 5, FIVE_BITS = 31, SIX_BITS = 63, GREY = 2, LIGHT = 40, AREA = 18 };
 	const uint32_t blue = c >> BLUE_SHIFT, green = c >> GREEN_SHIFT & SIX_BITS, red = c & FIVE_BITS;
 
+	if (display_color == DISPLAY_MAROON) {
+		enum { DARK_RED = 9, RED_AREA = 14, BRIGHT_RED = 28 };
+
+		if (c == COLOR_BLACK)
+			return MAROON_GROUND;
+		if (c == COLOR_INACTIVE)
+			return lcd_rgb(128, 116, 120);
+		if (blue > red + GREY)
+			return green >= LIGHT ? lcd_rgb(224, 184, 188) : blue >= AREA ? MAROON_AREA : MAROON_CELL;
+		if (red > blue + DARK_RED && green < DARK_RED)
+			return red >= BRIGHT_RED ? lcd_rgb(232, 88, 104) : red < RED_AREA ? lcd_rgb(72, 24, 32) : MAROON_AREA;
+		return c;
+	}
 	if (display_color == DISPLAY_WINE && c == COLOR_INACTIVE)
 		return lcd_rgb(184, 140, 146);
 	if (display_color == DISPLAY_BLUE || blue <= red + GREY)
@@ -104,7 +125,15 @@ void lcd_recolor()
 	frame.redraw_wanted = true;
 }
 
-/* The palette index of an RGB565 colour, added on first use. The UI uses a few dozen colours; past 192
+static void color_show(unsigned i)
+{
+	const uint16_t c = in_display_color(frame.palette[i]);
+
+	frame.shown[i] = c;
+	frame.grained[i] = display_color != DISPLAY_MAROON ? 0 : c == MAROON_AREA ? STYLE_AREA : c == MAROON_CELL ? STYLE_CELL : 0;
+}
+
+/* The palette index of an RGB565 colour, added on first use. The UI uses a few dozen colours; past 156
    a new colour draws as black. */
 static uint8_t frame_index(uint32_t color)
 {
@@ -119,9 +148,9 @@ static uint8_t frame_index(uint32_t color)
 	for (i = 0; i <= frame.palette_count && frame.palette[i] != c; i++)
 		;
 	if (i > frame.palette_count) {
-		if (i < PALETTE_SIZE) {
+		if (i < COLORS_MAX) {
 			frame.palette[i] = c;
-			frame.shown[i] = in_display_color(c);
+			color_show(i);
 			frame.palette_count = i;
 		} else {
 			i = 0;
@@ -152,10 +181,14 @@ static void mark(const Clip &r)
 {
 	if (r.empty())
 		return;
-	uint32_t tiles = (2u << (r.x1 - 1) / TILE) - (1u << r.x0 / TILE);
+	/* A shadow can lie in the next tile. */
+	const int more = display_color == DISPLAY_MAROON ? SHADOW_FAR : 0;
+	const int right = r.x1 + more < FRAME_WIDTH ? r.x1 + more : FRAME_WIDTH;
+	const int below = r.y1 + more < FRAME_HEIGHT ? r.y1 + more : FRAME_HEIGHT;
+	uint32_t tiles = (2u << (right - 1) / TILE) - (1u << r.x0 / TILE);
 	bool screen = in_screen_task();
 
-	for (int ty = r.y0 / TILE; ty <= (r.y1 - 1) / TILE; ty++) {
+	for (int ty = r.y0 / TILE; ty <= (below - 1) / TILE; ty++) {
 		if (screen)
 			frame.dirty_screen[ty] |= tiles;
 		else
@@ -422,7 +455,11 @@ void screen_task_run()
 		if (frame.recolor_wanted) {
 			frame.recolor_wanted = false;
 			for (unsigned i = 0; i <= frame.palette_count; i++)
-				frame.shown[i] = in_display_color(frame.palette[i]);
+				color_show(i);
+			frame.shown[STYLE_SHADOW] = lcd_rgb(112, 40, 52);
+			frame.shown[STYLE_GROUND] = lcd_rgb(24, 20, 24);
+			frame.shown[STYLE_AREA] = lcd_rgb(144, 60, 76);
+			frame.shown[STYLE_CELL] = lcd_rgb(48, 40, 48);
 			memset(frame.sent, 0, sizeof frame.sent);
 			mark(Clip(0, 0, FRAME_WIDTH, FRAME_HEIGHT));
 		}
@@ -465,12 +502,15 @@ void screen_task_run()
 static bool tile_changed(int ty, int tx)
 {
 	uint32_t hash = HASH_START;
-	const uint8_t *p = frame_row(ty * TILE) + tx * TILE;
+	/* In Maroon a tile also shows the shadow of what lies above and to the left of it. */
+	const int margin = display_color == DISPLAY_MAROON ? SHADOW_FAR : 0, y = ty * TILE;
+	const int x = tx != 0 ? tx * TILE - margin : 0, end = (tx + 1) * TILE;
 
-	for (const uint8_t *end = p + TILE * FRAME_WIDTH; p < end; p += FRAME_WIDTH) {
-		const uint32_t *w = reinterpret_cast<const uint32_t *>(p);
+	for (int row = ty != 0 ? y - margin : 0; row < y + TILE; row++) {
+		const uint32_t *w = reinterpret_cast<const uint32_t *>(frame_row(row) + x);
 
-		hash = hash_word(hash_word(hash_word(hash_word(hash, w[0]), w[1]), w[2]), w[3]);
+		for (int at = x; at < end; at += WORD_PIXELS)
+			hash = hash_word(hash, *w++);
 	}
 	if ((frame.sent[ty] & 1u << tx) && frame.hash[ty][tx] == hash)
 		return false;
@@ -533,6 +573,56 @@ static void take_bus(bool screen)
 	frame.bus_wanted = false;
 }
 
+/* 16 pixels as Maroon shows them: grain on the ground, the areas and the cells, and a shadow of pixels behind areas and cells:
+   every second pixel close by, every fourth further out. The grain hangs on the place, so it stays still. Four pixels at a
+   time where they are alike, which most are. */
+static void style_row(int x, int y, uint8_t *out)
+{
+	const uint8_t *p = frame_row(y) + x;
+	const uint8_t *near_row = frame_row(y < SHADOW_NEAR ? 0 : y - SHADOW_NEAR) + x - SHADOW_NEAR;
+	const uint8_t *far_row = frame_row(y < SHADOW_FAR ? 0 : y - SHADOW_FAR) + x - SHADOW_FAR;
+	const uint32_t noise = hash_word(hash_word(HASH_START, y), x), ones = 0x01010101;
+
+	for (int i = 0; i < TILE; i += WORD_PIXELS) {
+		uint32_t pixels, near, far, word;
+		/* In a quarter of the bytes a 1. */
+		const uint32_t grain = noise >> i / 2 & (noise >> i / 2 << 7 | noise >> 25) & ones;
+
+		memcpy(&pixels, p + i, sizeof pixels);
+		memcpy(&near, near_row + i, sizeof near);
+		memcpy(&far, far_row + i, sizeof far);
+		if (y < SHADOW_NEAR || x + i == 0)
+			near = y < SHADOW_NEAR ? 0 : near >> 16 << 16;
+		if (y < SHADOW_FAR || x + i == 0)
+			far = 0;
+		const uint32_t first = pixels & 0xff, over = frame.grained[first];
+
+		if (pixels == first * ones && (first != 0 ? true : (near | far) == 0)) {
+			word = first == 0 ? grain * STYLE_GROUND : over != 0 ? pixels ^ grain * (first ^ over) : pixels;
+		} else {
+			word = 0;
+			for (int k = 0; k < WORD_PIXELS; k++) {
+				const int shift = 8 * k;
+				uint32_t index = pixels >> shift & 0xff;
+				const bool grainy = grain >> shift & 1;
+
+				if (index == 0) {
+					if ((k + y) % 2 == 0 && frame.grained[near >> shift & 0xff])
+						index = STYLE_SHADOW;
+					else if (k % 2 != 0 && y % 2 != 0 && frame.grained[far >> shift & 0xff])
+						index = STYLE_SHADOW;
+					else if (grainy)
+						index = STYLE_GROUND;
+				} else if (grainy && frame.grained[index]) {
+					index = frame.grained[index];
+				}
+				word |= index << shift;
+			}
+		}
+		memcpy(out + i, &word, sizeof word);
+	}
+}
+
 /* Sends COUNT tiles of the tile row ty as one window. */
 static void send_tiles(int ty, int first, int count, bool screen)
 {
@@ -543,8 +633,18 @@ static void send_tiles(int ty, int first, int count, bool screen)
 	send_command(LCD_CMD_RAMWR);
 	const uint8_t *p = frame_row(y) + x;
 
-	for (int row = 0; row < TILE; row++, p += FRAME_WIDTH)
-		pixels_send(p, p + width);
+	for (int row = 0; row < TILE; row++, p += FRAME_WIDTH) {
+		if (display_color != DISPLAY_MAROON) {
+			pixels_send(p, p + width);
+			continue;
+		}
+		for (int at = 0; at < width; at += TILE) {
+			uint8_t styled[TILE + 1];	/* pixels_send reads one more */
+
+			style_row(x + at, y + row, styled);
+			pixels_send(styled, styled + TILE);
+		}
+	}
 	if (screen)
 		frame.sending = false;
 }

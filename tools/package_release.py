@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 import patcher
 
 PATCH = ROOT / 'build/waldorf-m.wmpatch'
-PAGE_NAME = 'waldorf-m-depattern-edition-patcher.html'
+PAGE_NAME = 'waldorf-m-depattern-fw-patcher.html'
 MODULES = ('patcher', 'update', 'sounds', 'app')
 SOUNDS = ROOT / 'tallent-edition-sounds.syx'
 SCRIPT_MARKER = '<!-- PATCHER_SCRIPT -->'
@@ -52,6 +52,28 @@ def check_script(script):
         sys.exit('the script of the page does not run')
 
 
+def data_uri(path, kind):
+    return f'data:{kind};base64,' + base64.b64encode(path.read_bytes()).decode()
+
+
+def dressed(page, look):
+    """The page with the look, the fonts, the icon and the pictures of the display in it: one file, for use offline too."""
+    face = '@font-face{{font-family:"{}";font-weight:{};font-display:swap;src:url({}) format("woff2")}}'
+    fonts = ''.join(face.format(name, weight, data_uri(look / 'fonts' / file, 'font/woff2')) for name, weight, file in (
+        ('Space Grotesk', 700, 'space-grotesk-latin-700-normal.woff2'),
+        ('JetBrains Mono', 500, 'jetbrains-mono-latin-500-normal.woff2')))
+    shots = {name: data_uri(look / f'screens/{name}.png', 'image/png') for name in ('env', 'osc', 'fx', 'sys')}
+    mark = (look / 'icons/icon.svg').read_text()
+    icon = f'<link rel="icon" href="{data_uri(look / "icons/icon.svg", "image/svg+xml")}">'
+    for marker, text in ((LOOK_MARKER, (look / 'look.css').read_text()), ('/*FONTS*/', fonts), ('<!-- ICON -->', icon),
+                         ('<!-- MARK -->', mark.replace('<svg ', '<svg aria-hidden="true" ')), ('{{SHOT_ENV}}', shots['env']),
+                         ('{{SHOTS}}', json.dumps(shots))):
+        if page.count(marker) != 1:
+            sys.exit(f'the page template needs {marker} once')
+        page = page.replace(marker, text)
+    return page
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -72,7 +94,7 @@ def main():
               f'<script id="sounds-data" type="text/plain">{deflated(SOUNDS.read_bytes())}</script>\n'
               f'<script type="module">\n{script}\n</script>')
     template = (web / 'patcher.template.html').read_text()
-    template = template.replace(LOOK_MARKER, (web / 'look/look.css').read_text())
+    template = dressed(template, web / 'look')
     if template.count(SCRIPT_MARKER) != 1 or VERSION_MARKER not in template:
         sys.exit('the page template needs one script marker and the version')
     html = template.replace(VERSION_MARKER, version).replace(SCRIPT_MARKER, script)

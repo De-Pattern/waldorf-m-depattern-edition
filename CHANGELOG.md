@@ -3,7 +3,26 @@
 Versions are MAJOR.MINOR.PATCH. Major: breaks sounds or the editor protocol.
 Minor: features. Patch: fixes.
 
-Versions of the Depattern Edition count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
+Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
+
+## 0.4.0 — 2026-12-30 (not yet run on hardware)
+
+The name is Depattern fw from here on.
+
+### Added
+
+- Display Color has Maroon: graphite and maroon, with grain and a shadow of pixels behind boxes, as on the pages of this project.
+  A change of the page takes about a million cycles of the processor more, some 13 ms.
+- A mark: a D of pixels that comes apart. It is on the pages and the desktop apps.
+
+### Changed
+
+- The installer page is new, after the patcher for the Digitone II.
+- The display keeps 156 colors instead of 188. The pages use 14 to 20 at a time.
+
+## M Librarian 0.5.0 — 2026-12-30
+
+- The mark, also as the icon of the desktop apps.
 
 ## M Librarian 0.4.0 — 2026-12-30
 
@@ -16,7 +35,7 @@ Versions of the Depattern Edition count on their own from 0.1.0. The numbers fro
 
 ### Added
 
-- The start screen and the System pages show the version of the Depattern Edition.
+- The start screen and the System pages show the version of Depattern fw.
 - M Librarian, in the browser and as a desktop app.
 
 ### Changed

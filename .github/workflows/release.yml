@@ -34,7 +34,7 @@ jobs:
             fi
           }
           firmware=$(cat VERSION) librarian=$(cat librarian/VERSION)
-          look "v$firmware" "docs/releases/$firmware.md" "Depattern Edition $firmware"
+          look "v$firmware" "docs/releases/$firmware.md" "Depattern fw $firmware"
           look "librarian-v$librarian" "docs/releases/librarian-$librarian.md" "M Librarian $librarian"
 
   app:
@@ -74,6 +74,6 @@ jobs:
           TITLE: ${{ needs.look.outputs.title }}
         run: |
           cp site/index.html apps/m-librarian.html
-          cp site/patcher.html apps/waldorf-m-depattern-edition-patcher.html
+          cp site/patcher.html apps/waldorf-m-depattern-fw-patcher.html
           (cd apps && sha256sum * > SHA256SUMS.txt)
           gh release create "$TAG" apps/* --target "$GITHUB_SHA" --title "$TITLE" --notes-file "$NOTES" --latest

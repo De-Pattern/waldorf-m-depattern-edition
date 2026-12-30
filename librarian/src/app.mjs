@@ -231,7 +231,7 @@ $('write').onclick = async () => {
 };
 $('play').onclick = () => withM(async port => {
   const [x] = chosen(); if (!x) return;
-  if (device.firmware === 'stock') throw new Error('Play needs the Depattern or Tallent Edition.');
+  if (device.firmware === 'stock') throw new Error('Play needs Depattern fw or the Tallent Edition.');
   audition(port, device.firmware, x.sound); await port.receive(120);
   port.send([0x90, 48, 100]); await new Promise(resolve => setTimeout(resolve, 900)); port.send([0x80, 48, 0]); say(`${nameOf(x.sound)} is in the edit buffer. Nothing is stored.`);
 });

@@ -3,81 +3,138 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Make the Waldorf M Depattern Edition, an unofficial firmware extension for the Waldorf M, from your own copy of Waldorf's firmware 1.11, entirely in your browser.">
+<meta name="description" content="Builds Depattern fw, an unofficial firmware for the Waldorf M, from your own copy of Waldorf's firmware 1.11, entirely in your browser.">
 <meta name="theme-color" content="#0a0a0b">
-<title>Waldorf M Depattern Edition</title>
+<title>Waldorf M firmware patcher</title>
+<!-- ICON -->
 <style>
 /*LOOK*/
-body { font-size:16px; line-height:1.55; }
-main { max-width:46rem; margin:0 auto; padding:2rem 1.75rem 3rem 1.25rem; display:grid; gap:1.75rem; }
-main > * { min-width:0; }
-.top { padding:1.5rem; }
-.back { font:.8rem var(--mono); margin:0 0 1.5rem; }
-h1 { font-size:clamp(1.9rem,6vw,2.6rem); line-height:1.08; letter-spacing:-.035em; font-weight:650; margin:0 0 .75rem; }
-.version { font:.8rem/1.6 var(--mono); color:var(--dim); margin:0; }
-.warn { padding:1rem 1.25rem; margin:0; border-color:var(--maroon); background:#1b1114; }
-section { padding:1.5rem; }
-h2 { font-size:1.1rem; line-height:1.3; font-weight:600; letter-spacing:-.01em; margin:0 0 .9rem; }
-p { margin:0 0 1.1rem; }
-section > :last-child { margin-bottom:0; }
-label { display:block; font-weight:600; font-size:.9rem; margin-bottom:.5rem; }
-input[type=file], select { display:block; width:100%; background:var(--well); padding:.55rem .6rem; }
-button, input::file-selector-button { background:var(--maroon); color:#fff; border:1px solid var(--maroon); border-radius:0; padding:.6rem 1rem; font:inherit; cursor:pointer; }
-button:hover:not(:disabled), input:not(:disabled)::file-selector-button:hover { background:var(--maroon-hi); border-color:var(--maroon-hi); }
-button:disabled { background:var(--maroon-lo); border-color:var(--maroon-lo); color:#a3858b; }
-input::file-selector-button { margin-right:.75rem; }
-.field { margin-bottom:1rem; }
-progress { display:block; width:100%; margin-top:1rem; }
-small { display:block; color:var(--dim); font-size:.85rem; margin-top:.8rem; }
-ol { margin:0 0 1.1rem; padding-left:1.4rem; }
-li { margin-bottom:.4rem; }
-li::marker { font:.85rem var(--mono); color:var(--pale); }
-[role=status] { margin:.9rem 0 0; font:.85rem/1.5 var(--mono); }
-[role=status]:empty { display:none; }
-[role=status][data-error="true"] { color:#ffb8a6; }
-#downloads { margin:.9rem 0 0; padding:0; list-style:none; }
-footer { padding:1.25rem 1.5rem; color:var(--dim); font-size:.85rem; }
-footer p:last-child { margin:0; }
-.filename { font:.88em var(--mono); overflow-wrap:anywhere; }
+/*FONTS*/
+html { scroll-behavior:smooth; scroll-padding-top:20px; }
+body { font-size:14px; line-height:1.55; }
+.wrap { max-width:1180px; margin:0 auto; padding:0 34px 48px 26px; }
+.mono, .kick { font-family:"JetBrains Mono",var(--mono); }
+.kick { font-size:11px; line-height:1.4; letter-spacing:.26em; text-transform:uppercase; color:var(--dim); margin:0; }
+p { margin:0 0 1em; }
+.nav { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; padding:18px 0; border-bottom:1px solid var(--line); }
+.brand { display:flex; align-items:center; gap:14px; text-decoration:none; color:var(--text); font:500 13px/1 "JetBrains Mono",var(--mono); letter-spacing:.2em; text-transform:uppercase; }
+.brand svg { width:32px; height:32px; }
+.brand i { color:var(--dim); font-style:normal; }
+.links { display:flex; flex-wrap:wrap; gap:4px 22px; margin-left:auto; }
+.links a { color:var(--dim); text-decoration:none; padding:6px 0; border-bottom:1px solid transparent; }
+.links a:hover { color:#fff; border-color:var(--maroon-hi); }
+.btn { display:inline-block; text-decoration:none; color:#fff; background:var(--maroon); border:1px solid var(--maroon); padding:9px 16px; font-weight:600; }
+.btn:hover { background:var(--maroon-hi); border-color:var(--maroon-hi); }
+.btn.line { background:none; border-color:var(--line2); color:var(--text); } .btn.line:hover { border-color:var(--maroon-hi); background:#211c20; }
+.hero { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:44px; align-items:center; padding:44px 0 40px; }
+h1 { font:700 clamp(34px,5.4vw,62px)/1 "Space Grotesk",var(--sans); letter-spacing:.01em; text-transform:uppercase; margin:16px 0 20px; }
+.lead { font:500 13.5px/1.7 "JetBrains Mono",var(--mono); max-width:56ch; margin:0 0 22px; }
+.act { display:flex; flex-wrap:wrap; gap:12px; }
+.device { position:relative; padding:20px; }
+.device::before, .device::after, .device .c::before, .device .c::after { content:""; position:absolute; width:14px; height:14px; border:solid var(--text); }
+.device::before { top:0; left:0; border-width:1.5px 0 0 1.5px; } .device::after { top:0; right:0; border-width:1.5px 1.5px 0 0; }
+.device .c::before { bottom:0; left:0; border-width:0 0 1.5px 1.5px; } .device .c::after { bottom:0; right:0; border-width:0 1.5px 1.5px 0; }
+.device .scr { padding:9px; }
+.device img { display:block; width:100%; height:auto; image-rendering:pixelated; }
+.tabs { display:flex; gap:6px; margin-top:22px; } .tabs button { flex:1; background:var(--box); border-color:var(--line2); color:var(--dim); font:500 11px/1 "JetBrains Mono",var(--mono); letter-spacing:.12em; text-transform:uppercase; padding:10px 4px; }
+.tabs button[aria-pressed=true] { color:#fff; border-color:var(--maroon-hi); background:var(--maroon-lo); }
+.device figcaption { font-size:12px; color:var(--dim); margin-top:12px; }
+figure { margin:0; }
+.stack { display:grid; gap:28px; } .stack > * { min-width:0; }
+.strip { display:grid; grid-template-columns:1.15fr 1fr 1fr; } .strip > div { padding:22px 24px; } .strip > div + div { border-left:1px solid var(--line); }
+.state { font:500 34px/1 "JetBrains Mono",var(--mono); letter-spacing:.14em; margin:14px 0 12px; display:flex; flex-wrap:wrap; gap:12px 14px; align-items:center; }
+.pill { font-size:12px; letter-spacing:.08em; border:1px solid var(--maroon-hi); color:var(--pale); padding:6px 9px; }
+.strip p, .strip ul { font:500 12px/1.7 "JetBrains Mono",var(--mono); color:var(--dim); margin:12px 0 0; } .strip ul { padding-left:1.2em; } .strip b { color:var(--text); font-weight:500; }
+section { padding:24px; }
+h2 { font:500 13px/1.4 "JetBrains Mono",var(--mono); letter-spacing:.2em; text-transform:uppercase; margin:0 0 16px; display:flex; gap:14px; } h2 span { color:var(--pale); }
+section > p, li { max-width:76ch; } section > :last-child { margin-bottom:0; }
+.feats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; isolation:isolate; }
+.feat { padding:16px; } .feat h3 { font-size:14px; font-weight:600; margin:14px 0 6px; } .feat p { font-size:13px; line-height:1.5; color:var(--dim); margin:0; }
+.pix { display:block; width:80px; height:60px; background:var(--bg); border:1px solid var(--line2); padding:4px 0; fill:var(--text); } .feat:hover .pix { fill:var(--pale); }
+label { display:block; font-weight:600; margin-bottom:8px; }
+input[type=file], select { display:block; width:100%; max-width:560px; background:var(--well); padding:9px 10px; }
+section button, input::file-selector-button { background:var(--maroon); color:#fff; border:1px solid var(--maroon); border-radius:0; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer; }
+section button:hover:not(:disabled), input:not(:disabled)::file-selector-button:hover { background:var(--maroon-hi); border-color:var(--maroon-hi); }
+section button:disabled { background:var(--maroon-lo); border-color:var(--maroon-lo); color:#a3858b; }
+input::file-selector-button { margin-right:12px; }
+.field { margin-bottom:16px; }
+progress { display:block; width:100%; max-width:560px; margin-top:16px; }
+small { display:block; color:var(--dim); font-size:12.5px; margin-top:12px; }
+ol, ul { margin:0 0 1em; padding-left:1.5em; } li { margin-bottom:6px; } ol li::marker { font-family:"JetBrains Mono",var(--mono); color:var(--pale); }
+[role=status] { margin:14px 0 0; font:500 12.5px/1.6 "JetBrains Mono",var(--mono); } [role=status]:empty { display:none; } [role=status][data-error="true"] { color:#ffb8a6; }
+#downloads { margin:16px 0 0; padding:0; list-style:none; }
+.filename { font:500 .92em "JetBrains Mono",var(--mono); overflow-wrap:anywhere; }
+.warn { border-color:var(--maroon); background:#1a1113; padding:18px 24px; }
+.warn p { max-width:90ch; margin:0; }
+footer { color:var(--dim); font-size:12.5px; padding:20px 24px; } footer p:last-child { margin:0; }
+@media (max-width:980px) { .hero { grid-template-columns:minmax(0,1fr); } .feats { grid-template-columns:repeat(2,minmax(0,1fr)); } .strip { grid-template-columns:minmax(0,1fr); } .strip > div + div { border-left:0; border-top:1px solid var(--line); } .links { margin-left:0; } .device { max-width:560px; } }
+@media (max-width:520px) { .wrap { padding:0 24px 32px 14px; } .feats { grid-template-columns:minmax(0,1fr); } .feat { display:grid; grid-template-columns:auto 1fr; gap:0 14px; } .feat h3 { margin:0 0 4px; } .pix { grid-row:1/3; width:64px; height:48px; } section { padding:18px; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 </style>
 </head>
-<body>
-<main>
-<header class="top box">
-<p class="back"><a href="./">← M Librarian</a></p>
-<h1>Waldorf M<br>Depattern Edition</h1>
-<p class="version">Version 1.11-Depattern-{{VERSION}} · <a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/blob/main/docs/FEATURES.md">What it adds</a> · <a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/blob/main/CHANGELOG.md">Changes</a></p>
-</header>
-<p class="warn box"><b>Test version.</b> It has run in an emulator only, not yet on a real M. Save your sounds first, for example with the <a href="./">librarian</a>, and read <a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/blob/main/docs/SAFETY-AND-RESCUE.md">what to do if something goes wrong</a>.</p>
+<body id="top">
+<div class="wrap">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="#top"><!-- MARK --><span>Waldorf M <i>//</i> Depattern fw</span></a>
+<div class="links"><a href="#features">Features</a><a href="#stock">Build</a><a href="#update">Flash</a><a href="#rescue">Rescue</a><a href="./">M Librarian</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/releases">GH Releases</a><a href="https://discord.gg/UzgGRbHhP">Discord</a><a href="https://ko-fi.com/depattern">Support the project</a></div>
+</nav>
 
-<section class="box" aria-labelledby="file">
-<h2 id="file">1. Choose Waldorf’s firmware</h2>
-<p>Download firmware 1.11 (<span class="filename">M_FW_1_11.zip</span>) from <a href="https://waldorfmusic.com/my-hardware-m-firmware-updates/">Waldorf’s firmware page</a> (“m firmware 1.11”), then select it here. You get two new firmware files.</p>
+<header class="hero">
+<div>
+<p class="kick">Unofficial Waldorf M firmware</p>
+<h1>Waldorf M firmware patcher</h1>
+<p class="lead">Builds Depattern fw here, in this page, from your own copy of Waldorf’s firmware 1.11. Nothing is uploaded anywhere.</p>
+<div class="act"><a class="btn" href="#stock">Get started</a><a class="btn line" href="./">Open M Librarian</a></div>
+</div>
+<figure class="device"><span class="c"></span><div class="scr box"><img id="shot" src="{{SHOT_ENV}}" width="320" height="240" alt="The envelope page of the M in the Maroon display color"></div>
+<div class="tabs" id="tabs"><button type="button" aria-pressed="true" data-shot="env">Envelope</button><button type="button" aria-pressed="false" data-shot="osc">Mod</button><button type="button" aria-pressed="false" data-shot="fx">Carter</button><button type="button" aria-pressed="false" data-shot="sys">System</button></div>
+<figcaption>The M’s own screen in Maroon, drawn by the firmware in an emulator.</figcaption></figure>
+</header>
+
+<div class="stack">
+<div class="strip box">
+<div><p class="kick">Project status</p><div class="state">TEST <span class="pill">v{{VERSION}}</span></div><p>Tested in emulators. <b>Not yet run on a real M.</b> The M shows its version as it starts.</p></div>
+<div><p class="kick">Stock file</p><ul><li><b>M_FW_1_11.zip</b>, exactly 1.11</li><li><a href="https://waldorfmusic.com/my-hardware-m-firmware-updates/">Waldorf’s firmware page</a>, “m firmware 1.11”</li></ul></div>
+<div><p class="kick">Firmware notes</p><ul><li><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/blob/main/docs/FEATURES.md">All features</a></li><li><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/blob/main/CHANGELOG.md">Changes</a></li><li><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/blob/main/docs/SAFETY-AND-RESCUE.md">Safety and rescue</a></li></ul></div>
+</div>
+
+<section class="box" id="features" aria-labelledby="features-h"><h2 id="features-h">What it adds</h2>
+<div class="feats">
+<div class="feat box"><svg class="pix" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 1h2v1h-2zM4 2h2v1h-2zM4 3h3v1h-3zM3 4h5v1h-5zM3 5h6v1h-6zM3 6h7v1h-7zM3 7h8v1h-8zM3 8h11v1h-11zM2 9h13v1h-13zM2 10h13v1h-13z"/></svg><h3>Punch</h3><p>Holds the envelope at its peak for up to 50 ms, for a harder transient.</p></div>
+<div class="feat box"><svg class="pix" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M13 1h2v1h-2zM12 2h2v1h-2zM11 3h2v1h-2zM10 4h2v1h-2zM8 5h3v1h-3zM6 6h3v1h-3zM3 7h4v1h-4zM1 8h3v1h-3zM1 9h1v1h-1zM1 10h14v1h-14z"/></svg><h3>Bend any envelope</h3><p>Hold Shift and turn Attack, Decay, or a Wave or Free time. Log to exp, both ways.</p></div>
+<div class="feat box"><svg class="pix" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 1h2v1h-2zM1 2h1v1h-1zM4 2h1v1h-1zM11 2h1v1h-1zM0 3h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM13 4h1v1h-1zM7 5h2v1h-2zM14 5h1v1h-1zM2 6h2v1h-2zM1 7h1v1h-1zM4 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM13 9h1v1h-1zM7 10h2v1h-2zM14 10h1v1h-1z"/></svg><h3>Detune as a destination</h3><p>A source and an amount for each oscillator. MODCTR now starts at MAX.</p></div>
+<div class="feat box"><svg class="pix" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 1h2v1h-2zM5 1h2v1h-2zM9 1h2v1h-2zM13 1h2v1h-2zM1 2h2v1h-2zM5 2h2v1h-2zM9 2h2v1h-2zM13 2h2v1h-2zM1 4h2v1h-2zM5 4h2v1h-2zM13 4h2v1h-2zM1 5h2v1h-2zM5 5h2v1h-2zM13 5h2v1h-2zM5 7h2v1h-2zM9 7h2v1h-2zM13 7h2v1h-2zM5 8h2v1h-2zM9 8h2v1h-2zM13 8h2v1h-2z"/></svg><h3>Carter</h3><p>A delay with 12 taps on a grid, and a WALK through it. In the place of Spiral.</p></div>
+<div class="feat box"><svg class="pix" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 1h1v1h-1zM7 1h1v1h-1zM12 1h1v1h-1zM7 2h1v1h-1zM13 2h1v1h-1zM1 3h2v1h-2zM5 3h1v1h-1zM10 3h2v1h-2zM1 4h2v1h-2zM8 4h1v1h-1zM10 4h2v1h-2zM14 4h1v1h-1zM5 5h2v1h-2zM2 6h1v1h-1zM5 6h2v1h-2zM9 6h1v1h-1zM12 6h2v1h-2zM9 7h1v1h-1zM12 7h2v1h-2zM1 8h1v1h-1zM4 8h1v1h-1zM10 8h1v1h-1zM7 9h2v1h-2zM13 9h1v1h-1zM3 10h1v1h-1zM7 10h2v1h-2z"/></svg><h3>Grains</h3><p>A granular delay with pitch, scatter and size. In the place of Crystal.</p></div>
+<div class="feat box"><svg class="pix" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 1h1v1h-1zM3 2h1v1h-1zM7 2h1v1h-1zM11 2h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM11 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1zM3 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM7 10h1v1h-1z"/></svg><h3>Vocoder</h3><p>12 bands with a carrier of its own. In the place of Room.</p></div>
+<div class="feat box"><svg class="pix" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 1h14v1h-14zM1 2h1v1h-1zM14 2h1v1h-1zM1 3h1v1h-1zM3 3h4v1h-4zM8 3h4v1h-4zM14 3h1v1h-1zM1 4h1v1h-1zM3 4h4v1h-4zM8 4h4v1h-4zM14 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h14v1h-14z"/></svg><h3>Maroon display</h3><p>Grain and pixel shadows on the M itself. Or Blue, Wine and Amber.</p></div>
+<div class="feat box"><svg class="pix" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 1h6v1h-6zM8 1h6v1h-6zM1 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM13 2h1v1h-1zM1 3h1v1h-1zM3 3h2v1h-2zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h2v1h-2zM13 3h1v1h-1zM1 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM13 4h1v1h-1zM1 5h6v1h-6zM8 5h6v1h-6zM1 7h6v1h-6zM8 7h6v1h-6zM1 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM13 8h1v1h-1zM1 9h1v1h-1zM3 9h2v1h-2zM6 9h1v1h-1zM8 9h1v1h-1zM10 9h2v1h-2zM13 9h1v1h-1zM1 10h6v1h-6zM8 10h6v1h-6z"/></svg><h3>M Librarian</h3><p>Read, arrange, back up and write your banks, in the browser or on the desktop.</p></div>
+</div></section>
+
+<section class="box" id="stock" aria-labelledby="file"><h2 id="file"><span>1</span> Your stock file</h2>
+<p>Download firmware 1.11 (<span class="filename">M_FW_1_11.zip</span>) from <a href="https://waldorfmusic.com/my-hardware-m-firmware-updates/">Waldorf’s firmware page</a>, then choose it here. You get two new firmware files. Keep the zip: it is also your way back.</p>
 <label for="firmware">Firmware 1.11, the zip file</label>
 <input type="file" id="firmware" accept=".zip" aria-describedby="privacy status">
-<small id="privacy">Your file stays in your browser. Nothing is uploaded. This tool also works offline.</small>
+<small id="privacy">The page checks that it is exactly 1.11. Your file stays in your browser.</small>
 <p id="status" role="status" aria-live="polite"></p>
 <ul id="downloads" hidden>
 <li><a id="download-host" download="M_Host_Firmware.dfu">Download M_Host_Firmware.dfu</a></li>
 <li><a id="download-dsp" download="M_DSP_Firmware.dfu">Download M_DSP_Firmware.dfu</a></li>
 </ul>
-<noscript><p>Enable JavaScript to prepare the firmware in your browser.</p></noscript>
-</section>
+<noscript><p>Enable JavaScript to build the firmware in your browser.</p></noscript></section>
 
-<section class="box" aria-labelledby="install">
-<h2 id="install">2. Install it the first time, from the SD card</h2>
-<p>An M with Waldorf’s firmware 1.11 cannot take an update over USB. It needs <span class="filename">M_Host_Firmware.dfu</span> from the SD card once. If your M already runs the Tallent Edition or the Depattern Edition, skip this step.</p>
+<section class="box warn" aria-label="Before you flash"><p><b>Before you flash:</b> save your sound banks with <a href="./">M Librarian</a> and your Multis to the SD card. Do not switch the M off while it writes. You install this at your own risk.</p></section>
+
+<section class="box" aria-labelledby="install"><h2 id="install"><span>2</span> First time, from the SD card</h2>
+<p>Does your M already run Depattern fw or the Tallent Edition? Then skip this step. An M with Waldorf’s 1.11 cannot take an update over USB yet and needs one file from the SD card.</p>
 <ol>
-<li>Copy <span class="filename">M_Host_Firmware.dfu</span> to the top level of the M’s SD card. Keep the file name.</li>
+<li>Copy <span class="filename">M_Host_Firmware.dfu</span> to the top level of a FAT32 SD card. Keep the file name.</li>
 <li>Switch the M off and put the card in.</li>
 <li>Hold both <b>Bank/Part</b> buttons and switch the M on.</li>
-<li>The display shows <b>Firmware v1.11 found on card</b>. Press <b>OK</b> to start the update. Leave the M on until it is done, then press <b>OK</b> again to restart it.</li>
+<li>The display shows <b>Firmware v1.11 found on card</b>. Press <b>OK</b>. Leave the M on until it is done, then press <b>OK</b> again.</li>
 <li>Delete the file from the card.</li>
-</ol>
-</section>
+</ol></section>
 
-<section class="box" aria-labelledby="connection">
-<h2 id="connection">3. Connect the M over USB</h2>
+<section class="box" aria-labelledby="connection"><h2 id="connection"><span>3</span> Connect over USB</h2>
 <div id="usb">
 <button type="button" id="connect">Connect to MIDI</button>
 <div id="ports" hidden>
@@ -86,20 +143,16 @@ footer p:last-child { margin:0; }
 </div>
 <p id="ports-status" role="status" aria-live="polite"></p>
 </div>
-<p id="usb-unsupported" hidden>This browser can’t send MIDI. Open this page in Chrome, Edge or Firefox.</p>
-</section>
+<p id="usb-unsupported" hidden>This browser can’t send MIDI. Open this page in Chrome, Edge or Firefox.</p></section>
 
-<section class="box" aria-labelledby="update">
-<h2 id="update">4. Install over USB</h2>
-<p>This installs both firmware files and takes less than a minute. Do it after the SD card too, because it adds the second file. The M makes no sound during that time and restarts. Your sounds, Multis and settings stay. Store the sound you are editing first.</p>
+<section class="box" id="update" aria-labelledby="update-h"><h2 id="update-h"><span>4</span> Flash</h2>
+<p>This installs both files in less than a minute. Do it after the SD card too, because it adds the second file. The M makes no sound meanwhile and restarts. Your sounds, Multis and settings stay. Store the sound you are editing first.</p>
 <button type="button" id="send" disabled>Install over USB</button>
 <progress id="progress" max="1" value="0" aria-label="Installation progress" hidden></progress>
-<p id="midi-status" role="status" aria-live="polite"></p>
-</section>
+<p id="midi-status" role="status" aria-live="polite"></p></section>
 
-<section class="box" aria-labelledby="sounds">
-<h2 id="sounds">5. Load the sounds</h2>
-<p>The 128 sounds of the Tallent Edition work here too. Their effects play as the ones that took their places: Carter for Spiral, Grains for Crystal, Hall for Room. The <a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html#sounds">guide</a> lists them all. You don’t need the firmware file from step 1 for this, just an M with this firmware or Tallent Edition 1.2.0 or later.</p>
+<section class="box" aria-labelledby="sounds"><h2 id="sounds"><span>5</span> Load sounds</h2>
+<p>The 128 sounds of the Tallent Edition work here too, with Carter for Spiral, Grains for Crystal and Hall for Room. <a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html#sounds">See the list</a>.</p>
 <div class="field"><label for="sounds-choice">Sounds</label><select id="sounds-choice">
 <option value="tallent">Tallent Edition Sounds</option>
 <option value="file">A bank file from your computer</option>
@@ -107,18 +160,31 @@ footer p:last-child { margin:0; }
 <div class="field" hidden><label for="sounds-file">Bank file (.syx)</label><input type="file" id="sounds-file" accept=".syx"></div>
 <div class="field"><label for="sounds-bank">Load into</label><select id="sounds-bank"></select></div>
 <button type="button" id="load" disabled>Load sounds</button>
-<small>This replaces the sounds in that bank. The old bank is saved to your computer first, and you can load that file here to get it back. It takes less than a minute, and the M keeps playing.</small>
+<small>This replaces the sounds in that bank. The old bank is saved to your computer first.</small>
 <progress id="load-progress" max="1" value="0" aria-label="Loading progress" hidden></progress>
 <p id="load-status" role="status" aria-live="polite"></p>
-<p hidden>Your old bank: <a id="backup" class="filename"></a></p>
-</section>
+<p hidden>Your old bank: <a id="backup" class="filename"></a></p></section>
+
+<section class="box" id="rescue" aria-labelledby="rescue-h"><h2 id="rescue-h"><span>!</span> If something goes wrong</h2>
+<p>The boot loader of the M is Waldorf’s, and this firmware never writes to it. So it can still load another firmware from the SD card:</p>
+<ol>
+<li>Copy <span class="filename">M_Host_Firmware.dfu</span> from Waldorf’s 1.11 to a FAT32 SD card.</li>
+<li>With the M off, put the card in, hold both <b>Bank/Part</b> buttons, switch it on and press <b>OK</b>.</li>
+<li>When it runs again, copy Waldorf’s <span class="filename">M_DSP_Firmware.dfu</span> to the card and press the <b>Sound/System</b> encoder, then <b>LFO</b>. Go to <b>System Service</b> and choose <b>Update DSP Firmware</b>.</li>
+</ol>
+<p>That is also the way back to Waldorf’s firmware. <a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/blob/main/docs/SAFETY-AND-RESCUE.md">What has been tested, and what has not</a>.</p></section>
 
 <footer class="box">
-<p>An unofficial firmware. Not affiliated with or endorsed by Waldorf Music. Built on the <a href="https://github.com/brandon-tallent/waldorf-m-tallent-edition">Waldorf M Tallent Edition</a> by Brandon Tallent (MIT), who is not responsible for this version.</p>
-<p><a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html">Guide to the Tallent Edition features</a> · <a href="https://github.com/De-Pattern/waldorf-m-depattern-edition">Source &amp; instructions</a></p>
-<p><a href="" download="waldorf-m-depattern-edition-patcher.html">Save this tool for offline use</a></p>
+<p>Unofficial. Not made, endorsed or supported by Waldorf Music. Built on the <a href="https://github.com/brandon-tallent/waldorf-m-tallent-edition">Waldorf M Tallent Edition</a> by Brandon Tallent (MIT), who is not responsible for this version. <a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html">Guide to its features</a>.</p>
+<p><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition">Source and work notes</a> · <a href="" download="waldorf-m-depattern-fw-patcher.html">Save this page for offline use</a></p>
 </footer>
-</main>
+</div>
+</div>
+<script>
+{ const shots = {{SHOTS}}, names = {env: 'The envelope page', osc: 'The modulation page', fx: 'The Carter delay', sys: 'The System page'};
+  const tabs = [...document.querySelectorAll('#tabs button')], shot = document.getElementById('shot');
+  for (const tab of tabs) tab.onclick = () => { shot.src = shots[tab.dataset.shot]; shot.alt = `${names[tab.dataset.shot]} of the M in the Maroon display color`; for (const t of tabs) t.ariaPressed = String(t === tab); }; }
+</script>
 <!-- PATCHER_SCRIPT -->
 </body>
 </html>

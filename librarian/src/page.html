@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a0a0b"><meta name="description" content="Read, arrange, edit and write the sound banks of a Waldorf M in the browser. For the Depattern Edition, the Tallent Edition and Waldorf 1.11."><title>M Librarian</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a0a0b"><meta name="description" content="Read, arrange, edit and write the sound banks of a Waldorf M in the browser. For Depattern fw, the Tallent Edition and Waldorf 1.11."><title>M Librarian</title><!-- ICON -->
 <style>
 /*LOOK*/
 html,body{height:100%}
 body{font-size:13px;line-height:1.35;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:20px;padding:16px 26px 26px 16px}
 button,select,input{padding:0 11px;height:32px}
 header,#status-box{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px}
-h1{font-size:17px;font-weight:600;letter-spacing:-.02em;margin:0 6px 0 2px}h1 small{font:11px var(--mono);color:var(--dim);letter-spacing:0;margin-left:6px}
+h1{font-size:17px;font-weight:600;letter-spacing:-.02em;margin:0 6px 0 2px}h1{display:flex;align-items:center}h1 svg{width:32px;height:32px;margin-right:12px}h1 small{font:11px var(--mono);color:var(--dim);letter-spacing:0;margin-left:6px}
 #device{font:12px var(--mono);color:var(--dim);display:flex;align-items:center;gap:8px}#device::before{content:"";width:7px;height:7px;background:var(--line2)}#device.on{color:var(--text)}#device.on::before{background:#8fd0a5}
 .push{margin-left:auto}nav{display:flex;flex-wrap:wrap;gap:4px 16px}nav a{color:var(--dim);text-decoration:none}nav a:hover{color:#fff;text-decoration:underline}
 #tools{display:flex;flex-wrap:wrap;gap:20px}#target{color:var(--text)}
@@ -40,12 +40,12 @@ dialog.box{background:none;border:0;padding:0}dialog .in{display:block;padding:1
 @media(max-width:900px){html,body{height:auto}body{display:flex;flex-direction:column}main{display:flex;flex-direction:column}#list{max-height:38vh}#grid{overflow:visible}.push{display:none}#status-box{position:sticky;bottom:0;z-index:5;margin:0 -10px -10px 0;border-color:var(--maroon)}#status-box::before,#status-box::after{display:none}button,select,input{height:38px}}
 @media(max-width:520px){#grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="box"><h1>M Librarian<small>{{VERSION}}</small></h1><button id="connect" class="main">Connect the M</button>
+<header class="box"><h1><!-- MARK -->M Librarian<small>{{VERSION}}</small></h1><button id="connect" class="main">Connect the M</button>
 <select id="out" aria-label="MIDI output" hidden></select><select id="in" aria-label="MIDI input" hidden></select><span id="device">Not connected</span>
 <span class="push"></span><nav id="links"><a href="patcher.html">Install the firmware</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest">Download the desktop app</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition">GitHub</a></nav></header>
 <div id="tools"><div class="group box"><select id="banks" aria-label="Bank"></select><button id="read">Read from the M</button><button id="write" class="main">Write changes to the M</button></div>
 <div class="group box"><button id="play" title="Space">Play</button><button id="rename" title="F2">Rename</button><button id="keep">Copy to library</button><button id="revert">Revert</button></div>
-<div class="group box"><button id="savebank">Save bank…</button><button id="savesel">Save selected…</button><label>for <select id="target"><option value="dp">Depattern Edition</option><option value="tallent">Tallent Edition</option><option value="stock">Waldorf 1.11</option></select></label></div></div>
+<div class="group box"><button id="savebank">Save bank…</button><button id="savesel">Save selected…</button><label>for <select id="target"><option value="dp">Depattern fw</option><option value="tallent">Tallent Edition</option><option value="stock">Waldorf 1.11</option></select></label></div></div>
 <main><section id="lib" class="box" aria-label="Library"><div class="head"><h2>Library</h2><span id="count"></span></div><div class="finder"><input id="find" type="search" placeholder="Search names" aria-label="Search names">
 <div class="row"><select id="filter" aria-label="Filter"><option value="">All sounds</option><option>Carter</option><option>Grains</option><option>Hall</option><option>Vocoder</option><option>Spiral</option><option>Crystal</option><option>Room</option><option value="none">No effect</option><option value="shape">Envelope curves</option></select>
 <button id="open">Open .syx…</button></div><div class="row"><button id="fill">Put into bank</button><button id="remove">Remove</button></div></div><div id="list" tabindex="0" role="listbox" aria-label="Library sounds" aria-multiselectable="true"></div></section>

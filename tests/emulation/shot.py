@@ -13,7 +13,7 @@ def shot(b,path=None,scale=1):
     bot=struct.unpack('<I',b.u.mem_read(f,4))[0];n=struct.unpack('<I',b.u.mem_read(f+4,4))[0]
     # palette: after recent[32], hold, held_color, flags
     st=bytes(b.u.mem_read(f,1024));off=PAL
-    pal=struct.unpack('<192H',st[off+384:off+768])
+    pal=struct.unpack('<160H',st[off+320:off+640])
     d=bytes(b.u.mem_read(top,192*W))+(bytes(b.u.mem_read(bot,48*W)) if bot else bytes(48*W))
     im=Image.new('RGB',(W,H));im.putdata([((pal[p]&31)*255//31,(pal[p]>>5&63)*255//63,(pal[p]>>11)*255//31) for p in d])
     if scale>1:im=im.resize((W*scale,H*scale),Image.NEAREST)

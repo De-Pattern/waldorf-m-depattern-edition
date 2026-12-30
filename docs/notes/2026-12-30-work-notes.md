@@ -37,6 +37,13 @@ filters run at half the rate. Loops must not become calls of the slow memset of 
 - `t_install.py`: the program that writes the flash of a DSP, with power cuts. `t_hostupdate.py`: an update of the host.
 - `t_sysex.py`: sounds from the librarian through the SysEx code of the firmware: 32 of 32 came back the same.
 
+## Maroon (0.4.0)
+- The frame keeps palette indices. Grain and shadows are added in `style_row()` on the way to the LCD, 16 pixels at a time, four at once
+  where they are alike. So no drawing code knows of them. A shadow reaches 4 pixels to the right and down: marks and the sums of
+  tiles take that in. The grain hangs on the place and stays still.
+- `lcd.py` models the LCD from the bytes on its bus; `t_maroon.py` compares each pixel with a calculation of its own: no difference.
+- `web/look/`: colours, grain and shadows of both web pages, the mark (`icons.py`), fonts, and the pictures of the display.
+
 ## Compiler
 Tallent builds the host with GCC 7-2018-q2; this fork uses 14.2 for both images. That made the fault of 0.1.0 and 0.2.0
 (see [SAFETY-AND-RESCUE.md](../SAFETY-AND-RESCUE.md)): code that runs at another address than it is linked to must call nothing.

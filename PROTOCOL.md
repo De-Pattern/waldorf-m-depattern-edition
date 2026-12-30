@@ -1,6 +1,6 @@
 # MIDI and System Exclusive protocol
 
-This is the protocol of the Tallent Edition with what the Depattern Edition changes: the sound dump and the effect types under
+This is the protocol of the Tallent Edition with what Depattern fw changes: the sound dump and the effect types under
 [Effect](#effect), and the text of a DSP, which is its version with `-dp` and the CRC, such as `0.3.0-dp 1a2b3c4d`.
 
 The Waldorf M Tallent Edition answers all messages in Waldorf's SysEx specification for firmware 1.11 and adds the ones
@@ -118,7 +118,7 @@ The seventh note takes the first place again. Each part counts its own notes. A 
 
 ## Effect
 
-Parameters 259 to 269 (Depattern Edition) are PUNCH (0 to 127), the curves VCA.ATK, VCA.DEC, VCF.ATK, VCF.DEC, WAV.CRV and FRE.CRV (−64 to 63), and
+Parameters 259 to 269 (Depattern fw) are PUNCH (0 to 127), the curves VCA.ATK, VCA.DEC, VCF.ATK, VCF.DEC, WAV.CRV and FRE.CRV (−64 to 63), and
 source and amount for the Detune of oscillator 1 and 2. A dump that has them is 64 bytes longer than that of 1.11, with
 238 to 269 in order; it is sent when there is an effect or one of them is not 0. The dump with 42 bytes more, below, is
 still taken, and its effect is converted. Effect types: 1 Carter, 2 Grains, 3 Hall, 4 Vocoder.

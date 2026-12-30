@@ -1,4 +1,4 @@
-# Waldorf M Depattern Edition
+# <img src="web/look/icons/icon-192.png" width="48" alt=""> Depattern fw for the Waldorf M
 
 An unofficial firmware extension for the Waldorf M, and a librarian for its sounds. It builds on the
 [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 by Brandon Tallent and on Waldorf's
@@ -8,15 +8,15 @@ firmware 1.11.
 **[Install the firmware](https://de-pattern.github.io/waldorf-m-depattern-edition/patcher.html)** ·
 **[Download the desktop librarian](https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest)**
 
-> **Test version.** Version 0.3.0 has run in emulators only, not yet on a real M. Read
+> **Test version.** Version 0.4.0 has run in emulators only, not yet on a real M. Read
 > [Safety and rescue](docs/SAFETY-AND-RESCUE.md) before you install it.
 
-![The new pages](docs/images/screens-wine.png)
+![The M in Maroon](docs/images/screens-maroon.png)
 
 - Envelopes with PUNCH and curves. Hold Shift to bend a stage.
 - Detune of each oscillator as a modulation destination, and MODCTR that starts at MAX.
 - Three new effects: Carter (a grid delay), Grains and Vocoder.
-- A display in Blue, Wine or Amber.
+- A display in Blue, Wine, Amber or Maroon, which has grain and pixel shadows.
 - A librarian for this firmware, the Tallent Edition and Waldorf 1.11.
 
 [All features](docs/FEATURES.md) · [Changes](CHANGELOG.md) · [Work notes](docs/notes) · [Messages for editors](PROTOCOL.md)

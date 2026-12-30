@@ -367,7 +367,7 @@ def make_patch(args):
 
 
 def save_patch(path, version, images):
-    patch = {'format': FORMAT, 'name': 'Waldorf M Depattern Edition', 'version': version, 'images': images}
+    patch = {'format': FORMAT, 'name': 'Depattern fw for the Waldorf M', 'version': version, 'images': images}
     Path(path).write_text(json.dumps(patch, indent=1) + '\n')
 
 

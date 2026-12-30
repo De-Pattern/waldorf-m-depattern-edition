@@ -38,7 +38,7 @@ void lcd_release() LABEL(lcd_release);
 void lcd_frame_command(uint8_t command, const uint8_t *data, unsigned count);
 
 /* What the display shows for the blue of 1.11. The LCD has red and blue changed over: the blue is red in the numbers. */
-enum { DISPLAY_BLUE, DISPLAY_WINE, DISPLAY_AMBER, DISPLAY_COLORS };
+enum { DISPLAY_BLUE, DISPLAY_WINE, DISPLAY_AMBER, DISPLAY_MAROON, DISPLAY_COLORS };
 extern uint8_t display_color;
 /* It has changed: the Screen Task sends every pixel again. */
 void lcd_recolor();

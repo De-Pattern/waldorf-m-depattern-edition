@@ -5,7 +5,7 @@ const STORED = 1, PART = 0x10, NAME_AT = 6, NAME_LEN = 25, BANK_AT = 32, SLOT_AT
 const PLAIN = 512, FX_AT = PLAIN - 1, TALLENT_FX = 21, DP_FX = 32;
 export const SLOTS = 128, BANKS = 16;
 const LENGTHS = {[PLAIN]: 0, [PLAIN + 2 * TALLENT_FX]: TALLENT_FX, [PLAIN + 2 * DP_FX]: DP_FX};
-export const FIRMWARE = {stock: 'Waldorf 1.11', tallent: 'Tallent Edition', dp: 'Depattern Edition'};
+export const FIRMWARE = {stock: 'Waldorf 1.11', tallent: 'Tallent Edition', dp: 'Depattern fw'};
 const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Carter', 'Grains', 'Hall', 'Vocoder']};
 const HALL = 3, CARTER = 1, GRAINS = 2, FOURTH = 4, SHIFT = 4, DAMPING = 5, SHIFT_MOD = 15, DAMPING_MOD = 17, CENTRE = 64;
 

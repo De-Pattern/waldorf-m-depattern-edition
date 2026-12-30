@@ -98,9 +98,12 @@ void panel_setting_text(int param, int value, char text[8])
 	case GLOBAL_PARAM_ENVELOPE_DIALS:
 		snprintf(text, 8, value ? "Grouped" : "Stock");
 		break;
-	case GLOBAL_PARAM_DISPLAY_COLOR:
-		snprintf(text, 8, value == DISPLAY_WINE ? "Wine" : value ? "Amber" : "Blue");
+	case GLOBAL_PARAM_DISPLAY_COLOR: {
+		static const char colors[DISPLAY_COLORS][8] = {"Blue", "Wine", "Amber", "Maroon"};
+
+		snprintf(text, 8, colors[value]);
 		break;
+	}
 	}
 }
 
