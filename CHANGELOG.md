@@ -20,6 +20,14 @@ The name is Depattern fw from here on.
 - The installer page is new, after the patcher for the Digitone II.
 - The display keeps 156 colors instead of 188. The pages use 14 to 20 at a time.
 
+## M Librarian 0.6.0 — 2026-12-30
+
+- **Back up everything** saves what the M has inside in one zip file: sounds, Multis, user wavetables, Transitions and settings.
+  Choose the top folder of the SD card on the computer, and the card is in it too. The M cannot send its card over USB.
+- **Open file** takes such a zip file, and zip files of an SD card with sound banks in them.
+- **Restore to the M** writes the backup back. It saves what the M has now first, writes only what differs, and leaves the
+  settings alone, for they hold the tuning of the filters. A sound bank goes back whole only to the firmware that it is from.
+
 ## M Librarian 0.5.0 — 2026-12-30
 
 - The mark, also as the icon of the desktop apps.

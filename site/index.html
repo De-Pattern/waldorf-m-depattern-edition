@@ -70,25 +70,25 @@ input[type=search]{background:var(--well);width:100%}::placeholder{color:var(--d
 .empty{color:var(--dim);padding:16px 12px;margin:0;max-width:52ch}#blank{border-bottom:1px solid var(--line)}
 #status-box{min-height:46px}#status{flex:1;font:12px/1.4 var(--mono)}#status.bad{color:#ffb8a6}#status:empty::before{content:"Ready";color:var(--dim)}progress{width:220px}
 dialog{overflow:visible;color:var(--text);max-width:460px;width:calc(100% - 48px);padding:18px;isolation:isolate;background:var(--box)}
-dialog::backdrop{background:#060506d0}dialog p{white-space:pre-line;margin:0 0 16px;font-size:14px;line-height:1.5}dialog div{display:flex;gap:8px;justify-content:flex-end}dialog input{width:100%;margin-bottom:16px;background:var(--well)}
+dialog::backdrop{background:#060506d0}dialog p{white-space:pre-line;margin:0 0 16px;font-size:14px;line-height:1.5}dialog .in>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}dialog ul{margin:0 0 16px;padding:0;list-style:none}dialog li label{display:flex;gap:10px;align-items:center;padding:4px 0}dialog li input{width:auto;height:auto;margin:0;accent-color:var(--maroon-hi)}dialog input{width:100%;margin-bottom:16px;background:var(--well)}
 /* A dialog makes a layer of its own: the shadow lies behind it only when the box is drawn over it. */
 dialog.box{background:none;border:0;padding:0}dialog .in{display:block;padding:18px;background:var(--grain),var(--box);background-blend-mode:soft-light;border:1px solid var(--line2);position:relative}
 @media(max-width:1180px){#grid{grid-template-columns:repeat(2,minmax(150px,1fr))}}
 @media(max-width:900px){html,body{height:auto}body{display:flex;flex-direction:column}main{display:flex;flex-direction:column}#list{max-height:38vh}#grid{overflow:visible}.push{display:none}#status-box{position:sticky;bottom:0;z-index:5;margin:0 -10px -10px 0;border-color:var(--maroon)}#status-box::before,#status-box::after{display:none}button,select,input{height:38px}}
 @media(max-width:520px){#grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="box"><h1><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#98404f" d="M0 0h14v1h-14zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 11h1v1h-1zM0 12h1v1h-1zM0 13h1v1h-1z"/><path fill="#7f2f3e" d="M1 1h13v1h-13zM1 2h13v1h-13zM1 3h1v1h-1zM7 3h1v1h-1zM9 3h5v1h-5zM1 4h1v1h-1zM8 4h1v1h-1zM10 4h4v1h-4zM1 5h1v1h-1zM4 5h2v1h-2zM9 5h1v1h-1zM11 5h3v1h-3zM1 6h1v1h-1zM4 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM1 7h1v1h-1zM4 7h3v1h-3zM9 7h1v1h-1zM11 7h3v1h-3zM1 8h1v1h-1zM4 8h2v1h-2zM10 8h4v1h-4zM1 9h1v1h-1zM8 9h1v1h-1zM10 9h4v1h-4zM1 10h1v1h-1zM7 10h1v1h-1zM9 10h5v1h-5zM1 11h13v1h-13zM1 12h13v1h-13zM1 13h13v1h-13z"/><path fill="#642834" d="M15 1h1v1h-1zM14 2h1v1h-1zM15 3h1v1h-1zM14 4h1v1h-1zM15 5h1v1h-1zM14 6h1v1h-1zM15 7h1v1h-1zM14 8h1v1h-1zM15 9h1v1h-1zM14 10h1v1h-1zM15 11h1v1h-1zM14 12h1v1h-1zM15 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1z"/><path fill="#f4eeee" d="M2 3h5v1h-5zM2 4h6v1h-6zM2 5h2v1h-2zM6 5h3v1h-3zM2 6h2v1h-2zM7 6h2v1h-2zM2 7h2v1h-2zM7 7h2v1h-2zM2 8h2v1h-2zM6 8h3v1h-3zM2 9h6v1h-6zM2 10h5v1h-5z"/><path fill="#d3a6ab" d="M8 3h1v1h-1zM9 4h1v1h-1zM10 5h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 8h1v1h-1zM9 9h1v1h-1zM8 10h1v1h-1z"/></svg>M Librarian<small>0.5.0</small></h1><button id="connect" class="main">Connect the M</button>
-<select id="out" aria-label="MIDI output" hidden></select><select id="in" aria-label="MIDI input" hidden></select><span id="device">Not connected</span>
+<header class="box"><h1><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#98404f" d="M0 0h14v1h-14zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 11h1v1h-1zM0 12h1v1h-1zM0 13h1v1h-1z"/><path fill="#7f2f3e" d="M1 1h13v1h-13zM1 2h13v1h-13zM1 3h1v1h-1zM7 3h1v1h-1zM9 3h5v1h-5zM1 4h1v1h-1zM8 4h1v1h-1zM10 4h4v1h-4zM1 5h1v1h-1zM4 5h2v1h-2zM9 5h1v1h-1zM11 5h3v1h-3zM1 6h1v1h-1zM4 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM1 7h1v1h-1zM4 7h3v1h-3zM9 7h1v1h-1zM11 7h3v1h-3zM1 8h1v1h-1zM4 8h2v1h-2zM10 8h4v1h-4zM1 9h1v1h-1zM8 9h1v1h-1zM10 9h4v1h-4zM1 10h1v1h-1zM7 10h1v1h-1zM9 10h5v1h-5zM1 11h13v1h-13zM1 12h13v1h-13zM1 13h13v1h-13z"/><path fill="#642834" d="M15 1h1v1h-1zM14 2h1v1h-1zM15 3h1v1h-1zM14 4h1v1h-1zM15 5h1v1h-1zM14 6h1v1h-1zM15 7h1v1h-1zM14 8h1v1h-1zM15 9h1v1h-1zM14 10h1v1h-1zM15 11h1v1h-1zM14 12h1v1h-1zM15 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1z"/><path fill="#f4eeee" d="M2 3h5v1h-5zM2 4h6v1h-6zM2 5h2v1h-2zM6 5h3v1h-3zM2 6h2v1h-2zM7 6h2v1h-2zM2 7h2v1h-2zM7 7h2v1h-2zM2 8h2v1h-2zM6 8h3v1h-3zM2 9h6v1h-6zM2 10h5v1h-5z"/><path fill="#d3a6ab" d="M8 3h1v1h-1zM9 4h1v1h-1zM10 5h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 8h1v1h-1zM9 9h1v1h-1zM8 10h1v1h-1z"/></svg>M Librarian<small>0.6.0</small></h1><button id="connect" class="main">Connect the M</button>
+<select id="out" aria-label="MIDI output" hidden></select><select id="in" aria-label="MIDI input" hidden></select><span id="device">Not connected</span><button id="backup">Back up everything…</button><button id="restore" hidden>Restore to the M…</button>
 <span class="push"></span><nav id="links"><a href="patcher.html">Install the firmware</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest">Download the desktop app</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition">GitHub</a></nav></header>
 <div id="tools"><div class="group box"><select id="banks" aria-label="Bank"></select><button id="read">Read from the M</button><button id="write" class="main">Write changes to the M</button></div>
 <div class="group box"><button id="play" title="Space">Play</button><button id="rename" title="F2">Rename</button><button id="keep">Copy to library</button><button id="revert">Revert</button></div>
 <div class="group box"><button id="savebank">Save bank…</button><button id="savesel">Save selected…</button><label>for <select id="target"><option value="dp">Depattern fw</option><option value="tallent">Tallent Edition</option><option value="stock">Waldorf 1.11</option></select></label></div></div>
 <main><section id="lib" class="box" aria-label="Library"><div class="head"><h2>Library</h2><span id="count"></span></div><div class="finder"><input id="find" type="search" placeholder="Search names" aria-label="Search names">
 <div class="row"><select id="filter" aria-label="Filter"><option value="">All sounds</option><option>Carter</option><option>Grains</option><option>Hall</option><option>Vocoder</option><option>Spiral</option><option>Crystal</option><option>Room</option><option value="none">No effect</option><option value="shape">Envelope curves</option></select>
-<button id="open">Open .syx…</button></div><div class="row"><button id="fill">Put into bank</button><button id="remove">Remove</button></div></div><div id="list" tabindex="0" role="listbox" aria-label="Library sounds" aria-multiselectable="true"></div></section>
-<section id="bank" class="box" aria-label="Bank"><div class="head"><h2 id="bankname">Bank 1</h2><span id="bankinfo"></span><i></i><button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button></div><p class="empty" id="blank">This bank is empty here. Read it from the M, or open a .syx bank and put its sounds in.</p><div id="grid" tabindex="0" role="listbox" aria-label="Bank sounds" aria-multiselectable="true"></div></section></main>
+<button id="open">Open file…</button></div><div class="row"><button id="fill">Put into bank</button><button id="remove">Remove</button></div></div><div id="list" tabindex="0" role="listbox" aria-label="Library sounds" aria-multiselectable="true"></div></section>
+<section id="bank" class="box" aria-label="Bank"><div class="head"><h2 id="bankname">Bank 1</h2><span id="bankinfo"></span><i></i><button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button></div><p class="empty" id="blank">This bank is empty here. Read it from the M, or open a backup or a .syx bank.</p><div id="grid" tabindex="0" role="listbox" aria-label="Bank sounds" aria-multiselectable="true"></div></section></main>
 <footer id="status-box" class="box"><span id="status" role="status"></span><progress id="bar" max="1" value="0" hidden></progress><button id="stop" hidden>Stop</button></footer>
-<dialog id="ask" class="box"><div class="in"><p></p><input hidden maxlength="25" aria-label="Answer"><div><button value="no">Cancel</button><button value="yes" class="main"></button></div></div></dialog><input id="file" type="file" accept=".syx" multiple hidden>
+<dialog id="ask" class="box"><div class="in"><p></p><ul hidden></ul><input id="answer" hidden maxlength="25" aria-label="Answer"><div><button value="no">Cancel</button><button value="other" hidden></button><button value="yes" class="main"></button></div></div></dialog><input id="file" type="file" accept=".syx,.zip" multiple hidden><input id="card" type="file" webkitdirectory multiple hidden aria-label="SD card folder">
 <script type="module">
 const {HEAD, EOX, DUMP, SLOTS, BANKS, FIRMWARE, isDump, parse, nameOf, renamed, effectOf, shaped, detuned, converted, toSlot, toEdit, key, same, readSyx, placed} = (() => {
 // Waldorf M sounds: .syx files, the three lengths of a sound message, and conversion between the firmwares.
@@ -259,6 +259,167 @@ const audition = (port, firmware, sound) => port.send(toEdit(converted(sound, fi
 
 return {identify, readSlot, readBank, writeSlot, audition};
 })();
+const {BANK_FILE, crc32, lookFile, readFile, writeFile, M_FILES, kindOf, readBankFile} = (() => {
+// Files of the M over USB (commands 15 to 1A of PROTOCOL.md), and its sound banks as they lie in a file.
+
+const OURS = [0xf0, 0x7d, 0x4d], EOX = 0xf7, BLOCK = 0x01, REPLY = 0x11, CRC_REPLY = 0x13, WRITE = 0x15, CRC_REQUEST = 0x18, READ = 0x19, DATA = 0x1a;
+const READY = 0, STORED = 1, VERIFIED = 2, NO_FILE = 9, BYTES = 256, PACKED = 293, AHEAD = 8, REPLY_MS = 1500, TRIES = 5;
+const BANK_FILE = /(?:^|\/)sbank(\d{4})$/i;
+
+const table = Uint32Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xedb88320 : n >>> 1; return n >>> 0; });
+function crc32(bytes, crc = 0) { crc = ~crc; for (const b of bytes) crc = table[(crc ^ b) & 255] ^ crc >>> 8; return ~crc >>> 0; }
+const digits = (v, n) => Array.from({length: n}, (_, i) => Math.floor(v / 2 ** (7 * (n - 1 - i))) & 127), number = b => b.reduce((s, d) => s * 128 + d, 0);
+const letters = s => [...s].map(c => c.charCodeAt(0)), message = (...body) => Uint8Array.from([...OURS, ...body, EOX]);
+function pack(bytes) { const out = []; for (let i = 0; i < bytes.length; i += 7) { const g = bytes.slice(i, i + 7); out.push(g.reduce((h, b, j) => h | b >> 7 << j, 0), ...Array.from(g, b => b & 127)); } return out; }
+function unpack(b) { const out = new Uint8Array(BYTES); for (let i = 0, at = 0; at < BYTES; i += 8) for (let j = 0; j < 7 && at < BYTES; j++) out[at++] = b[i + 1 + j] | (b[i] >> j & 1) << 7; return out; }
+
+// The next answer with one of the commands, or null.
+async function next(port, commands, ms) {
+  for (const end = port.now() + ms; port.now() < end;) {
+    const b = await port.receive(end - port.now());
+    if (b && OURS.every((x, i) => b[i] === x) && commands.includes(b[3])) return {command: b[3], args: Array.from(b.slice(4, -1))};
+  }
+  return null;
+}
+async function ask(port, bytes, commands, right = () => true) {
+  for (let n = 0; n < TRIES; n++) {
+    port.send(bytes);
+    for (const end = port.now() + REPLY_MS; port.now() < end;) { const a = await next(port, commands, end - port.now()); if (a && right(a)) return a; }
+  }
+  throw new Error('The M stopped answering.');
+}
+
+// {bytes, crc} of a file, or null when the M has none of that name.
+async function lookFile(port, name) {
+  const a = await ask(port, message(CRC_REQUEST, ...letters(name)), [CRC_REPLY, REPLY], x => x.command === CRC_REPLY || x.args[2] !== STORED);
+  if (a.command === REPLY) { if (a.args[2] === NO_FILE) return null; throw new Error('This M cannot hand over files. It needs Depattern fw or a newer Tallent Edition.'); }
+  return {bytes: number(a.args.slice(0, 4)), crc: number(a.args.slice(4, 9))};
+}
+async function readFile(port, name, info, progress = () => {}, stop = () => false) {
+  const out = new Uint8Array(info.bytes), blocks = Math.ceil(info.bytes / BYTES);
+  for (let round = 0; round < TRIES; round++) {
+    const missing = new Set(Array.from({length: blocks}, (_, i) => i + 1)), waiting = new Set(); let todo = [...missing], at = 0, quiet = 0;
+    while (missing.size) {
+      if (stop()) throw new Error('Stopped. No backup was made.');
+      while (waiting.size < AHEAD && at < todo.length) { const i = todo[at++]; if (missing.has(i)) { waiting.add(i); port.send(message(READ, ...digits(i, 2), ...letters(name))); } }
+      const a = await next(port, [DATA], REPLY_MS);
+      if (!a) { if (++quiet > TRIES) throw new Error('The M stopped answering.'); waiting.clear(); todo = [...missing]; at = 0; continue; }
+      const i = number(a.args.slice(0, 2));
+      if (!missing.has(i) || a.args.length !== 2 + PACKED) continue;
+      quiet = 0; missing.delete(i); waiting.delete(i); out.set(unpack(a.args.slice(2)).subarray(0, Math.min(BYTES, info.bytes - (i - 1) * BYTES)), (i - 1) * BYTES); progress(1 - missing.size / blocks);
+    }
+    if (crc32(out) === info.crc) return out;
+    info = await lookFile(port, name);       // it changed meanwhile, or a block arrived damaged
+    if (!info || info.bytes !== out.length) throw new Error(`The file ${name} changed while it was read. Try again.`);
+  }
+  throw new Error(`The file ${name} does not arrive right.`);
+}
+// Replaces a file. The M takes only whole blocks, and reads the file back before it says that it is right.
+async function writeFile(port, name, bytes, progress = () => {}) {
+  if (!bytes.length || bytes.length % BYTES) throw new Error(`The file ${name} has a length that the M does not take.`);
+  const blocks = bytes.length / BYTES, status = a => a.args[2], block = a => number(a.args.slice(0, 2));
+  const begun = await ask(port, message(WRITE, ...digits(bytes.length, 4), ...digits(crc32(bytes), 5), ...letters(name)), [REPLY], a => block(a) === 0);
+  if (status(begun) !== READY) throw new Error(`The M did not take the file ${name} (status ${status(begun)}).`);
+  for (let i = 1; i <= blocks; i++) {
+    const a = await ask(port, message(BLOCK, ...digits(i, 2), ...pack(bytes.subarray((i - 1) * BYTES, i * BYTES))), [REPLY], x => block(x) === i);
+    if (status(a) !== (i === blocks ? VERIFIED : STORED)) throw new Error(`Writing ${name} failed (status ${status(a)}). Write it again.`);
+    progress(i / blocks);
+  }
+}
+
+// ---- what the M has
+const two = n => String(n).padStart(2, '0');
+const M_FILES = [
+  ...Array.from({length: 16}, (_, i) => ({name: `sbank${String(i).padStart(4, '0')}`, kind: 'bank'})), {name: 'multisbank', kind: 'multis'},
+  ...Array.from({length: 64}, (_, i) => ({name: `wtslot${two(i)}`, kind: 'wavetable'})), ...Array.from({length: 64}, (_, i) => ({name: `trans${two(i)}`, kind: 'transition'})),
+  {name: 'globalsset', kind: 'settings'}];
+const kindOf = name => M_FILES.find(f => f.name === name)?.kind ?? null;
+
+// ---- a sound bank as a file: 128 records of 1024 bytes
+const RECORD = 1024, PARAMS_AT = 64, PARAMS = 238, SENT = 237, FX_AT = PARAMS_AT + 2 * PARAMS, NAME = 25, VALID_AT = 26, FILL = 0x7f;
+const START = 233, END = 234, SMOOTH = 237, BIAS = 8192;
+function checked(view, at, count) {        // as check_of() of the firmware
+  let c = 5381;
+  for (let i = 0; i < PARAMS; i++) c = (Math.imul(c, 33) ^ view.getUint16(at + PARAMS_AT + 2 * i, true)) >>> 0;
+  for (let i = 0; i < count; i++) c = (Math.imul(c, 33) ^ view.getUint8(at + FX_AT + 4 + i)) >>> 0;
+  return c;
+}
+function readBankFile(bytes) {
+  if (bytes.length !== SLOTS * RECORD) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  return Array.from({length: SLOTS}, (_, slot) => {
+    const at = slot * RECORD, param = i => view.getInt16(at + PARAMS_AT + 2 * i, true);
+    if (view.getUint8(at + VALID_AT) !== 1) return null;
+    const base = Array(511).fill(0); [...HEAD, DUMP, 1].forEach((b, i) => { base[i] = b; });
+    for (let i = 0, over = false; i < NAME; i++) { const c = view.getUint8(at + i); over ||= c === 0; base[6 + i] = over ? 0 : c & 127; }
+    base[33] = slot; base[35] = param(SMOOTH) & 1 | (param(START) >> 14 & 1) << 1 | (param(END) >> 14 & 1) << 2;
+    for (let i = 0; i < SENT; i++) { const v = param(i) + (i === START || i === END ? 0 : BIAS); base[36 + 2 * i] = v & 127; base[37 + 2 * i] = v >> 7 & 127; }
+    base[510] = FILL;
+    const stored = view.getUint32(at + FX_AT, true), kind = stored === checked(view, at, 32) ? 'dp' : stored === checked(view, at, 21) ? 'tallent' : 'stock';
+    const fx = kind === 'stock' ? null : Array.from({length: kind === 'dp' ? 32 : 21}, (_, i) => view.getInt8(at + FX_AT + 4 + i));
+    const used = fx && (fx[0] !== 0 || fx.slice(21).some(v => v !== 0));
+    return {base, kind: used ? kind : 'stock', fx: used ? fx : null};
+  });
+}
+
+return {BANK_FILE, crc32, lookFile, readFile, writeFile, M_FILES, kindOf, readBankFile};
+})();
+const {ZipWriter, openZip} = (() => {
+// Zip files: what every system opens, with each file compressed when that makes it smaller. Up to 4 GB.
+
+const LOCAL = 0x04034b50, CENTRAL = 0x02014b50, ENDING = 0x06054b50, DEFLATED = 8, UTF8 = 0x800, LIMIT = 0xfffffff0;
+const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+class ZipWriter {
+  constructor(when = new Date()) {
+    this.parts = []; this.list = []; this.size = 0;
+    this.time = when.getHours() << 11 | when.getMinutes() << 5 | when.getSeconds() >> 1; this.date = when.getFullYear() - 1980 << 9 | when.getMonth() + 1 << 5 | when.getDate();
+  }
+  async add(name, bytes) {
+    const packed = bytes.length ? await through(bytes, new CompressionStream('deflate-raw')) : bytes, smaller = packed.length < bytes.length, data = smaller ? packed : bytes;
+    const path = new TextEncoder().encode(name), entry = {path, crc: crc32(bytes), packed: data.length, bytes: bytes.length, method: smaller ? DEFLATED : 0, at: this.size};
+    if (this.size + data.length > LIMIT) throw new Error('This is more than a zip file holds (4 GB).');
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, LOCAL, true); h.setUint16(4, 20, true); this.fields(h, 6, entry);
+    this.parts.push(new Uint8Array(h.buffer), path, new Blob([data])); this.size += 30 + path.length + data.length; this.list.push(entry);
+  }
+  fields(v, at, e) { [[UTF8, 2], [e.method, 2], [this.time, 2], [this.date, 2], [e.crc, 4], [e.packed, 4], [e.bytes, 4], [e.path.length, 2], [0, 2]].forEach(([n, w]) => { w === 2 ? v.setUint16(at, n, true) : v.setUint32(at, n, true); at += w; }); }
+  finish() {
+    const start = this.size; let size = 0;
+    for (const e of this.list) { const h = new DataView(new ArrayBuffer(46)); h.setUint32(0, CENTRAL, true); h.setUint16(4, 20, true); h.setUint16(6, 20, true); this.fields(h, 8, e); h.setUint32(42, e.at, true); this.parts.push(new Uint8Array(h.buffer), e.path); size += 46 + e.path.length; }
+    const h = new DataView(new ArrayBuffer(22)); h.setUint32(0, ENDING, true); h.setUint16(8, this.list.length, true); h.setUint16(10, this.list.length, true); h.setUint32(12, size, true); h.setUint32(16, start, true);
+    return new Blob([...this.parts, new Uint8Array(h.buffer)], {type: 'application/zip'});
+  }
+}
+
+// The files of a zip: a map of path to {bytes, read()}. Reads from the Blob only what is asked for.
+async function openZip(blob) {
+  const tail = new Uint8Array(await blob.slice(Math.max(0, blob.size - 65557)).arrayBuffer()), t = new DataView(tail.buffer), files = new Map();
+  let at = tail.length - 22; while (at >= 0 && t.getUint32(at, true) !== ENDING) at--;
+  if (at < 0) throw new Error('This is not a complete zip file.');
+  const count = t.getUint16(at + 10, true), size = t.getUint32(at + 12, true), from = t.getUint32(at + 16, true);
+  const c = new Uint8Array(await blob.slice(from, from + size).arrayBuffer()), v = new DataView(c.buffer);
+  for (let i = 0, p = 0; i < count; i++) {
+    if (p + 46 > c.length || v.getUint32(p, true) !== CENTRAL) throw new Error('This zip file is damaged.');
+    const method = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), packed = v.getUint32(p + 20, true), bytes = v.getUint32(p + 24, true), n = v.getUint16(p + 28, true), start = v.getUint32(p + 42, true);
+    const path = new TextDecoder().decode(c.subarray(p + 46, p + 46 + n)).replaceAll('\\', '/');
+    p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    if (path.endsWith('/')) continue;
+    files.set(path, {bytes, async read() {
+      const h = new DataView(await blob.slice(start, start + 30).arrayBuffer()), data = start + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+      if (method !== 0 && method !== DEFLATED) throw new Error(`${path} is packed in a way that this page cannot read.`);
+      let out = new Uint8Array(await blob.slice(data, data + packed).arrayBuffer());
+      if (method === DEFLATED) out = await through(out, new DecompressionStream('deflate-raw'));
+      if (out.length !== bytes || crc32(out) !== crc) throw new Error(`${path} in this zip file is damaged.`);
+      return out;
+    }});
+  }
+  return files;
+}
+
+return {ZipWriter, openZip};
+})();
+
+
 
 
 const $ = id => document.getElementById(id);
@@ -266,15 +427,20 @@ const $ = id => document.getElementById(id);
 let banks = Array.from({length: BANKS + 1}, () => ({now: Array(SLOTS).fill(null), was: null})), library = [], bank = 1, nextId = 1;
 let selected = {where: 'bank', at: new Set(), last: 0}, access = null, device = null, busy = false, stopped = false, shown = [];
 const past = [], future = [];
+let backup = null;            // a backup that is open: {from, files: name to a file of the zip}
 
 const say = (text, bad = false) => { $('status').textContent = text; $('status').className = bad ? 'bad' : ''; };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-function ask(text, yes, value = null) {
-  const box = $('ask'), field = box.querySelector('input'), [no, go] = box.querySelectorAll('button');
-  box.querySelector('p').textContent = text; go.textContent = yes; field.hidden = value === null; field.value = value ?? '';
+// Asks. With `value` a line of text, with `other` a second way to say yes, with `choices` a list to tick: [name, text].
+function ask(text, yes, value = null, {other = null, choices = null} = {}) {
+  const box = $('ask'), field = $('answer'), list = box.querySelector('ul'), [no, second, go] = box.querySelectorAll('button');
+  box.querySelector('p').textContent = text; go.textContent = yes; field.hidden = value === null; field.value = value ?? ''; second.hidden = !other; second.textContent = other ?? '';
+  list.hidden = !choices;
+  list.replaceChildren(...(choices ?? []).map(([name, label]) => { const li = document.createElement('li'), l = document.createElement('label'), tick = Object.assign(document.createElement('input'), {type: 'checkbox', checked: true, value: name}); l.append(tick, label); li.append(l); return li; }));
   return new Promise(resolve => {
     const end = answer => { box.oncancel = field.onkeydown = null; box.close(); resolve(answer); };
-    no.onclick = () => end(null); go.onclick = () => end(value === null ? true : field.value);
+    no.onclick = () => end(null); second.onclick = () => end('other');
+    go.onclick = () => end(choices ? [...list.querySelectorAll(':checked')].map(t => t.value) : value === null ? true : field.value);
     box.oncancel = event => { event.preventDefault(); end(null); };
     field.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); go.click(); } };
     box.showModal(); if (value !== null) field.select();
@@ -347,6 +513,7 @@ function draw() {
   }));
   if (!library.length) $('list').append(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Open .syx files, or drop them here. Sounds stay in this browser.'}));
   const some = chosen().length;
+  $('backup').disabled = busy; $('restore').hidden = !backup; $('restore').disabled = busy || !device;
   $('read').disabled = busy || !device; $('write').disabled = busy || !device || !changes; $('write').textContent = changes ? `Write ${plural(changes, 'change')} to the M` : 'Write changes to the M';
   $('play').disabled = busy || !device || !some; $('rename').disabled = busy || !some; $('keep').disabled = busy || selected.where !== 'bank' || !some;
   $('revert').disabled = busy || selected.where !== 'bank' || !banks[bank].was || ![...selected.at].some(changed);
@@ -420,10 +587,13 @@ const stamp = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000
 const suffix = () => ({dp: 'depattern', tallent: 'tallent', stock: 'waldorf'})[$('target').value];
 $('savebank').onclick = () => download(banks[bank].now.map((sound, i) => ({sound, i})).filter(x => x.sound), `m-bank-${bank}-${suffix()}-${stamp()}.syx`);
 $('savesel').onclick = () => { const list = chosen(); download(list, list.length === 1 ? `${(nameOf(list[0].sound).replace(/[^\w -]/g, '') || 'sound').trim()}-${suffix()}.syx` : `m-sounds-${suffix()}-${stamp()}.syx`); };
-async function openFiles(files) {
+async function openFiles(all) {
+  const zips = all.filter(f => /\.zip$/i.test(f.name)), files = all.filter(f => !zips.includes(f));
+  for (const zip of zips) await openBackup(zip);
+  if (!files.length) return;
   let count = 0, other = 0; const found = [];
   for (const file of files) { const r = readSyx(new Uint8Array(await file.arrayBuffer())); other += r.other; count += r.sounds.length; found.push(...placed(r.sounds).sort((a, b) => a.bank - b.bank || a.slot - b.slot).map(x => ({sound: x.sound, from: file.name.replace(/\.syx$/i, '')}))); }
-  if (!count) return say('There are no Waldorf M sounds in that file.', true);
+  if (!count) return say('There are no Waldorf M sounds in this file.', true);
   change(() => { const added = found.map(x => ({...x, id: nextId++})); library.push(...added); $('find').value = ''; $('filter').value = ''; selected = {where: 'lib', at: new Set(added.map(x => x.id)), last: added[0].id}; });
   say(`${plural(count, 'sound')} added to the library${other ? `, ${plural(other, 'other message')} left out` : ''}.`);
 }
@@ -431,6 +601,94 @@ $('open').onclick = () => $('file').click(); $('file').onchange = () => { openFi
 document.ondragover = event => { if (event.dataTransfer?.types.includes('Files')) { event.preventDefault(); $('lib').classList.add('over'); } };
 document.ondragleave = event => { if (!event.relatedTarget) unmark(); };
 document.ondrop = event => { if (event.dataTransfer?.files.length) { event.preventDefault(); unmark(); openFiles([...event.dataTransfer.files]); } };
+
+// ---- everything in one zip
+const SKIP = /(^|\/)(System Volume Information|\$RECYCLE\.BIN|\.Spotlight-V100|\.Trashes|\.fseventsd|\.TemporaryItems)(\/|$)|(^|\/)(\.DS_Store|\._[^/]*|Thumbs\.db|desktop\.ini)$/i;
+const KINDS = {bank: ['sound bank', 'sound banks'], multis: ['bank of Multis', 'banks of Multis'], wavetable: ['user wavetable', 'user wavetables'], transition: ['Transition', 'Transitions'], settings: ['set of settings', 'sets of settings']};
+const inWords = names => Object.entries(KINDS).map(([kind, words]) => [names.filter(n => kindOf(n) === kind).length, words]).filter(([n]) => n).map(([n, words]) => `${n} ${words[n === 1 ? 0 : 1]}`).join(', ');
+const pickCard = () => new Promise(resolve => { const c = $('card'); c.value = ''; c.onchange = () => resolve([...c.files]); c.oncancel = () => resolve(null); c.click(); });
+function hand(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+
+// Every file that the M has, or from a firmware that does not hand over files, the sounds of its 16 banks.
+async function readAll(port, progress) {
+  const found = [], files = new Map(), stop = () => stopped; $('stop').hidden = false;
+  say('Looking at what the M has.');
+  try { for (const f of M_FILES) { if (stop()) throw new Error('Stopped. No backup was made.'); const info = await lookFile(port, f.name); if (info) found.push({...f, ...info}); } }
+  catch (error) { if (stopped || device.firmware !== 'stock') throw error; }
+  if (found.length) {
+    const total = found.reduce((n, f) => n + f.bytes, 0); let done = 0;
+    for (const f of found) { say(`Reading ${KINDS[f.kind][0]} ${f.name}, ${Math.round(done / total * 100)} %.`); files.set(`m/${f.name}`, await readFile(port, f.name, f, x => progress((done + x * f.bytes) / total), stop)); done += f.bytes; }
+  } else for (let n = 1; n <= BANKS; n++) {
+    say(`Reading bank ${n} of ${BANKS}.`); const sounds = await readBank(port, n, x => progress((n - 1 + x) / BANKS), stop); files.set(`banks/bank-${pad(n).slice(1)}.syx`, joined(sounds.map((s, i) => toSlot(s, n, i))));
+  }
+  $('stop').hidden = true;
+  // The banks as .syx too, which other programs open.
+  for (const [path, bytes] of [...files]) { const bank = BANK_FILE.exec(path), sounds = bank && readBankFile(bytes); if (sounds) files.set(`banks/bank-${pad(+bank[1] + 1).slice(1)}.syx`, joined(sounds.map((s, i) => s && toSlot(s, +bank[1] + 1, i)).filter(Boolean))); }
+  return files;
+}
+const joined = list => { const out = new Uint8Array(list.reduce((n, b) => n + b.length, 0)); let at = 0; for (const b of list) { out.set(b, at); at += b.length; } return out; };
+async function zipOf(files, card, progress = () => {}) {
+  const zip = new ZipWriter(), list = [], skipped = []; let done = 0; const total = files.size + (card?.length ?? 0);
+  for (const [path, bytes] of files) { await zip.add(path, bytes); list.push({path, bytes: bytes.length, crc32: crc32(bytes)}); progress(++done / total); }
+  for (const file of card ?? []) {
+    const path = (file.webkitRelativePath || file.name).split('/').slice(1).join('/') || file.name; progress(++done / total);
+    if (SKIP.test(path)) continue;
+    let bytes; try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { skipped.push(path); continue; }
+    await zip.add(`sd/${path}`, bytes); list.push({path: `sd/${path}`, bytes: bytes.length, crc32: crc32(bytes)});
+  }
+  await zip.add('manifest.json', new TextEncoder().encode(JSON.stringify({format: 'm-librarian-backup', version: 1, made: new Date().toISOString(), firmware: files.size ? device?.firmware : null, firmwareVersion: files.size ? device?.version : null, files: list}, null, 1)));
+  return {blob: zip.finish(), skipped};
+}
+$('backup').onclick = async () => {
+  const answer = await ask(device ? 'Saves everything the M has inside in one zip file: sounds, Multis, user wavetables, Transitions and settings.\n\nThe M cannot hand over its SD card. To have the card in the backup too, put it into this computer and choose its top folder.' :
+    'The M is not connected, so this saves the SD card only. Put it into this computer and choose its top folder. Connect the M first to have in the backup what is inside of it.', 'Choose the SD card…', null, {other: device ? 'Without the card' : null});
+  if (!answer) return;
+  const card = answer === 'other' ? null : await pickCard(); if (answer !== 'other' && !card?.length) return say('No folder was chosen. Nothing was saved.');
+  const save = async (files, progress) => {
+    say('Packing the zip file.'); const {blob, skipped} = await zipOf(files, card, progress), name = `m-backup-${stamp()}.zip`; hand(blob, name);
+    const inside = [inWords([...files.keys()].filter(p => p.startsWith('m/')).map(p => p.slice(2))) || (files.size ? `${files.size} sound banks` : ''), card ? plural(card.filter(f => !SKIP.test(f.webkitRelativePath)).length - skipped.length, 'file') + ' of the SD card' : ''].filter(Boolean).join(', ');
+    say(`Saved ${name}: ${inside}.${skipped.length ? ` ${plural(skipped.length, 'file')} of the card could not be read, for example ${skipped[0]}.` : ''}`, skipped.length > 0);
+  };
+  if (device) return withM(async (port, progress) => save(await readAll(port, x => progress(x * .95)), x => progress(.95 + x * .05)));
+  busy = true; draw(); $('bar').hidden = false;
+  try { await save(new Map(), x => { $('bar').value = x; }); } catch (error) { say(error.message, true); } finally { busy = false; $('bar').hidden = true; draw(); }
+};
+// A backup, or any zip with banks in it: files of the M (sbank0000 to sbank0015), as on an SD card that the M has written, or .syx.
+async function openBackup(blob) {
+  let zip, about = null; const files = new Map(), sets = new Map(); let bad = '';
+  try {
+    zip = await openZip(blob);
+    if (zip.has('manifest.json')) try { about = JSON.parse(new TextDecoder().decode(await zip.get('manifest.json').read())); } catch { /* another program's */ }
+    const all = [...zip.keys()], paths = all.some(p => p.startsWith('m/')) ? all.filter(p => !p.startsWith('sd/')) : all;      // what was in the M; the card only when there is nothing else
+    for (const path of paths) { const name = path.split('/').at(-1).toLowerCase(); if (kindOf(name) && !files.has(name)) files.set(name, zip.get(path)); }
+    for (const [name, file] of files) { const bank = BANK_FILE.exec(name), sounds = bank && +bank[1] < BANKS ? readBankFile(await file.read()) : null; if (sounds?.some(Boolean)) sets.set(+bank[1] + 1, sounds); }
+    for (const path of paths.filter(p => /\.syx$/i.test(p))) for (const x of readSyx(await zip.get(path).read()).sounds) if (x.bank >= 1 && x.bank <= BANKS && !(sets.get(x.bank)?.fixed ?? files.has(`sbank${String(x.bank - 1).padStart(4, '0')}`))) { if (!sets.has(x.bank)) sets.set(x.bank, Array(SLOTS).fill(null)); sets.get(x.bank)[x.slot] ??= x.sound; }
+  } catch (error) { bad = error.message; }
+  if (bad) return say(bad, true);
+  if (!sets.size && !files.size) return say('There is nothing of a Waldorf M in this zip file.', true);
+  const edits = [...sets.keys()].filter(n => banks[n].now.some(Boolean)).length, made = about?.made ? ` from ${new Date(about.made).toLocaleString()}` : '';
+  if (sets.size && !await ask(`${blob.name}\nBackup${made}: ${inWords([...files.keys()]) || plural(sets.size, 'sound bank')}.\n\nOpen its ${plural(sets.size, 'bank')} here?${edits ? ` They take the place of ${plural(edits, 'bank')} that ${edits === 1 ? 'is' : 'are'} open. Undo brings them back.` : ''} The M stays as it is.`, 'Open')) return;
+  backup = files.size ? {from: blob.name, firmware: about?.firmware ?? null, files} : null;
+  change(() => { for (const [n, sounds] of sets) banks[n] = {now: sounds, was: banks[n].was}; const first = Math.min(...sets.keys()); if (sets.size && !sets.has(bank)) { bank = first; $('banks').value = bank; } selected.at.clear(); });
+  say(`Opened ${blob.name}: ${plural(sets.size, 'bank')}.${backup ? ' “Restore to the M” writes the backup back.' : ''}`);
+}
+$('restore').onclick = async () => {
+  const names = [...backup.files.keys()].filter(n => kindOf(n) !== 'settings'), kinds = Object.keys(KINDS).filter(k => names.some(n => kindOf(n) === k)), {firmware} = device;
+  // Another firmware would lose the effects in a file of ours. Bank by bank the sounds are converted.
+  const foreign = backup.firmware === 'dp' && firmware !== 'dp', offered = kinds.filter(k => !(foreign && k === 'bank'));
+  if (firmware === 'stock') return say('Restoring needs Depattern fw or the Tallent Edition on the M. Write the banks one by one instead.', true);
+  const chosen = await ask(`Write ${backup.from} back to the M? What the M has now is saved as a zip file first. Then these take its place:${foreign ? '\n\nThe sounds are left out, because this M runs another firmware than the backup. Write them bank by bank: then they are converted.' : ''}`, 'Back up, then restore', null, {choices: offered.map(k => [k, inWords(names.filter(n => kindOf(n) === k))])});
+  if (!chosen) return; if (!chosen.length) return say('Nothing was chosen.');
+  await withM(async (port, progress) => {
+    const id = await identify(port); if (!id) throw new Error('The M does not answer. Nothing was changed.');
+    if (id.firmware !== firmware) { device = id; throw new Error('The M runs another firmware now. Try again.'); }
+    const now = await readAll(port, x => progress(x / 2)), {blob} = await zipOf(now, null); hand(blob, `m-backup-before-restore-${stamp()}.zip`);
+    const work = []; for (const name of names.filter(n => chosen.includes(kindOf(n)))) { const bytes = await backup.files.get(name).read(), old = now.get(`m/${name}`); if (!old || old.length !== bytes.length || crc32(old) !== crc32(bytes)) work.push([name, bytes]); }
+    if (!work.length) return say('The M has all of this already.');
+    let done = 0; for (const [name, bytes] of work) { say(`Writing ${name}, ${done + 1} of ${work.length}. Leave the M on.`); await writeFile(port, name, bytes, x => progress(.5 + (done + x) / work.length / 2)); done++; const bank = BANK_FILE.exec(name), sounds = bank && readBankFile(bytes); if (sounds) banks[+bank[1] + 1].was = sounds; }
+    saveSoon(); say(`Restored ${inWords(work.map(([name]) => name))}. Switch the M off and on, so that it plays them. The settings were left as they are.`);
+  });
+};
 
 // ---- the M
 async function openPort() {

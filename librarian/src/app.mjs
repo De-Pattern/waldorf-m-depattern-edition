@@ -1,19 +1,26 @@
 import {BANKS, FIRMWARE, SLOTS, converted, detuned, effectOf, nameOf, placed, readSyx, renamed, same, shaped, toSlot} from './core.mjs';
 import {audition, identify, readBank, writeSlot} from './device.mjs';
+import {BANK_FILE, M_FILES, crc32, kindOf, lookFile, readBankFile, readFile, writeFile} from './files.mjs';
+import {ZipWriter, openZip} from './zip.mjs';
 const $ = id => document.getElementById(id);
 // banks[1..16]: {now, was}. `was` is what the M had when it was read or written last; null when it is not known.
 let banks = Array.from({length: BANKS + 1}, () => ({now: Array(SLOTS).fill(null), was: null})), library = [], bank = 1, nextId = 1;
 let selected = {where: 'bank', at: new Set(), last: 0}, access = null, device = null, busy = false, stopped = false, shown = [];
 const past = [], future = [];
+let backup = null;            // a backup that is open: {from, files: name to a file of the zip}
 
 const say = (text, bad = false) => { $('status').textContent = text; $('status').className = bad ? 'bad' : ''; };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-function ask(text, yes, value = null) {
-  const box = $('ask'), field = box.querySelector('input'), [no, go] = box.querySelectorAll('button');
-  box.querySelector('p').textContent = text; go.textContent = yes; field.hidden = value === null; field.value = value ?? '';
+// Asks. With `value` a line of text, with `other` a second way to say yes, with `choices` a list to tick: [name, text].
+function ask(text, yes, value = null, {other = null, choices = null} = {}) {
+  const box = $('ask'), field = $('answer'), list = box.querySelector('ul'), [no, second, go] = box.querySelectorAll('button');
+  box.querySelector('p').textContent = text; go.textContent = yes; field.hidden = value === null; field.value = value ?? ''; second.hidden = !other; second.textContent = other ?? '';
+  list.hidden = !choices;
+  list.replaceChildren(...(choices ?? []).map(([name, label]) => { const li = document.createElement('li'), l = document.createElement('label'), tick = Object.assign(document.createElement('input'), {type: 'checkbox', checked: true, value: name}); l.append(tick, label); li.append(l); return li; }));
   return new Promise(resolve => {
     const end = answer => { box.oncancel = field.onkeydown = null; box.close(); resolve(answer); };
-    no.onclick = () => end(null); go.onclick = () => end(value === null ? true : field.value);
+    no.onclick = () => end(null); second.onclick = () => end('other');
+    go.onclick = () => end(choices ? [...list.querySelectorAll(':checked')].map(t => t.value) : value === null ? true : field.value);
     box.oncancel = event => { event.preventDefault(); end(null); };
     field.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); go.click(); } };
     box.showModal(); if (value !== null) field.select();
@@ -86,6 +93,7 @@ function draw() {
   }));
   if (!library.length) $('list').append(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Open .syx files, or drop them here. Sounds stay in this browser.'}));
   const some = chosen().length;
+  $('backup').disabled = busy; $('restore').hidden = !backup; $('restore').disabled = busy || !device;
   $('read').disabled = busy || !device; $('write').disabled = busy || !device || !changes; $('write').textContent = changes ? `Write ${plural(changes, 'change')} to the M` : 'Write changes to the M';
   $('play').disabled = busy || !device || !some; $('rename').disabled = busy || !some; $('keep').disabled = busy || selected.where !== 'bank' || !some;
   $('revert').disabled = busy || selected.where !== 'bank' || !banks[bank].was || ![...selected.at].some(changed);
@@ -159,10 +167,13 @@ const stamp = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000
 const suffix = () => ({dp: 'depattern', tallent: 'tallent', stock: 'waldorf'})[$('target').value];
 $('savebank').onclick = () => download(banks[bank].now.map((sound, i) => ({sound, i})).filter(x => x.sound), `m-bank-${bank}-${suffix()}-${stamp()}.syx`);
 $('savesel').onclick = () => { const list = chosen(); download(list, list.length === 1 ? `${(nameOf(list[0].sound).replace(/[^\w -]/g, '') || 'sound').trim()}-${suffix()}.syx` : `m-sounds-${suffix()}-${stamp()}.syx`); };
-async function openFiles(files) {
+async function openFiles(all) {
+  const zips = all.filter(f => /\.zip$/i.test(f.name)), files = all.filter(f => !zips.includes(f));
+  for (const zip of zips) await openBackup(zip);
+  if (!files.length) return;
   let count = 0, other = 0; const found = [];
   for (const file of files) { const r = readSyx(new Uint8Array(await file.arrayBuffer())); other += r.other; count += r.sounds.length; found.push(...placed(r.sounds).sort((a, b) => a.bank - b.bank || a.slot - b.slot).map(x => ({sound: x.sound, from: file.name.replace(/\.syx$/i, '')}))); }
-  if (!count) return say('There are no Waldorf M sounds in that file.', true);
+  if (!count) return say('There are no Waldorf M sounds in this file.', true);
   change(() => { const added = found.map(x => ({...x, id: nextId++})); library.push(...added); $('find').value = ''; $('filter').value = ''; selected = {where: 'lib', at: new Set(added.map(x => x.id)), last: added[0].id}; });
   say(`${plural(count, 'sound')} added to the library${other ? `, ${plural(other, 'other message')} left out` : ''}.`);
 }
@@ -170,6 +181,94 @@ $('open').onclick = () => $('file').click(); $('file').onchange = () => { openFi
 document.ondragover = event => { if (event.dataTransfer?.types.includes('Files')) { event.preventDefault(); $('lib').classList.add('over'); } };
 document.ondragleave = event => { if (!event.relatedTarget) unmark(); };
 document.ondrop = event => { if (event.dataTransfer?.files.length) { event.preventDefault(); unmark(); openFiles([...event.dataTransfer.files]); } };
+
+// ---- everything in one zip
+const SKIP = /(^|\/)(System Volume Information|\$RECYCLE\.BIN|\.Spotlight-V100|\.Trashes|\.fseventsd|\.TemporaryItems)(\/|$)|(^|\/)(\.DS_Store|\._[^/]*|Thumbs\.db|desktop\.ini)$/i;
+const KINDS = {bank: ['sound bank', 'sound banks'], multis: ['bank of Multis', 'banks of Multis'], wavetable: ['user wavetable', 'user wavetables'], transition: ['Transition', 'Transitions'], settings: ['set of settings', 'sets of settings']};
+const inWords = names => Object.entries(KINDS).map(([kind, words]) => [names.filter(n => kindOf(n) === kind).length, words]).filter(([n]) => n).map(([n, words]) => `${n} ${words[n === 1 ? 0 : 1]}`).join(', ');
+const pickCard = () => new Promise(resolve => { const c = $('card'); c.value = ''; c.onchange = () => resolve([...c.files]); c.oncancel = () => resolve(null); c.click(); });
+function hand(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+
+// Every file that the M has, or from a firmware that does not hand over files, the sounds of its 16 banks.
+async function readAll(port, progress) {
+  const found = [], files = new Map(), stop = () => stopped; $('stop').hidden = false;
+  say('Looking at what the M has.');
+  try { for (const f of M_FILES) { if (stop()) throw new Error('Stopped. No backup was made.'); const info = await lookFile(port, f.name); if (info) found.push({...f, ...info}); } }
+  catch (error) { if (stopped || device.firmware !== 'stock') throw error; }
+  if (found.length) {
+    const total = found.reduce((n, f) => n + f.bytes, 0); let done = 0;
+    for (const f of found) { say(`Reading ${KINDS[f.kind][0]} ${f.name}, ${Math.round(done / total * 100)} %.`); files.set(`m/${f.name}`, await readFile(port, f.name, f, x => progress((done + x * f.bytes) / total), stop)); done += f.bytes; }
+  } else for (let n = 1; n <= BANKS; n++) {
+    say(`Reading bank ${n} of ${BANKS}.`); const sounds = await readBank(port, n, x => progress((n - 1 + x) / BANKS), stop); files.set(`banks/bank-${pad(n).slice(1)}.syx`, joined(sounds.map((s, i) => toSlot(s, n, i))));
+  }
+  $('stop').hidden = true;
+  // The banks as .syx too, which other programs open.
+  for (const [path, bytes] of [...files]) { const bank = BANK_FILE.exec(path), sounds = bank && readBankFile(bytes); if (sounds) files.set(`banks/bank-${pad(+bank[1] + 1).slice(1)}.syx`, joined(sounds.map((s, i) => s && toSlot(s, +bank[1] + 1, i)).filter(Boolean))); }
+  return files;
+}
+const joined = list => { const out = new Uint8Array(list.reduce((n, b) => n + b.length, 0)); let at = 0; for (const b of list) { out.set(b, at); at += b.length; } return out; };
+async function zipOf(files, card, progress = () => {}) {
+  const zip = new ZipWriter(), list = [], skipped = []; let done = 0; const total = files.size + (card?.length ?? 0);
+  for (const [path, bytes] of files) { await zip.add(path, bytes); list.push({path, bytes: bytes.length, crc32: crc32(bytes)}); progress(++done / total); }
+  for (const file of card ?? []) {
+    const path = (file.webkitRelativePath || file.name).split('/').slice(1).join('/') || file.name; progress(++done / total);
+    if (SKIP.test(path)) continue;
+    let bytes; try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { skipped.push(path); continue; }
+    await zip.add(`sd/${path}`, bytes); list.push({path: `sd/${path}`, bytes: bytes.length, crc32: crc32(bytes)});
+  }
+  await zip.add('manifest.json', new TextEncoder().encode(JSON.stringify({format: 'm-librarian-backup', version: 1, made: new Date().toISOString(), firmware: files.size ? device?.firmware : null, firmwareVersion: files.size ? device?.version : null, files: list}, null, 1)));
+  return {blob: zip.finish(), skipped};
+}
+$('backup').onclick = async () => {
+  const answer = await ask(device ? 'Saves everything the M has inside in one zip file: sounds, Multis, user wavetables, Transitions and settings.\n\nThe M cannot hand over its SD card. To have the card in the backup too, put it into this computer and choose its top folder.' :
+    'The M is not connected, so this saves the SD card only. Put it into this computer and choose its top folder. Connect the M first to have in the backup what is inside of it.', 'Choose the SD card…', null, {other: device ? 'Without the card' : null});
+  if (!answer) return;
+  const card = answer === 'other' ? null : await pickCard(); if (answer !== 'other' && !card?.length) return say('No folder was chosen. Nothing was saved.');
+  const save = async (files, progress) => {
+    say('Packing the zip file.'); const {blob, skipped} = await zipOf(files, card, progress), name = `m-backup-${stamp()}.zip`; hand(blob, name);
+    const inside = [inWords([...files.keys()].filter(p => p.startsWith('m/')).map(p => p.slice(2))) || (files.size ? `${files.size} sound banks` : ''), card ? plural(card.filter(f => !SKIP.test(f.webkitRelativePath)).length - skipped.length, 'file') + ' of the SD card' : ''].filter(Boolean).join(', ');
+    say(`Saved ${name}: ${inside}.${skipped.length ? ` ${plural(skipped.length, 'file')} of the card could not be read, for example ${skipped[0]}.` : ''}`, skipped.length > 0);
+  };
+  if (device) return withM(async (port, progress) => save(await readAll(port, x => progress(x * .95)), x => progress(.95 + x * .05)));
+  busy = true; draw(); $('bar').hidden = false;
+  try { await save(new Map(), x => { $('bar').value = x; }); } catch (error) { say(error.message, true); } finally { busy = false; $('bar').hidden = true; draw(); }
+};
+// A backup, or any zip with banks in it: files of the M (sbank0000 to sbank0015), as on an SD card that the M has written, or .syx.
+async function openBackup(blob) {
+  let zip, about = null; const files = new Map(), sets = new Map(); let bad = '';
+  try {
+    zip = await openZip(blob);
+    if (zip.has('manifest.json')) try { about = JSON.parse(new TextDecoder().decode(await zip.get('manifest.json').read())); } catch { /* another program's */ }
+    const all = [...zip.keys()], paths = all.some(p => p.startsWith('m/')) ? all.filter(p => !p.startsWith('sd/')) : all;      // what was in the M; the card only when there is nothing else
+    for (const path of paths) { const name = path.split('/').at(-1).toLowerCase(); if (kindOf(name) && !files.has(name)) files.set(name, zip.get(path)); }
+    for (const [name, file] of files) { const bank = BANK_FILE.exec(name), sounds = bank && +bank[1] < BANKS ? readBankFile(await file.read()) : null; if (sounds?.some(Boolean)) sets.set(+bank[1] + 1, sounds); }
+    for (const path of paths.filter(p => /\.syx$/i.test(p))) for (const x of readSyx(await zip.get(path).read()).sounds) if (x.bank >= 1 && x.bank <= BANKS && !(sets.get(x.bank)?.fixed ?? files.has(`sbank${String(x.bank - 1).padStart(4, '0')}`))) { if (!sets.has(x.bank)) sets.set(x.bank, Array(SLOTS).fill(null)); sets.get(x.bank)[x.slot] ??= x.sound; }
+  } catch (error) { bad = error.message; }
+  if (bad) return say(bad, true);
+  if (!sets.size && !files.size) return say('There is nothing of a Waldorf M in this zip file.', true);
+  const edits = [...sets.keys()].filter(n => banks[n].now.some(Boolean)).length, made = about?.made ? ` from ${new Date(about.made).toLocaleString()}` : '';
+  if (sets.size && !await ask(`${blob.name}\nBackup${made}: ${inWords([...files.keys()]) || plural(sets.size, 'sound bank')}.\n\nOpen its ${plural(sets.size, 'bank')} here?${edits ? ` They take the place of ${plural(edits, 'bank')} that ${edits === 1 ? 'is' : 'are'} open. Undo brings them back.` : ''} The M stays as it is.`, 'Open')) return;
+  backup = files.size ? {from: blob.name, firmware: about?.firmware ?? null, files} : null;
+  change(() => { for (const [n, sounds] of sets) banks[n] = {now: sounds, was: banks[n].was}; const first = Math.min(...sets.keys()); if (sets.size && !sets.has(bank)) { bank = first; $('banks').value = bank; } selected.at.clear(); });
+  say(`Opened ${blob.name}: ${plural(sets.size, 'bank')}.${backup ? ' “Restore to the M” writes the backup back.' : ''}`);
+}
+$('restore').onclick = async () => {
+  const names = [...backup.files.keys()].filter(n => kindOf(n) !== 'settings'), kinds = Object.keys(KINDS).filter(k => names.some(n => kindOf(n) === k)), {firmware} = device;
+  // Another firmware would lose the effects in a file of ours. Bank by bank the sounds are converted.
+  const foreign = backup.firmware === 'dp' && firmware !== 'dp', offered = kinds.filter(k => !(foreign && k === 'bank'));
+  if (firmware === 'stock') return say('Restoring needs Depattern fw or the Tallent Edition on the M. Write the banks one by one instead.', true);
+  const chosen = await ask(`Write ${backup.from} back to the M? What the M has now is saved as a zip file first. Then these take its place:${foreign ? '\n\nThe sounds are left out, because this M runs another firmware than the backup. Write them bank by bank: then they are converted.' : ''}`, 'Back up, then restore', null, {choices: offered.map(k => [k, inWords(names.filter(n => kindOf(n) === k))])});
+  if (!chosen) return; if (!chosen.length) return say('Nothing was chosen.');
+  await withM(async (port, progress) => {
+    const id = await identify(port); if (!id) throw new Error('The M does not answer. Nothing was changed.');
+    if (id.firmware !== firmware) { device = id; throw new Error('The M runs another firmware now. Try again.'); }
+    const now = await readAll(port, x => progress(x / 2)), {blob} = await zipOf(now, null); hand(blob, `m-backup-before-restore-${stamp()}.zip`);
+    const work = []; for (const name of names.filter(n => chosen.includes(kindOf(n)))) { const bytes = await backup.files.get(name).read(), old = now.get(`m/${name}`); if (!old || old.length !== bytes.length || crc32(old) !== crc32(bytes)) work.push([name, bytes]); }
+    if (!work.length) return say('The M has all of this already.');
+    let done = 0; for (const [name, bytes] of work) { say(`Writing ${name}, ${done + 1} of ${work.length}. Leave the M on.`); await writeFile(port, name, bytes, x => progress(.5 + (done + x) / work.length / 2)); done++; const bank = BANK_FILE.exec(name), sounds = bank && readBankFile(bytes); if (sounds) banks[+bank[1] + 1].was = sounds; }
+    saveSoon(); say(`Restored ${inWords(work.map(([name]) => name))}. Switch the M off and on, so that it plays them. The settings were left as they are.`);
+  });
+};
 
 // ---- the M
 async function openPort() {

@@ -46,6 +46,8 @@ jobs:
           - {name: Windows, runner: ubuntu-latest, files: win32-x64}
           - {name: Linux, runner: ubuntu-latest, files: linux-x64}
           - {name: macOS-Apple-silicon, runner: macos-latest, files: darwin-arm64}
+    # GitHub has too few machines with macOS at times. A release does not wait for one.
+    continue-on-error: ${{ matrix.runner == 'macos-latest' }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7

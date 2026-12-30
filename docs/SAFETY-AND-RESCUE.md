@@ -17,8 +17,8 @@ unusable. Take that seriously: keep the power on.
 
 ## Before you install
 
-1. Save your sound banks with the [librarian](https://de-pattern.github.io/waldorf-m-depattern-edition/). Save your Multis on the SD
-   card from the System pages.
+1. Press **Back up everything** in the [librarian](https://de-pattern.github.io/waldorf-m-depattern-edition/). With the SD card in the
+   computer, choose its folder too.
 2. Download [firmware 1.11 from Waldorf](https://waldorfmusic.com/my-hardware-m-firmware-updates/) and keep it. It is your way back.
 3. Have a FAT32 SD card of 32 GB or less that the M reads.
 

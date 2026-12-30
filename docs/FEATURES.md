@@ -49,6 +49,8 @@ the Tallent Edition load with Carter for Spiral, Grains for Crystal and Hall for
 
 - Reads and writes the 16 banks. Before a write it saves the old bank as a file, and it reads every sound back.
 - A library with search and filters, drag and drop, rename, undo and redo.
+- Back up everything: the banks, Multis, user wavetables, Transitions and settings of the M, and the SD card when it is in the
+  computer, in one zip file that the librarian opens and writes back.
 - Play sends a sound to the edit buffer and stores nothing.
 - Works with this firmware, the Tallent Edition and Waldorf 1.11, and converts sounds between them. It says what gets lost.
 
