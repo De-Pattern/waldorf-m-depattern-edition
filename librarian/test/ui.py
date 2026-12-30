@@ -1,6 +1,6 @@
 import sys
 from playwright.sync_api import sync_playwright
-U='file:///home/claude/m/lib/dist/m-librarian.html'
+U='file:///home/claude/m/te/librarian/dist/m-librarian.html'
 def st(p):return p.inner_text('#status')
 def wait(p,t):p.wait_for_function('t=>document.getElementById("status").textContent.includes(t)',arg=t,timeout=60000)
 with sync_playwright() as w:

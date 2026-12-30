@@ -5,6 +5,13 @@ Minor: features. Patch: fixes.
 
 Versions of the Depattern Edition count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
+## M Librarian 0.4.0 — 2026-12-30
+
+### Changed
+
+- A new look for the librarian and the installer page, from one file (`web/look/look.css`). The librarian has a version of its own from
+  here on, in `librarian/VERSION`.
+
 ## 0.3.0 — 2026-12-30 (not yet run on hardware)
 
 ### Added

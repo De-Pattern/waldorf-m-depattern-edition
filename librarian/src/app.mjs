@@ -58,14 +58,22 @@ function travel(from, to) {
 const badge = s => [effectOf(s), shaped(s) ? 'Env' : '', detuned(s) ? 'Det' : ''].filter(Boolean).join(' ');
 const changed = i => { const {now, was} = banks[bank]; return now[i] && (!was || !same(now[i], was[i])); };
 function span(kind, text) { const e = document.createElement('span'); e.className = kind; e.textContent = text; return e; }
+const COLUMN = 32, slots = [], pad = n => String(n).padStart(3, '0');
 function draw() {
   const {now} = banks[bank], any = now.some(Boolean), grid = $('grid'), changes = now.filter((s, i) => changed(i)).length;
   $('blank').hidden = any;
-  if (!grid.children.length) for (let i = 0; i < SLOTS; i++) { const e = document.createElement('div'); e.className = 'slot'; e.draggable = true; e.dataset.i = i; e.role = 'option'; grid.append(e); }
+  if (!slots.length) for (let i = 0; i < SLOTS; i++) {
+    if (i % COLUMN === 0) {              // four boxes of 32 sounds
+      const col = document.createElement('div'); col.className = 'col box'; col.role = 'presentation';
+      col.append(Object.assign(span('tag', `${pad(i + 1)}–${pad(i + COLUMN)}`), {ariaHidden: 'true'})); col.firstChild.style.display = 'block'; grid.append(col);
+    }
+    const e = document.createElement('div'); e.className = 'slot'; e.draggable = true; e.dataset.i = i; e.role = 'option'; grid.lastChild.append(e); slots.push(e);
+  }
+  $('bankname').textContent = `Bank ${bank}`; $('bankinfo').textContent = any ? `${plural(now.filter(Boolean).length, 'sound')}${changes ? `, ${changes} changed` : ''}` : '';
   now.forEach((s, i) => {
-    const e = grid.children[i], on = selected.where === 'bank' && selected.at.has(i);
+    const e = slots[i], on = selected.where === 'bank' && selected.at.has(i);
     e.className = `slot${on ? ' sel' : ''}${changed(i) ? ' changed' : ''}`; e.ariaSelected = on;
-    e.replaceChildren(span('n', String(i + 1).padStart(3, '0')), span('name', s ? nameOf(s) || '(no name)' : ''), span('fx', s ? badge(s) : '')); e.title = s ? nameOf(s) : '';
+    e.replaceChildren(span('n', pad(i + 1)), span('name', s ? nameOf(s) || '(no name)' : ''), span('fx', s ? badge(s) : '')); e.title = s ? nameOf(s) : '';
   });
   const text = $('find').value.toLowerCase(), wanted = $('filter').value;
   shown = library.filter(({sound: s}) => nameOf(s).toLowerCase().includes(text) &&
@@ -145,7 +153,7 @@ function download(list, name) {
   const parts = list.map(({sound, i}, k) => { const c = converted(sound, target); if (c.lost.length) lost.push(`${nameOf(sound)}: ${c.lost.join(', ')}`); return toSlot(c.sound, bank, i ?? k); });
   const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, {type: 'application/octet-stream'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); };
   if (!lost.length) return save(), say(`Saved ${name}.`);
-  return ask(`${plural(lost.length, 'sound')} change for ${FIRMWARE[target]}:\n\n${lost.slice(0, 8).join('\n')}${lost.length > 8 ? `\nand ${lost.length - 8} more` : ''}`, 'Save anyway').then(yes => { if (yes) { save(); say(`Saved ${name}.`); } });
+  return ask(`${plural(lost.length, 'sound')} ${lost.length === 1 ? 'changes' : 'change'} for ${FIRMWARE[target]}:\n\n${lost.slice(0, 8).join('\n')}${lost.length > 8 ? `\nand ${lost.length - 8} more` : ''}`, 'Save anyway').then(yes => { if (yes) { save(); say(`Saved ${name}.`); } });
 }
 const stamp = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[T:]/g, '-');
 const suffix = () => ({dp: 'depattern', tallent: 'tallent', stock: 'waldorf'})[$('target').value];
@@ -213,7 +221,7 @@ $('write').onclick = async () => {
     const work = banks[n].now.map((sound, i) => ({sound, i})).filter(x => x.sound && !same(converted(x.sound, firmware).sound, before[x.i]));
     if (!work.length) { banks[n].was = before; banks[n].now = banks[n].now.map((s, i) => s ?? before[i]); saveSoon(); return say('The M has these sounds already.'); }
     const lost = work.map(x => ({x, lost: converted(x.sound, firmware).lost})).filter(y => y.lost.length);
-    if (!await ask(`Replace ${plural(work.length, 'sound')} in bank ${n} of the M? The old bank is saved as a file first.${lost.length ? `\n\n${plural(lost.length, 'sound')} change for ${FIRMWARE[firmware]}, for example ${nameOf(lost[0].x.sound)}: ${lost[0].lost.join(', ')}.` : ''}`, 'Replace')) return say('Nothing was changed.');
+    if (!await ask(`Replace ${plural(work.length, 'sound')} in bank ${n} of the M? The old bank is saved as a file first.${lost.length ? `\n\n${plural(lost.length, 'sound')} ${lost.length === 1 ? 'changes' : 'change'} for ${FIRMWARE[firmware]}, for example ${nameOf(lost[0].x.sound)}: ${lost[0].lost.join(', ')}.` : ''}`, 'Replace')) return say('Nothing was changed.');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(before.map((s, i) => toSlot(s, n, i)))); a.download = `m-bank-${n}-backup-${stamp()}.syx`; a.click();
     say('Writing. Leave the M on.'); let done = 0;
     banks[n].was = before;

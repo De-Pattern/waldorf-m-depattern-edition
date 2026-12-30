@@ -1,0 +1,37 @@
+/* The look of both pages: graphite, one maroon, grain over everything, and shadows made of pixels.
+   librarian/build.mjs and tools/package_release.py put this file into the pages. */
+:root{color-scheme:dark;
+--bg:#0a0a0b;--box:#121113;--well:#0d0c0e;--raise:#1a181b;--line:#2a262a;--line2:#3b343a;
+--text:#ece8e8;--dim:#9b9296;
+--maroon:#7f2f3e;--maroon-hi:#98404f;--maroon-lo:#2c1418;--pale:#d3a6ab;
+--shade:#642834;
+--mono:ui-monospace,"JetBrains Mono","Cascadia Mono","SF Mono",Consolas,"Liberation Mono",monospace;
+--sans:"Inter","Segoe UI Variable Text",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .96 .9 .9 0 0 -.72'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);isolation:isolate;-webkit-font-smoothing:antialiased}
+/* Grain: one tile over the whole window, which takes no clicks. */
+body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background:var(--grain);opacity:.13}
+/* A box, and its shadow of pixels: every second one close by, every fourth further out. The box itself must not clip. */
+.box{position:relative;background:var(--box);border:1px solid var(--line)}
+.box::before,.box::after{content:"";position:absolute;z-index:-1;pointer-events:none;image-rendering:pixelated}
+.box::before{inset:5px -5px -5px 5px;background:conic-gradient(var(--shade) 25%,#0000 0 50%,var(--shade) 0 75%,#0000 0) 0 0/4px 4px}
+.box::after{inset:10px -9px -9px 10px;background:conic-gradient(var(--shade) 25%,#0000 0) 0 0/4px 4px;opacity:.75}
+button,select,input{font:inherit;color:inherit;background:var(--raise);border:1px solid var(--line2);border-radius:0}
+button{cursor:pointer}
+button:hover:not(:disabled),select:hover:not(:disabled){border-color:var(--maroon-hi);background:#211c20}
+button:active:not(:disabled){transform:translate(1px,1px)}
+button:disabled,select:disabled{color:#6d6569;border-color:var(--line);background:var(--box);cursor:default}
+.main{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.main:hover:not(:disabled){background:var(--maroon-hi);border-color:var(--maroon-hi)}
+.main:disabled{background:var(--maroon-lo);border-color:var(--maroon-lo);color:#a3858b}
+a{color:var(--pale);text-decoration-thickness:1px;text-underline-offset:.25em}a:hover{color:#fff}
+:focus-visible{outline:2px solid var(--pale);outline-offset:2px}
+::selection{background:var(--maroon);color:#fff}
+progress{appearance:none;height:8px;border:1px solid var(--line2);background:var(--well)}
+progress::-webkit-progress-bar{background:var(--well)}
+progress::-webkit-progress-value{background:conic-gradient(var(--maroon-hi) 25%,var(--maroon) 0 50%,var(--maroon-hi) 0 75%,var(--maroon) 0) 0 0/4px 4px}
+progress::-moz-progress-bar{background:var(--maroon-hi)}
+*{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){button:active:not(:disabled){transform:none}}

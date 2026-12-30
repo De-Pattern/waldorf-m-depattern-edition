@@ -38,11 +38,11 @@ make pages PREFIX=/path/to/arm-none-eabi- DSP_PREFIX=/path/to/arm-none-eabi-
 
 This makes the patch, `site/index.html` (the librarian) and `site/patcher.html` (the installer). Both images are built with GCC 14.2.
 `make check` and `make release` need Waldorf's zip file, as in the Tallent Edition; its own
-[README](README-tallent-edition.md) explains them. A push to `main` publishes `site/`, and a new number in `VERSION` with notes in
-`docs/releases/` makes a release.
+[README](README-tallent-edition.md) explains them. A push to `main` publishes `site/`, and a new number in `VERSION` (the firmware) or `librarian/VERSION`
+with notes in `docs/releases/` makes a release.
 
 - `src/`, `include/`: the firmware. `src/dsp/` runs in the DSPs.
-- `web/`: the installer. `librarian/`: M Librarian and its desktop shell.
+- `web/`: the installer. `librarian/`: M Librarian and its desktop shell. `web/look/`: the look of both pages.
 - `tests/emulation/`: the emulators and tests. They need firmware files of your own and have the paths of the machine they
   were written on.
 

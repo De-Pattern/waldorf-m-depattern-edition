@@ -28,6 +28,7 @@ MODULES = ('patcher', 'update', 'sounds', 'app')
 SOUNDS = ROOT / 'tallent-edition-sounds.syx'
 SCRIPT_MARKER = '<!-- PATCHER_SCRIPT -->'
 VERSION_MARKER = '{{VERSION}}'
+LOOK_MARKER = '/*LOOK*/'
 
 
 def scope(name):
@@ -71,6 +72,7 @@ def main():
               f'<script id="sounds-data" type="text/plain">{deflated(SOUNDS.read_bytes())}</script>\n'
               f'<script type="module">\n{script}\n</script>')
     template = (web / 'patcher.template.html').read_text()
+    template = template.replace(LOOK_MARKER, (web / 'look/look.css').read_text())
     if template.count(SCRIPT_MARKER) != 1 or VERSION_MARKER not in template:
         sys.exit('the page template needs one script marker and the version')
     html = template.replace(VERSION_MARKER, version).replace(SCRIPT_MARKER, script)

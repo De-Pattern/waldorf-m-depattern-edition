@@ -1,11 +1,11 @@
-# Makes the release of the version in VERSION, once: the desktop librarian for three systems, the installer page and the patch.
-# A release needs docs/releases/<version>.md. None of Waldorf's firmware is in it.
+# Makes a release, once, for a new number in VERSION (the firmware) or in librarian/VERSION (the librarian). Each has the desktop
+# librarian for three systems and the installer page. It needs docs/releases/<version>.md or docs/releases/librarian-<version>.md. None of Waldorf's firmware is in it.
 name: Release
 
 on:
   push:
     branches: [main]
-    paths: [VERSION, docs/releases/**, .github/workflows/release.yml]
+    paths: [VERSION, librarian/VERSION, docs/releases/**, .github/workflows/release.yml]
   workflow_dispatch:
 
 permissions:
@@ -20,14 +20,22 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       wanted: ${{ steps.look.outputs.wanted }}
-      version: ${{ steps.look.outputs.version }}
+      tag: ${{ steps.look.outputs.tag }}
+      notes: ${{ steps.look.outputs.notes }}
+      title: ${{ steps.look.outputs.title }}
     steps:
       - uses: actions/checkout@v7
       - id: look
         run: |
-          version=$(cat VERSION)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ -f "docs/releases/$version.md" ] && ! gh release view "v$version" > /dev/null 2>&1; then echo wanted=yes >> "$GITHUB_OUTPUT"; fi
+          look() {          # tag, notes, title
+            if [ -f "$2" ] && ! gh release view "$1" > /dev/null 2>&1; then
+              printf 'wanted=yes\ntag=%s\nnotes=%s\ntitle=%s\n' "$1" "$2" "$3" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          }
+          firmware=$(cat VERSION) librarian=$(cat librarian/VERSION)
+          look "v$firmware" "docs/releases/$firmware.md" "Depattern Edition $firmware"
+          look "librarian-v$librarian" "docs/releases/librarian-$librarian.md" "M Librarian $librarian"
 
   app:
     needs: look
@@ -45,8 +53,7 @@ jobs:
         env:
           FILES: ${{ matrix.files }}
           NAME: ${{ matrix.name }}
-          VERSION: ${{ needs.look.outputs.version }}
-        run: librarian/pack.sh "$FILES" "$NAME" "$VERSION" "$ELECTRON"
+        run: librarian/pack.sh "$FILES" "$NAME" "$(cat librarian/VERSION)" "$ELECTRON"
       - uses: actions/upload-artifact@v6
         with:
           name: app-${{ matrix.name }}
@@ -62,9 +69,11 @@ jobs:
           path: apps
           merge-multiple: true
       - env:
-          VERSION: ${{ needs.look.outputs.version }}
+          TAG: ${{ needs.look.outputs.tag }}
+          NOTES: ${{ needs.look.outputs.notes }}
+          TITLE: ${{ needs.look.outputs.title }}
         run: |
           cp site/index.html apps/m-librarian.html
           cp site/patcher.html apps/waldorf-m-depattern-edition-patcher.html
           (cd apps && sha256sum * > SHA256SUMS.txt)
-          gh release create "v$VERSION" apps/* --target "$GITHUB_SHA" --title "Depattern Edition $VERSION" --notes-file "docs/releases/$VERSION.md" --latest
+          gh release create "$TAG" apps/* --target "$GITHUB_SHA" --title "$TITLE" --notes-file "$NOTES" --latest
