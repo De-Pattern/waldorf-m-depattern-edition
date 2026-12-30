@@ -62,11 +62,11 @@ def dressed(page, look):
     fonts = ''.join(face.format(name, weight, data_uri(look / 'fonts' / file, 'font/woff2')) for name, weight, file in (
         ('Space Grotesk', 700, 'space-grotesk-latin-700-normal.woff2'),
         ('JetBrains Mono', 500, 'jetbrains-mono-latin-500-normal.woff2')))
-    shots = {name: data_uri(look / f'screens/{name}.png', 'image/png') for name in ('env', 'osc', 'fx', 'sys')}
+    shots = {name: data_uri(look / f'screens/{name}.gif', 'image/gif') for name in ('env', 'wave', 'carter', 'water')}
     mark = (look / 'icons/icon.svg').read_text()
     icon = f'<link rel="icon" href="{data_uri(look / "icons/icon.svg", "image/svg+xml")}">'
     for marker, text in ((LOOK_MARKER, (look / 'look.css').read_text()), ('/*FONTS*/', fonts), ('<!-- ICON -->', icon),
-                         ('<!-- MARK -->', mark.replace('<svg ', '<svg aria-hidden="true" ')), ('{{SHOT_ENV}}', shots['env']),
+                         ('<!-- MARK -->', mark.replace('<svg ', '<svg aria-hidden="true" ')), ('{{SHOT_ENV}}', data_uri(look / 'screens/still.png', 'image/png')),
                          ('{{SHOTS}}', json.dumps(shots))):
         if page.count(marker) != 1:
             sys.exit(f'the page template needs {marker} once')
