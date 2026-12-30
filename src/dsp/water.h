@@ -9,8 +9,8 @@ constexpr int BANDS = 8;
 
 struct Settings {
 	float depth;		/* 0 to 127: where the lowest band lies. What is below stays dry */
-	float flow;		/* 0 to 127: how many drops fall by themselves. At 0 only the sound opens the bands */
-	float bend;		/* -64 to 63: how far a drop climbs or falls while it rings */
+	float bubble;		/* 0 to 127: how many drops fall, how much is heard of them and how far they move. 0 is none */
+	float bend;		/* -64 to 63: where the bands lie; a drop climbs or falls there while it rings */
 	float size;		/* 0 to 127: how long a drop rings */
 	float spread;		/* 0 to 127: how far from the middle a drop may fall */
 };

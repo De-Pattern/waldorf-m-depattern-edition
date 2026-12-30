@@ -22,7 +22,7 @@ Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except
 ## Modulation
 
 - **Detune as a destination** (OSC>DetuneMod): a source and an amount for each oscillator, up to a semitone each way.
-- **MODCTR starts at MAX**, and MAX comes right after Off when you turn the dial.
+- **MODCTR starts at MAX**. On every dial that chooses a modulation source or control, MAX comes right after Off.
 
 ## Effects
 
@@ -31,6 +31,7 @@ Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except
 | Carter | Spiral | A delay with 12 taps on a grid of 3 by 4. WALK moves through the grid. |
 | Grains | Crystal | A granular delay with three grains at a time: PITCH, SCATTER, SIZE. |
 | Vocoder | Room | 12 bands with a carrier of its own: PITCH, DECAY, FORMANT, NOISE. |
+| Water | (new) | The sound plays through eight narrow bands that its own swells open, after WATER of FASCIA in RIFT. BUBBLE adds drops, from none at 0 to a stream; DEPTH, BEND, SIZE and SPREAD shape them. What lies below DEPTH stays dry. |
 
 Hall stays. By an estimate from an emulator, none of the three costs more processor time than the one it replaces. Sounds of
 the Tallent Edition load with Carter for Spiral, Grains for Crystal and Hall for Room.
@@ -62,4 +63,4 @@ the Tallent Edition load with Carter for Spiral, Grains for Crystal and Hall for
 
 - One curve for each of the Wave and Free envelopes, not one for each stage: the sound has no room left for more.
 - The picture of an envelope does not show PUNCH and curves.
-- Not yet run on a real M. See [SAFETY-AND-RESCUE.md](SAFETY-AND-RESCUE.md).
+- An earlier version runs on a real M. 0.5.0 has run in emulators only. See [SAFETY-AND-RESCUE.md](SAFETY-AND-RESCUE.md).

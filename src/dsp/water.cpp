@@ -24,7 +24,7 @@ constexpr float SWELL_MOST = 4, SWELL_DROP = 2.5f;
 constexpr float DROPS_MOST = 0.02f;			/* chance in a block and band: 50 in a second */
 constexpr float DROP_LONG = 0.0022f, DROP_OCTAVES = 5;	/* the part that a block takes away: 180 to 6 ms */
 constexpr float HIGH_SHORTER = 0.22f;			/* a high drop is a small one */
-constexpr float OPENS = 0.45f, DROP_LEVEL = 3;
+constexpr float OPENS = 0.45f, DROP_LEVEL = 3, OWN_MOST = 0.85f;
 constexpr float BEND_OCTAVES = 1.0f / 64, STEP_MOST = 1.5f;
 constexpr float LEVEL_PART = 0.004f, LEVEL_MOST = 5, SILENCE = 1e-7f;
 constexpr float PEAK_FALLS = 0.998f, OVER = 1.25f;	/* 200 ms; how far a drop may go over the input */
@@ -60,7 +60,8 @@ void clear(State &s)
 void run(State &s, const float *in, shared::Sides out, const Settings &to)
 {
 	const float base = LOWEST * fastpow2(to.depth * (DEPTH_OCTAVES / STEPS));
-	const float flow = to.flow * (1 / STEPS), chance = flow * flow * DROPS_MOST, own = fminf(flow * 3, 0.85f);
+	const float bubble = to.bubble * (1 / STEPS), chance = bubble * bubble * DROPS_MOST, own = bubble * OWN_MOST;
+	const float moves = fminf(bubble * 2, 1);
 	const float fall = DROP_LONG * fastpow2((1 - to.size * (1 / STEPS)) * DROP_OCTAVES);
 	const float bend = to.bend * BEND_OCTAVES, spread = to.spread * (1 / STEPS);
 	float skin[HALF], half[2][HALF], body[HALF], skin_sum = 0, wet_sum = 0;
@@ -119,7 +120,7 @@ void run(State &s, const float *in, shared::Sides out, const Settings &to)
 		const float side = b.place * spread;
 		const float left_step = (gain * (1 - side) - b.gain[0]) * (1.0f / HALF);
 		const float right_step = (gain * (1 + side) - b.gain[1]) * (1.0f / HALF);
-		const float there = fminf(b.step * ABOVE * (1 + bend * (1 - b.drop)), STEP_MOST);
+		const float there = fminf(b.step * ABOVE * (1 + bend * (1 - b.drop * moves)), STEP_MOST);
 		float left = b.gain[0], right = b.gain[1];
 
 		b.moved += (there - b.moved) * 0.5f;

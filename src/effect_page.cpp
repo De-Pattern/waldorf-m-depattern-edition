@@ -38,8 +38,12 @@ static int rest_of(int type, int setting)
 
 static int default_of(int type, int setting)
 {
+	/* Water has settings of its own to begin with: a little of it all. */
+	static const uint8_t water[EFFECT_KNOBS] = {EFFECT_WATER, 50, 16, EFFECT_CENTRE, EFFECT_CENTRE + 20, 70, 60};
 	const int rest = rest_of(type, setting);
 
+	if (type == EFFECT_WATER && setting < EFFECT_KNOBS)
+		return setting == EFFECT_TYPE ? effect_defaults.v[EFFECT_TYPE] : water[setting];
 	return rest != 0 ? rest : effect_defaults.v[setting];
 }
 
@@ -53,13 +57,13 @@ bool effect_param_name(int param, const char **name)
 	/* The first three letters also name the source and the amount of a setting. */
 	static const char names[][NAME_SIZE] = {"TIME", "FEEDBCK", "MIX", "WALK", "DAMPING", "SPREAD",
 						"PITCH", "SCATTER", "SIZE", "SHIMMER", "TONE", "LOWCUT", "DECAY", "FORMANT", "NOISE",
-						"DEPTH", "FLOW", "BEND"};
-	enum { TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD, PITCH, SCATTER, SIZE, SHIMMER, TONE, LOW_CUT, DECAY, FORMANT, NOISE, DEPTH, FLOW, BEND };
+						"DEPTH", "BUBBLE", "BEND"};
+	enum { TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD, PITCH, SCATTER, SIZE, SHIMMER, TONE, LOW_CUT, DECAY, FORMANT, NOISE, DEPTH, BUBBLE, BEND };
 	static const uint8_t used[EFFECT_TYPES][EFFECT_KNOBS - EFFECT_TIME] = {
 		{TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD}, {TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD},
 		{TIME, FEEDBACK, MIX, PITCH, SCATTER, SIZE},
 		{SIZE, FEEDBACK, MIX, SHIMMER, TONE, LOW_CUT}, {PITCH, DECAY, MIX, FORMANT, NOISE, SPREAD},
-		{DEPTH, FLOW, MIX, BEND, SIZE, SPREAD}};
+		{DEPTH, BUBBLE, MIX, BEND, SIZE, SPREAD}};
 	FEATURE_RAM static char mod_names[EFFECT_SLOT_PARAMS - EFFECT_KNOBS][NAME_SIZE];
 	const uint8_t *row = used[current_type()];
 	int n = param - SP_EFFECT, mod = n - EFFECT_KNOBS, pair = mod / 2;

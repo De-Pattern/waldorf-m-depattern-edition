@@ -11,7 +11,7 @@ enum EffectType { EFFECT_OFF, EFFECT_CARTER, EFFECT_GRAINS, EFFECT_HALL, EFFECT_
 enum EffectParam {
 	EFFECT_TYPE,
 	EFFECT_TIME,		/* Hall: Size. Vocoder: Pitch. Water: Depth */
-	EFFECT_FEEDBACK,	/* Vocoder: Decay. Water: Flow */
+	EFFECT_FEEDBACK,	/* Vocoder: Decay. Water: Bubble */
 	EFFECT_MIX,
 	EFFECT_SHIFT,		/* Carter: Walk. Grains: Pitch, from the middle. Hall: Shimmer. Vocoder: Formant, Water: Bend, from the middle */
 	EFFECT_DAMPING,		/* Carter. Grains: Scatter. Hall: Tone, from the middle. Vocoder: Noise. Water: Size */

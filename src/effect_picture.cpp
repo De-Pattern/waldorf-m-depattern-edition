@@ -83,14 +83,25 @@ static void climb_draw(const MainView *view, const int16_t *effect, int32_t wet,
 	}
 }
 
-/* The bands, moved by Formant. */
+/* The bands, moved by Formant, and the drops of Water, which climb with Bend. */
 static void bands_draw(const MainView *view, const int16_t *effect, int32_t wet)
 {
 	for (int band = 0; band < BANDS_SHOWN; band++) {
 		int x = band * BAND_STEP + effect[EFFECT_SHIFT] - EFFECT_CENTRE + BAND_STEP;
 
-		climbing_echo(view, x < 0 ? COLUMNS : x, times(wet, LEVEL_ONE - (band * 7 & 15) * (LEVEL_ONE / 20)), 0,
-			      band & 1 ? COLOR_GOLD : COLOR_YELLOW);
+		int32_t level = times(wet, LEVEL_ONE - (band * 7 & 15) * (LEVEL_ONE / 20));
+
+		if (effect[EFFECT_TYPE] == EFFECT_WATER) {
+			const int bubble = effect[EFFECT_FEEDBACK];
+
+			x = band * BAND_STEP + BAND_STEP;
+			for (int drop = 1; drop <= 3; drop++)	/* smaller and smaller */
+				if ((band * 5 + drop * 3) % 16 * 8 < bubble)
+					climbing_echo(view, x + drop * PIECE_STEP, times(wet, LEVEL_ONE / 8) / drop,
+						      drop * (effect[EFFECT_SHIFT] - EFFECT_CENTRE) / 6, COLOR_WHITE);
+			level = times(level, LEVEL_ONE - bubble * (LEVEL_ONE / 200));
+		}
+		climbing_echo(view, x < 0 ? COLUMNS : x, level, 0, band & 1 ? COLOR_GOLD : COLOR_YELLOW);
 	}
 }
 

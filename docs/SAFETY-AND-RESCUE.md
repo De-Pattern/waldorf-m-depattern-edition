@@ -1,6 +1,6 @@
 # Safety and rescue
 
-**This firmware has run in emulators only, not yet on a real M.** You install it at your own risk.
+**An earlier version of this firmware runs on one real M. Version 0.5.0 has run in emulators only.** You install it at your own risk.
 
 ## What an installation changes
 
@@ -50,7 +50,7 @@ If the two buttons bring up nothing at all, the fault is outside of what this fi
   up to three times each, at random moments: all 120 were repaired by installing again.
 - The DSP firmware starts from reset and reaches its main loop as release 1.3.0 of the Tallent Edition does.
 
-**Not checked:** anything on a real M, the real load of the processors, and Waldorf's boot loader itself, whose code we do not have.
+**Not checked:** this version on a real M, the real load of the processors, and Waldorf's boot loader itself, whose code we do not have.
 
 ## A fault we found this way
 

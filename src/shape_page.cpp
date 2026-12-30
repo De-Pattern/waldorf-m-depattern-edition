@@ -2,6 +2,7 @@
 #include "effect_slot.h"
 #include "host_constants.h"
 #include "mod_order.h"
+#include "mod_source.h"
 #include "sound_edit_ui.h"
 #include "voice_spread.h"
 
@@ -68,22 +69,11 @@ const char *shape_param_name(int param)
 	return names[param - SP_EFFECT - EFFECT_SLOT_PARAMS];
 }
 
-/* ---- the control of a modulation ---- */
-
-/* OSC, WAV, VCF and VCA Mod1 and the digital filter multiply their source by a control. */
-static bool is_control(int param)
-{
-	static const uint8_t controls[] = {7, 21, 37, 50, 76, 87, 224};
-
-	for (int control : controls)
-		if (param == control)
-			return true;
-	return false;
-}
+/* ---- the source and the control of a modulation ---- */
 
 int mod_step(int param, int value, int step)
 {
-	if (!is_control(param))
+	if (!is_mod_source(param))
 		return value + step;
 	/* Off, MAX, and then the others as they are. */
 	int place = value == MOD_SOURCE_MAX ? 1 : value > 0 && value < MOD_SOURCE_MAX ? value + 1 : value;

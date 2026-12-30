@@ -8,7 +8,7 @@ firmware 1.11.
 **[Install the firmware](https://de-pattern.github.io/waldorf-m-depattern-edition/patcher.html)** ·
 **[Download the desktop librarian](https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest)**
 
-> **Test version.** Version 0.4.0 has run in emulators only, not yet on a real M. Read
+> **Test version.** An earlier version runs on a real M. Version 0.5.0 has run in emulators only. Read
 > [Safety and rescue](docs/SAFETY-AND-RESCUE.md) before you install it.
 
 ![The M in Maroon](docs/images/screens-maroon.png)

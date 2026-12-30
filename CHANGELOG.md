@@ -5,7 +5,19 @@ Minor: features. Patch: fixes.
 
 Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
-## 0.4.0 — 2026-12-30 (not yet run on hardware)
+## 0.5.0 — 2026-12-30
+
+### Added
+
+- The effect **Water**, after WATER of FASCIA in RIFT: the sound opens narrow bands of itself. BUBBLE goes in small steps from no
+  bubbles at all to a stream of them. DEPTH is where the water begins, BEND how far a bubble climbs, SIZE how long it rings.
+  By an estimate from an emulator it costs less processor time than the Vocoder.
+
+### Changed
+
+- MAX comes right after Off on every dial that chooses a modulation source, not on MODCTR alone.
+
+## 0.4.0 — 2026-12-30
 
 The name is Depattern fw from here on.
 
@@ -19,6 +31,10 @@ The name is Depattern fw from here on.
 
 - The installer page is new, after the patcher for the Digitone II.
 - The display keeps 156 colors instead of 188. The pages use 14 to 20 at a time.
+
+## M Librarian 0.7.0 — 2026-12-30
+
+- Knows the effect Water of Depattern fw 0.5.0.
 
 ## M Librarian 0.6.0 — 2026-12-30
 
