@@ -1,4 +1,4 @@
-"""My patch on Kenny's own 1.3.0 files. Stock bytes at the old sites come back from the copies that 1.3.0 made of them."""
+"""The patch on an owner's own 1.3.0 files. Stock bytes at the old sites come back from the copies that 1.3.0 made of them."""
 import sys,re,json,base64,struct
 sys.path.insert(0,'/home/claude/m/te')
 import patcher
