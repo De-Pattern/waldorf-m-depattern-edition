@@ -1,0 +1,9 @@
+// Builds dist/m-librarian.html, one file with everything in it. Run it in this folder.
+import fs from 'node:fs';
+const version=fs.readFileSync(process.env.VERSION_FILE??'../VERSION','utf8').trim();
+const strip=f=>fs.readFileSync(f,'utf8').replace(/^import [^;]*;$/gm,'').replace(/^export (?=const|function|async|let)/gm,'');
+// one scope each, so that names in one file do not meet those in another
+const wrap=(f,names)=>`const {${names}} = (() => {\n${strip(f)}\nreturn {${names}};\n})();`;
+const names=f=>[...fs.readFileSync(f,'utf8').matchAll(/^export (?:const|(?:async )?function) (\w+)(.*)$/gm)].flatMap(m=>[m[1],...[...m[2].matchAll(/, ([A-Z]+) =/g)].map(x=>x[1])]).join(', ');
+const js=[wrap('src/core.mjs',names('src/core.mjs')),wrap('src/device.mjs',names('src/device.mjs')),strip('src/app.mjs')].join('\n');
+fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/m-librarian.html',fs.readFileSync('src/page.html','utf8').replace('{{VERSION}}',version).replace('/*CORE*/',()=>js));

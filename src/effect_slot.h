@@ -1,4 +1,5 @@
-/* The effect slot of a sound in the host: its 21 parameters, their numbers from SP_EFFECT on. */
+/* The effect slot of a sound in the host: its parameters, their numbers from SP_EFFECT on. The effect has the first 21; the
+   shape of the envelopes and the modulation of Detune follow (effect.h). */
 #pragma once
 #include "effect.h"
 #include "sound.h"
@@ -21,6 +22,11 @@ inline bool is_effect_param(int param)
 }
 /* A parameter of 1.11 with the same range, value text and bar. */
 int param_like(int param);
+/* Whether it is one of those that follow the effect. */
+inline bool is_shape_param(int param)
+{
+	return param >= SP_EFFECT + EFFECT_SLOT_PARAMS && param < SP_EFFECT_END;
+}
 /* The type of a parameter (sound_param_type_table). */
 int param_type(int param);
 /* A value within the range of its parameter. */
@@ -30,10 +36,13 @@ extern const EffectValues effect_defaults;
 /* The effect of the sound with these parameters: of a part, or behind the sound in the slot; Off for a sound that was
    stored without one. */
 void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &effect);
+/* An effect of the Tallent Edition as this version plays it: Hall for Room, Carter for Spiral, Grains without Scatter for
+   Crystal. */
+void effect_from_tallent(EffectValues &effect);
 /* Puts it behind the sound in the slot. */
 void effect_write(SoundSlot &slot, const int16_t *params, const EffectValues &effect);
-/* Into a part and the DSPs, whether it is locked or not. */
-void effect_apply(PartRecord *part, const EffectValues &effect);
+/* Into a part and the DSPs, whether it is locked or not; the parameters from first on. */
+void effect_apply(PartRecord *part, const EffectValues &effect, int first = 0);
 /* The effect that plays in a part. */
 EffectValues effect_heard(const PartRecord &part);
 /* The effect that belongs to the sound of a part. It is another one than plays when the sound came with the lock on. */
@@ -53,6 +62,12 @@ int mix_page_next_subpage(int subpage);
 bool mix_page_next_group(SectionPage *page) LABEL(mix_page_next_group);
 bool effect_param_name(int param, const char **name);
 bool effect_param_text(int param, int value, char *out);
+/* Their pages, behind those of 1.11 (shape_page.cpp); true when it is done. */
+bool shape_page_set_subpage(SectionPage *page, unsigned subpage) LABEL(shape_page_set_subpage);
+bool detune_page_set_subpage(SectionPage *page, unsigned subpage) LABEL(detune_page_set_subpage);
+const char *shape_param_name(int param);
+/* What a control of the panel sets: with Shift, the times of the envelopes before the release are their curves. */
+int panel_param(int param);
 /* Before the value bar draws. */
 void effect_bar_scale(BarWidget *bar);
 bool effect_picture_draw(MainView *view, int kind);

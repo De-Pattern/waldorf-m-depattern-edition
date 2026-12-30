@@ -1,0 +1,101 @@
+// Waldorf M sounds: .syx files, the three lengths of a sound message, and conversion between the firmwares.
+// Message layout from PROTOCOL.md of the Tallent Edition (MIT, Brandon Tallent) and of its De-Pattern fork.
+export const HEAD = [0xf0, 0x3e, 0x30, 0x00], EOX = 0xf7, DUMP = 0x72;
+const STORED = 1, PART = 0x10, NAME_AT = 6, NAME_LEN = 25, BANK_AT = 32, SLOT_AT = 33, BIAS = 8192;
+const PLAIN = 512, FX_AT = PLAIN - 1, TALLENT_FX = 21, DP_FX = 32;
+export const SLOTS = 128, BANKS = 16;
+const LENGTHS = {[PLAIN]: 0, [PLAIN + 2 * TALLENT_FX]: TALLENT_FX, [PLAIN + 2 * DP_FX]: DP_FX};
+export const FIRMWARE = {stock: 'Waldorf 1.11', tallent: 'Tallent Edition', dp: 'Depattern Edition'};
+const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Carter', 'Grains', 'Hall', 'Vocoder']};
+const HALL = 3, CARTER = 1, GRAINS = 2, FOURTH = 4, SHIFT = 4, DAMPING = 5, SHIFT_MOD = 15, DAMPING_MOD = 17, CENTRE = 64;
+
+export const isDump = b => HEAD.every((x, i) => b[i] === x) && b[4] === DUMP && b.length in LENGTHS && b[b.length - 1] === EOX;
+
+// A sound: base has the bytes of 1.11's message up to its F7, fx the parameters behind it (or null), kind whose they are.
+export function parse(b) {
+  if (!isDump(b)) return null;
+  const count = LENGTHS[b.length];
+  return {base: Array.from(b.slice(0, FX_AT)), kind: count === DP_FX ? 'dp' : count ? 'tallent' : 'stock',
+    fx: count ? Array.from({length: count}, (_, i) => (b[FX_AT + 2 * i] | b[FX_AT + 1 + 2 * i] << 7) - BIAS) : null};
+}
+
+export function nameOf(s) {
+  const end = s.base.indexOf(0, NAME_AT);
+  return String.fromCharCode(...s.base.slice(NAME_AT, end < 0 || end > NAME_AT + NAME_LEN ? NAME_AT + NAME_LEN : end)).trimEnd();
+}
+export function renamed(s, name) {
+  const base = s.base.slice(), text = name.replace(/[^\x20-\x7e]/g, '').slice(0, NAME_LEN);
+  for (let i = 0; i <= NAME_LEN; i++) base[NAME_AT + i] = i < text.length ? text.charCodeAt(i) : 0;
+  return {...s, base};
+}
+
+export const effectOf = s => s.fx ? TYPES[s.kind][s.fx[0]] ?? '' : '';
+export const shaped = s => s.kind === 'dp' && s.fx.slice(TALLENT_FX, 28).some(v => v !== 0);
+export const detuned = s => s.kind === 'dp' && (s.fx[29] !== 0 || s.fx[31] !== 0);
+
+// The sound as another firmware takes it, and what it loses on the way.
+export function converted(s, to) {
+  const lost = [];
+  if (to === 'stock') {
+    if (effectOf(s)) lost.push(effectOf(s));
+    if (shaped(s)) lost.push('envelope curves');
+    if (detuned(s)) lost.push('detune modulation');
+    return {sound: {base: s.base, kind: 'stock', fx: null}, lost};
+  }
+  if (!s.fx || s.kind === to) return {sound: s, lost};
+  const fx = s.fx.slice(0, TALLENT_FX), type = fx[0];
+  if (to === 'dp') {                        // as effect_from_tallent() of the firmware does it
+    if (type === HALL) return {sound: {...s, kind: to, fx: [...fx, ...Array(DP_FX - TALLENT_FX).fill(0)]}, lost};
+    if (type) lost.push(`${TYPES.tallent[type]} becomes ${TYPES.dp[type === FOURTH ? HALL : type]}`);
+    if (type === FOURTH) fx[0] = HALL;
+    fx[type === GRAINS ? DAMPING : SHIFT] = 0;
+    fx[type === GRAINS ? DAMPING_MOD : SHIFT_MOD] = 0;
+    return {sound: {...s, kind: to, fx: [...fx, ...Array(DP_FX - TALLENT_FX).fill(0)]}, lost};
+  }
+  if (type === CARTER) { fx[SHIFT] = CENTRE; fx[SHIFT_MOD] = fx[SHIFT_MOD + 1] = 0; lost.push('Carter becomes Spiral'); }
+  if (type === GRAINS) { fx[DAMPING] = 0; fx[DAMPING_MOD] = fx[DAMPING_MOD + 1] = 0; lost.push('Grains becomes Crystal'); }
+  if (type === FOURTH) { fx[0] = 0; lost.push('Vocoder'); }
+  if (shaped(s)) lost.push('envelope curves');
+  if (detuned(s)) lost.push('detune modulation');
+  return {sound: fx[0] ? {...s, kind: to, fx} : {base: s.base, kind: 'stock', fx: null}, lost};
+}
+
+function bytes(s) {
+  const out = new Uint8Array(s.base.length + (s.fx ? 2 * s.fx.length : 0) + 1);
+  out.set(s.base);
+  s.fx?.forEach((v, i) => { out[FX_AT + 2 * i] = v + BIAS & 0x7f; out[FX_AT + 1 + 2 * i] = v + BIAS >> 7 & 0x7f; });
+  out[out.length - 1] = EOX;
+  return out;
+}
+// The message that stores a sound: bank 1 to 16, slot 0 to 127.
+export function toSlot(s, bank, slot) { const b = bytes(s); b[5] = STORED; b[BANK_AT] = bank; b[SLOT_AT] = slot; return b; }
+// The message that plays a sound in the first part and stores nothing.
+export function toEdit(s) { const b = bytes(s); b[5] = PART; b[BANK_AT] = b[SLOT_AT] = 0; return b; }
+
+// Name and values, without the bank, the slot and the firmware they were written for.
+export function key(s) {
+  const b = bytes(s); b[5] = b[BANK_AT] = b[SLOT_AT] = b[34] = 0;
+  return `${s.kind === 'stock' ? '' : s.kind}:${String.fromCharCode(...b)}`;
+}
+export const same = (a, b) => key(a) === key(b);
+
+// The sounds of a .syx file with their places in it. Other messages are counted, broken ones too.
+export function readSyx(file) {
+  const sounds = [];
+  let other = 0;
+  for (let at = 0; at < file.length;) {
+    if (file[at] !== 0xf0) { at++; continue; }
+    let end = at + 1;
+    while (end < file.length && file[end] < 0x80) end++;
+    const message = file.slice(at, end + 1), s = file[end] === EOX && parse(message);
+    if (s) sounds.push({sound: s, bank: message[5] === STORED ? message[BANK_AT] : 0, slot: message[SLOT_AT]});
+    else other++;
+    at = file[end] === EOX ? end + 1 : end;
+  }
+  return {sounds, other};
+}
+// Sounds asked for one by one do not say their slot: they then go in order.
+export function placed(list) {
+  const slots = new Set(list.map(x => x.slot));
+  return slots.size === list.length ? list : list.map((x, slot) => ({...x, slot}));
+}

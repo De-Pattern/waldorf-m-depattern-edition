@@ -2,6 +2,7 @@
    at a change of the sound, the places of the encoders, the knobs in Single and in Multi mode, and standby. */
 #include <stdio.h>
 #include "panel_settings.h"
+#include "lcd_frame.h"
 #include "mode_led.h"
 #include "panel_encoders.h"
 #include "screens.h"
@@ -12,7 +13,7 @@
 #include "voices.h"
 
 enum { KNOB_MODES = 3, LED_MODES = 2, STANDBY_MINUTES_MAX = 120, FIRST_ROW = 4, ROWS = 4,
-       ENCODER_ROW = 4, ENCODER_ROWS = 2 };
+       ENCODER_ROW = 4, ENCODER_ROWS = 3 };
 
 const char str_mpe_panel[] = "S4 MPE/Panel";
 const char str_tuning_encoders[] = "S6 Tuning/Encoders";
@@ -24,6 +25,7 @@ const char str_multi_led[] = "Single/Multi LED  ";
 const char str_program_change[] = "Program Change    ";
 const char str_main_encoders[] = "Main Encoders     ";
 const char str_envelope_dials[] = "Envelope Dials    ";
+const char str_display_color[] = "Display Color     ";
 
 /* In the order of the bytes in the settings file, and the first four in that of the rows on page S4. Then one on S5
    and two on S6. */
@@ -38,6 +40,7 @@ static const struct {
 	{GLOBAL_PARAM_PROGRAM_CHANGE, SOUND_CHANGES - 1, &notes_at_change},
 	{GLOBAL_PARAM_MAIN_ENCODERS, 1, &main_encoders_swapped},
 	{GLOBAL_PARAM_ENVELOPE_DIALS, 1, &envelope_dials_grouped},
+	{GLOBAL_PARAM_DISPLAY_COLOR, DISPLAY_COLORS - 1, &display_color},
 };
 
 bool panel_setting_set(int param, int value)
@@ -47,6 +50,8 @@ bool panel_setting_set(int param, int value)
 	for (const auto &setting : settings)
 		if (setting.param == param) {
 			*setting.value = value < 0 ? 0 : value > setting.highest ? setting.highest : value;
+			if (param == GLOBAL_PARAM_DISPLAY_COLOR)
+				lcd_recolor();
 			return true;
 		}
 	return false;
@@ -92,6 +97,9 @@ void panel_setting_text(int param, int value, char text[8])
 		break;
 	case GLOBAL_PARAM_ENVELOPE_DIALS:
 		snprintf(text, 8, value ? "Grouped" : "Stock");
+		break;
+	case GLOBAL_PARAM_DISPLAY_COLOR:
+		snprintf(text, 8, value == DISPLAY_WINE ? "Wine" : value ? "Amber" : "Blue");
 		break;
 	}
 }

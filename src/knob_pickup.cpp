@@ -90,6 +90,7 @@ static int pick_up(KnobState &s, int knob, int stored, bool scale, const Range &
 /* A pot of the panel moved to `position` for a sound parameter of the current part. */
 void pot_param_set(int param, int position)
 {
+	param = panel_param(param);
 	int part = part_state[k::SEL_PART];
 	PartRecord *record = &part_records[part];
 	const Range range = range_of(param);

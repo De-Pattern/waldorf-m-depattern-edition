@@ -28,11 +28,10 @@ static int current_type()
 	return part_records[part_state[SEL_PART]].params[SP_EFFECT];
 }
 
-/* Where a setting does nothing: at its middle, or at 0. Shift, Pitch, Window and Tone count from their middle. */
+/* Where a setting does nothing: at its middle, or at 0. Pitch, Size of a grain, Tone and Formant count from their middle. */
 static int rest_of(int type, int setting)
 {
-	enum { TANK = 1 << EFFECT_DAMPING };
-	static const uint8_t centred[EFFECT_TYPES] = {0, 1 << EFFECT_SHIFT, 1 << EFFECT_SHIFT | 1 << EFFECT_SPREAD, TANK, TANK};
+	static const uint8_t centred[EFFECT_TYPES] = {0, 0, 1 << EFFECT_SHIFT | 1 << EFFECT_SPREAD, 1 << EFFECT_DAMPING, 1 << EFFECT_SHIFT};
 
 	return setting < EFFECT_KNOBS && centred[type] >> setting & 1 ? EFFECT_CENTRE : 0;
 }
@@ -52,20 +51,22 @@ int effect_param_default(int param)
 bool effect_param_name(int param, const char **name)
 {
 	/* The first three letters also name the source and the amount of a setting. */
-	static const char names[][NAME_SIZE] = {"TIME", "FEEDBCK", "MIX", "SHIFT", "DAMPING", "SPREAD",
-						"PITCH", "WINDOW", "SIZE", "SHIMMER", "TONE", "LOWCUT", "DECAY", "CHORUS"};
-	enum { TIME, FEEDBACK, MIX, SHIFT, DAMPING, SPREAD, PITCH, WINDOW, SIZE, SHIMMER, TONE, LOW_CUT, DECAY, CHORUS };
+	static const char names[][NAME_SIZE] = {"TIME", "FEEDBCK", "MIX", "WALK", "DAMPING", "SPREAD",
+						"PITCH", "SCATTER", "SIZE", "SHIMMER", "TONE", "LOWCUT", "DECAY", "FORMANT", "NOISE"};
+	enum { TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD, PITCH, SCATTER, SIZE, SHIMMER, TONE, LOW_CUT, DECAY, FORMANT, NOISE };
 	static const uint8_t used[EFFECT_TYPES][EFFECT_KNOBS - EFFECT_TIME] = {
-		{TIME, FEEDBACK, MIX, SHIFT, DAMPING, SPREAD}, {TIME, FEEDBACK, MIX, SHIFT, DAMPING, SPREAD},
-		{TIME, FEEDBACK, MIX, PITCH, DAMPING, WINDOW},
-		{SIZE, FEEDBACK, MIX, SHIMMER, TONE, LOW_CUT}, {SIZE, DECAY, MIX, CHORUS, TONE, LOW_CUT}};
-	FEATURE_RAM static char mod_names[EFFECT_PARAMS - EFFECT_KNOBS][NAME_SIZE];
+		{TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD}, {TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD},
+		{TIME, FEEDBACK, MIX, PITCH, SCATTER, SIZE},
+		{SIZE, FEEDBACK, MIX, SHIMMER, TONE, LOW_CUT}, {PITCH, DECAY, MIX, FORMANT, NOISE, SPREAD}};
+	FEATURE_RAM static char mod_names[EFFECT_SLOT_PARAMS - EFFECT_KNOBS][NAME_SIZE];
 	const uint8_t *row = used[current_type()];
 	int n = param - SP_EFFECT, mod = n - EFFECT_KNOBS, pair = mod / 2;
 
 	if (!is_effect_param(param))
 		return false;
-	if (param == SP_EFFECT_LOCK || param == SP_EFFECT) {
+	if (is_shape_param(param)) {
+		*name = shape_param_name(param);
+	} else if (param == SP_EFFECT_LOCK || param == SP_EFFECT) {
 		*name = param == SP_EFFECT ? "EFFECT" : "LOCK";
 	} else if (mod < 0) {
 		*name = names[row[n - EFFECT_TIME]];
@@ -74,7 +75,7 @@ bool effect_param_name(int param, const char **name)
 		char *text = mod_names[mod];
 
 		memcpy(text, names[row[pair < 2 ? 0 : pair - 1]], 3);
-		memcpy(text + 3, pair >= 2 || mod % 2 == 0 ? "MODS" : "AMT", 5);
+		memcpy(text + 3, pair >= 2 || mod % 2 == 0 ? "MODS" : "AMT\0", 5);
 		if (pair < 2)
 			text[6] = '1' + pair;
 		else if (mod % 2)
@@ -86,7 +87,7 @@ bool effect_param_name(int param, const char **name)
 
 bool effect_param_text(int param, int value, char *out)
 {
-	static const char types[EFFECT_TYPES][NAME_SIZE] = {"Off", "Spiral", "Crystal", "Hall", "Room"};
+	static const char types[EFFECT_TYPES][NAME_SIZE] = {"Off", "Carter", "Grains", "Hall", "Vocoder"};
 	int like = param_like(param);
 
 	if (!is_effect_param(param))
@@ -139,7 +140,7 @@ bool effect_page_set_subpage(SectionPage *page, unsigned subpage)
 
 		if (n == KNOB_SUBPAGES - 1 && slot == SLOTS - 1)
 			bound = SP_EFFECT_LOCK;
-		else if (bound >= SP_EFFECT + EFFECT_PARAMS)
+		else if (bound >= SP_EFFECT + EFFECT_SLOT_PARAMS)
 			bound = SP_NONE;
 		cell_forget(slot);
 		page_bind_slot(page, slot, bound);

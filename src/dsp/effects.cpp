@@ -1,16 +1,17 @@
-/* The effects between the voices and the converters: parameters, modulation, levels. Spiral, Crystal, Hall
-   and Room (spiral.cpp, crystal.cpp, tank.cpp) are one stereo effect for all voices of a DSP. */
+/* The effects between the voices and the converters: parameters, modulation, levels. Carter, Grains, Hall
+   and Vocoder (carter.cpp, grains.cpp, tank.cpp, vocoder.cpp) are one stereo effect for all voices of a DSP. */
 #include <math.h>
 #include "../effect.h"
-#include "crystal.h"
+#include "carter.h"
 #include "echo_ring.h"
 #include "effects.h"
 #include "fastmath.h"
+#include "grains.h"
 #include "mod_sources.h"
 #include "sample_format.h"
 #include "send.h"
-#include "spiral.h"
 #include "tank.h"
+#include "vocoder.h"
 #include "voice.h"
 #include "wavetable.h"
 
@@ -27,8 +28,9 @@ constexpr float SEMITONES = 12;
 
 /* The effects as the XT has them. */
 constexpr float TIME_FIRST = 10.124f;		/* samples at 0, a semitone longer with each step */
-constexpr float WINDOW_HALF = 1024, WINDOW_STEP = 109, WINDOW_LEAST = 64, WINDOW_STEPS = 16;	/* Crystal */
-constexpr float ROOM_LATE = 16, HALL_LATE = 32;	/* samples that the end of the ring moves */
+constexpr float WINDOW_HALF = 1024, WINDOW_STEP = 109, WINDOW_LEAST = 64, WINDOW_STEPS = 16;	/* Grains */
+constexpr float CARTER_TIMES = 2;		/* the last tap is so much later than one echo */
+constexpr float HALL_LATE = 32;	/* samples that the end of the ring moves */
 constexpr float LINE_MIX = 64, TANK_MIX = 96;	/* the knob with all of the effect and all of the sound */
 
 /* The analog filter of a voice: its pole for a cutoff of 0 to 1 and its resonance. */
@@ -46,9 +48,10 @@ struct Part {
 struct Ram {
 	Part part[PARTS];
 	union {
-		spiral::State spiral;
-		crystal::State crystal;
+		carter::State carter;
+		grains::State grains;
 		tank::State tank;
+		vocoder::State vocoder;
 	} shared;
 	send::Filter filter[SENDERS];
 	float level[SENDERS];
@@ -110,7 +113,7 @@ inline float heard(float gain, float scale, float master)
    opens the effect up to a point and then takes the voice out. */
 void voice_send(const Part &p, int voice, uint16_t *block, float *input)
 {
-	const bool line = ram.type == EFFECT_SPIRAL || ram.type == EFFECT_CRYSTAL;
+	const bool line = ram.type != EFFECT_HALL;
 	const float mix = setting(p, voice, EFFECT_MIX, EFFECT_MIX_MOD), both = line ? LINE_MIX : TANK_MIX;
 	const float master = fmaxf(ram.master, 1 / DAC_FULL), scale = voice_vca_scale[voice];
 	const float hz = FILTER_MIDDLE * fastpow2(FILTER_OCTAVES * (voice_dac_cutoff[voice] - 0.5f));
@@ -141,10 +144,12 @@ void shared_clear()
 		reinterpret_cast<uint16_t *>(curve_ram + echo::CURVE_FLOATS_USED)};
 
 	ram.filled = true;
-	if (ram.type == EFFECT_SPIRAL)
-		spiral::clear(ram.shared.spiral);
-	else if (ram.type == EFFECT_CRYSTAL)
-		crystal::clear(ram.shared.crystal);
+	if (ram.type == EFFECT_CARTER)
+		carter::clear(ram.shared.carter);
+	else if (ram.type == EFFECT_GRAINS)
+		grains::clear(ram.shared.grains);
+	else if (ram.type == EFFECT_VOCODER)
+		vocoder::clear(ram.shared.vocoder);
 	else
 		tank::clear(ram.shared.tank, ring);
 }
@@ -163,15 +168,16 @@ void shared_effect(const float *input, float (*out)[BLOCK])
 	const auto &set = ram.set;
 	const float shift = set.shift - EFFECT_CENTRE, tone = set.damping - EFFECT_CENTRE;
 
-	if (ram.type == EFFECT_SPIRAL)
-		spiral::run(ram.shared.spiral, input, out, {time_samples(set.time), set.feedback, shift, set.damping, set.spread});
-	else if (ram.type == EFFECT_CRYSTAL)
-		crystal::run(ram.shared.crystal, input, out, {time_samples(set.time), set.feedback,
+	if (ram.type == EFFECT_CARTER)
+		carter::run(ram.shared.carter, input, out,
+			{time_samples(set.time) * CARTER_TIMES, set.feedback, set.shift, set.damping, set.spread});
+	else if (ram.type == EFFECT_GRAINS)
+		grains::run(ram.shared.grains, input, out, {time_samples(set.time), set.feedback,
 			fastpow2(shift * (1 / SEMITONES)), set.damping, window_samples(set.spread - EFFECT_CENTRE)});
 	else if (ram.type == EFFECT_HALL)
 		tank::run(ram.shared.tank, ring, tank::hall, input, out, {set.time, set.feedback, set.shift, HALL_LATE, tone, set.spread});
 	else
-		tank::run(ram.shared.tank, ring, tank::room, input, out, {set.time, set.feedback, 0, ROOM_LATE + set.shift, tone, set.spread});
+		vocoder::run(ram.shared.vocoder, input, out, {set.time, set.feedback, shift, set.damping, set.spread});
 }
 
 /* Without the mean of the voices. */
@@ -276,7 +282,7 @@ void effect_param_set(unsigned part, unsigned param, int8_t value)
 {
 	if (part >= PARTS || param >= EFFECT_PARAMS)
 		return;
-	const bool source = param >= EFFECT_KNOBS && (param - EFFECT_KNOBS) % 2 == 0;
+	const bool source = is_added_source(param) || (param >= EFFECT_KNOBS && param < EFFECT_SLOT_PARAMS && (param - EFFECT_KNOBS) % 2 == 0);
 	Part &p = ram.part[part];
 
 	if (source ? value < 0 || value >= MOD_SOURCES : value < -EFFECT_CENTRE)
@@ -286,6 +292,11 @@ void effect_param_set(unsigned part, unsigned param, int8_t value)
 		for (int i = EFFECT_TIME; i < EFFECT_KNOBS; i++)
 			p.knob[i] = p.value[i];
 	p.value[param] = value;
+}
+
+const int8_t *effect_values(unsigned part)
+{
+	return ram.part[part].value;
 }
 
 void effects_part_copy(unsigned from, unsigned to)

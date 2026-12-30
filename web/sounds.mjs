@@ -6,7 +6,7 @@ const HEAD = [0xf0, 0x3e, 0x30, 0x00], EOX = 0xf7;
 const DUMP = 0x72, REQUEST = 0x74, STATE_REQUEST = 0x60, STATE = 0x61;
 const STORED = 0x01;                            // byte 5: a sound in a slot
 const NAME_AT = 6, BANK_AT = 32, SLOT_AT = 33, VALUES_AT = 35;
-const DUMP_BYTES = [512, 554];                  // without and with an effect
+const DUMP_BYTES = [512, 554, 576];             // without and with an effect, and with envelope shapes
 const SLOTS = 128, BANKS = 16;
 const REPLY_MS = 1500, QUIET_MS = 500, TRIES = 4, VERSION_MS = 3000;
 const TALLENT_DSP = /^\d+\.\d+\.\d+(-\w+)? [0-9a-f]{8}$/;
@@ -81,7 +81,7 @@ export async function loadBank(port, sounds, bank, keep, show, progress) {
   const state = await ask(port, [...HEAD, STATE_REQUEST, 1, 0, 0, EOX], bytes => starts(bytes, ...HEAD, STATE));
   require(state, 'The M does not answer. Check the ports.');
   const dsp = await dspVersions(port, VERSION_MS);
-  require(dsp && dsp.texts.slice(0, dsp.count).every(text => TALLENT_DSP.test(text)), 'The sounds need Tallent Edition 1.2.0 or later. Install it first.');
+  require(dsp && dsp.texts.slice(0, dsp.count).every(text => TALLENT_DSP.test(text)), 'The sounds need this firmware, or Tallent Edition 1.2.0 or later. Install it first.');
   require(state[5] === 0, 'The M is in Multi mode. Switch it to Single mode and try again.');
   const before = [];
   for (let slot = 0; slot < SLOTS; slot++) {

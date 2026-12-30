@@ -36,6 +36,27 @@ static inline uint32_t add_products(uint32_t a, uint32_t b, uint32_t sum)
 	return r;
 }
 
+/* The lower or the upper halves of two words, that of a below. */
+static inline uint32_t packed_low(uint32_t a, uint32_t b)
+{
+	uint32_t r;
+	__asm__("pkhbt %0, %1, %2, lsl #16" : "=r"(r) : "r"(a), "r"(b));
+	return r;
+}
+static inline uint32_t packed_high(uint32_t a, uint32_t b)
+{
+	uint32_t r;
+	__asm__("pkhtb %0, %1, %2, asr #16" : "=r"(r) : "r"(b), "r"(a));
+	return r;
+}
+/* Two sums of 16 bits. */
+static inline uint32_t add_halves(uint32_t a, uint32_t b)
+{
+	uint32_t r;
+	__asm__("sadd16 %0, %1, %2" : "=r"(r) : "r"(a), "r"(b) : "cc");
+	return r;
+}
+
 /* Floats of 16 bits: 11 bits of precision up to 65504, on the same steps as 1/16384 below that. */
 static inline uint16_t to_half(float v)
 {

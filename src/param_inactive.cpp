@@ -57,6 +57,8 @@ bool sound_param_inactive(const PartRecord *part, int param)
 	bool transition = engine == ENGINE_CLASSIC && p[SP_TRANSITION_ENABLE] == 1;
 	bool fm = engine == ENGINE_MODERN && p[SP_FM_ENABLE_MM] == 1;
 
+	if (is_shape_param(param))
+		return false;
 	if (is_effect_param(param)) {
 		return param != SP_EFFECT && param != SP_EFFECT_LOCK && p[SP_EFFECT] == EFFECT_OFF;
 	}

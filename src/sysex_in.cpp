@@ -47,6 +47,7 @@ enum {
 	   and the editors made for it take only the length without them. */
 	EFFECT_AT = SYSEX_LEN_SINGLE_DUMP - 1,
 	SYSEX_LEN_EFFECT_DUMP = SYSEX_LEN_SINGLE_DUMP + 2 * EFFECT_PARAMS,
+	SYSEX_LEN_TALLENT_DUMP = SYSEX_LEN_SINGLE_DUMP + 2 * EFFECT_SLOT_PARAMS,
 
 	PART_BLOCK = 64,		/* bytes of a part in an arrangement dump */
 	PART_FIELDS = 27,
@@ -103,7 +104,11 @@ void sysex_send_part_sound(const SoundRecord *sound, uint8_t byte5)
 	m.b[SYSEX_LEN_SINGLE_DUMP - 2] = SYSEX_DUMP_FILL;
 	m.length = SYSEX_LEN_SINGLE_DUMP;
 	effect_read(sound_file_rec.record, params, effect);
-	if (effect.v[EFFECT_TYPE] != EFFECT_OFF) {
+	bool added = effect.v[EFFECT_TYPE] != EFFECT_OFF;
+
+	for (int i = EFFECT_SLOT_PARAMS; i < EFFECT_PARAMS; i++)
+		added |= effect.v[i] != 0;
+	if (added) {
 		for (int i = 0; i < EFFECT_PARAMS; i++)
 			put14(&m.b[EFFECT_AT + 2 * i], effect.v[i] + SYSEX_PARAM_BIAS);
 		m.length = SYSEX_LEN_EFFECT_DUMP;
@@ -206,7 +211,7 @@ static void sound_request(const uint8_t *b)
 	sysex_send_single_sound(&sound);
 }
 
-static void dump_sound(const uint8_t *b, bool with_effect, SoundRecord *sound, EffectValues &effect)
+static void dump_sound(const uint8_t *b, int added, SoundRecord *sound, EffectValues &effect)
 {
 	int high = b[B_HIGH_BITS];
 
@@ -223,13 +228,16 @@ static void dump_sound(const uint8_t *b, bool with_effect, SoundRecord *sound, E
 	}
 	sound_set_param_clamped(sound, SP_SMOOTH_SCAN_WT, high & 1);
 	effect = effect_defaults;
-	for (int i = 0; with_effect && i < EFFECT_PARAMS; i++)
+	for (int i = 0; i < added; i++)
 		effect.v[i] = param_limited(SP_EFFECT + i, read14(&b[EFFECT_AT + 2 * i]) - SYSEX_PARAM_BIAS);
+	if (added == EFFECT_SLOT_PARAMS)
+		effect_from_tallent(effect);
 }
 
 /* 72h. Bank 0, sound 0 is the sound being played; with byte 34 at 0 it is stored in its slot too. Any other
    number is only stored. Byte 5 as 10h plus a part plays the sound in that part, also in Multi mode. */
-static void single_dump(uint8_t *ui_context, const uint8_t *b, bool with_effect)
+/* added: the parameters behind those of 1.11: none, those of the Tallent Edition or all. */
+static void single_dump(uint8_t *ui_context, const uint8_t *b, int added)
 {
 	FEATURE_RAM static char saved[SAVED_TEXT];	/* the popup keeps the pointer */
 	int bank = b[B_BANK], slot = b[B_SLOT], part = part_state[PS_PART];
@@ -245,7 +253,7 @@ static void single_dump(uint8_t *ui_context, const uint8_t *b, bool with_effect)
 		ignored(str_msg72_ignored, str_switch_to_single_mode);
 		return;
 	}
-	dump_sound(b, with_effect, &sound, effect);
+	dump_sound(b, added, &sound, effect);
 	effect_write(sound_file_rec.record, sound.params, effect);	/* for a store */
 	if (!plays) {
 		bank = (bank - 1) & BANK_MASK;
@@ -388,8 +396,9 @@ bool sysex_message(uint8_t *ui_context, const uint8_t *message)
 		return true;
 	}
 	case SYSEX_ID_SINGLE_DUMP:
-		if ((length == SYSEX_LEN_SINGLE_DUMP || length == SYSEX_LEN_EFFECT_DUMP) && b[B_MODEL] == SYSEX_DEV_M) {
-			single_dump(ui_context, b, length == SYSEX_LEN_EFFECT_DUMP);
+		if ((length == SYSEX_LEN_SINGLE_DUMP || length == SYSEX_LEN_TALLENT_DUMP || length == SYSEX_LEN_EFFECT_DUMP) &&
+			b[B_MODEL] == SYSEX_DEV_M) {
+			single_dump(ui_context, b, (length - SYSEX_LEN_SINGLE_DUMP) / 2);
 			screen_queue_post_redraw();
 		}
 		return true;

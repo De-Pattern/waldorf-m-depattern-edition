@@ -70,7 +70,8 @@ class MDualOsc {
 	float mix_ringmod;
 	uint32_t other124[5];
 	float freq_out_2;
-	uint32_t other148[4];
+	float pitch[2];               // of the two oscillators, as 1.11 has them before glide and modulation
+	uint32_t other156[2];
 	uint32_t phase_1;
 	uint32_t other168[3];
 	uint32_t phase_2;

@@ -25,6 +25,8 @@ $(OUT)/$(IMAGE).wmpatch: $(OUT)/patch.elf $(PUBLIC_DIR)VERSION
 	$(MAKE_PATCH) patch $(LAYOUT) $< $@ --version $(VERSION)
 
 $(OUT)/patch.elf: $(OUT)/patch.ld
+	@if [ -f $(OUT)/dsp_loader.o ] && $(PREFIX)objdump -r -j .text.dsp_loader $(OUT)/dsp_loader.o | grep R_ARM; then \
+		echo "dsp_loader.cpp refers to something outside of it" >&2; exit 1; fi
 	$(call LINK,$<,$@)
 
 $(OUT)/%.o: %.cpp $(PUBLIC_DIR)image.mk
@@ -36,6 +38,12 @@ $(addprefix $(OUT)/,spiral.o crystal.o): CXXFLAGS += -fno-schedule-insns
 
 # Each pixel of the display goes through this one.
 $(OUT)/lcd_frame.o: CXXFLAGS += -O2
+# The memset of 1.11 clears byte by byte: no loop of an effect may become a call of it.
+$(OUT)/carter.o $(OUT)/grains.o $(OUT)/vocoder.o: CXXFLAGS += -fno-tree-loop-distribute-patterns
+
+# This program runs at another address than it is linked to, in the RAM of a DSP. A call of memset, which newer compilers make
+# of a loop, would lead nowhere. The build ends when anything in it refers to what lies outside.
+$(OUT)/dsp_loader.o: CXXFLAGS += -fno-tree-loop-distribute-patterns -fno-builtin
 
 $(OUT)/version.o: $(PUBLIC_DIR)VERSION
 

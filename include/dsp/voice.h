@@ -6,6 +6,7 @@
 #include "adsr.h"
 #include "envelopes.h"
 #include "dual_lfo.h"
+#include "dual_osc.h"
 
 struct alignas(4) VoiceState {
 	uint8_t aux_out;          // AUX OUT 0-3 of the voice's part

@@ -15,5 +15,8 @@ void effect_voices_set(unsigned part, bool on);
 /* The effect of a part, with its knobs, also in another part. */
 void effects_part_copy(unsigned from, unsigned to);
 
+/* All parameters of a part, in the order of EffectParam. */
+const int8_t *effect_values(unsigned part);
+
 /* 1.11 is about to use the RAM of the shared effect for the Auto Tune. */
 void effect_ram_lost();

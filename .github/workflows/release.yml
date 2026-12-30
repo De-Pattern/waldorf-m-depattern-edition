@@ -1,0 +1,70 @@
+# Makes the release of the version in VERSION, once: the desktop librarian for three systems, the installer page and the patch.
+# A release needs docs/releases/<version>.md. None of Waldorf's firmware is in it.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, docs/releases/**, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  ELECTRON: 45.8.3
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    outputs:
+      wanted: ${{ steps.look.outputs.wanted }}
+      version: ${{ steps.look.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: look
+        run: |
+          version=$(cat VERSION)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -f "docs/releases/$version.md" ] && ! gh release view "v$version" > /dev/null 2>&1; then echo wanted=yes >> "$GITHUB_OUTPUT"; fi
+
+  app:
+    needs: look
+    if: needs.look.outputs.wanted == 'yes'
+    strategy:
+      matrix:
+        include:
+          - {name: Windows, runner: ubuntu-latest, files: win32-x64}
+          - {name: Linux, runner: ubuntu-latest, files: linux-x64}
+          - {name: macOS-Apple-silicon, runner: macos-latest, files: darwin-arm64}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pack
+        env:
+          FILES: ${{ matrix.files }}
+          NAME: ${{ matrix.name }}
+          VERSION: ${{ needs.look.outputs.version }}
+        run: librarian/pack.sh "$FILES" "$NAME" "$VERSION" "$ELECTRON"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: app-${{ matrix.name }}
+          path: out/*.zip
+
+  publish:
+    needs: [look, app]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          path: apps
+          merge-multiple: true
+      - env:
+          VERSION: ${{ needs.look.outputs.version }}
+        run: |
+          cp site/index.html apps/m-librarian.html
+          cp site/patcher.html apps/waldorf-m-depattern-edition-patcher.html
+          (cd apps && sha256sum * > SHA256SUMS.txt)
+          gh release create "v$VERSION" apps/* --target "$GITHUB_SHA" --title "Depattern Edition $VERSION" --notes-file "docs/releases/$VERSION.md" --latest

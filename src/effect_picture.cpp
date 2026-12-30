@@ -1,5 +1,5 @@
-/* The picture of the effect: what a click becomes, over 1.2 seconds. The echoes of a Spiral and of a Crystal climb or fall, and a
-   Crystal cuts them in pieces. A Hall and a Room give a tail that swells and fades. Whole numbers: levels count 32768 for 1. The code of the host has no floating point. */
+/* The picture of the effect: what a click becomes, over 1.2 seconds. Carter shows its taps, the echoes of
+   Grains climb or fall in pieces, a Hall gives a tail that swells and fades, and the Vocoder has bands. Whole numbers: levels count 32768 for 1. The code of the host has no floating point. */
 #include "effect_slot.h"
 #include "host_constants.h"
 #include "screens.h"
@@ -17,8 +17,11 @@ enum {
 	ECHO_STEP_MIN = 3,
 	TIME_LAST = 127,
 	TIME_STEP_LAST = 97,		/* columns of the longest Time: 388 ms */
-	CLIMB_BITS = 4,			/* an echo of a spiral climbs by 1/16 of a line for each step of the knob */
-	PIECES = 3,			/* of an echo of the crystal */
+	CLIMB_BITS = 4,
+	PIECES = 3,			/* of an echo of the grains */
+	TAPS_SHOWN = 4,
+	BANDS_SHOWN = 12,
+	BAND_STEP = 22,
 	PIECE_STEP = 4,
 	SEMITONE_CLIMB = 3,
 	TAIL_STEP = 2,			/* columns of the tail drawn */
@@ -49,14 +52,6 @@ static void echo(const MainView *view, int x, int32_t level, int width, int colo
 		lcd_fill_rect(view->display, view->x + LEFT + x, middle - height, width, height + 1, color);
 }
 
-/* What is left of an echo in the next one, by the distance of the knob from its end. */
-static int32_t gain_of(int from_end, int knob)
-{
-	int32_t left = from_end * (LEVEL_ONE / knob);
-
-	return LEVEL_ONE - times(left, left);
-}
-
 /* An echo that has climbed is cut at the edges of the picture. */
 static void climbing_echo(const MainView *view, int x, int32_t level, int climb, int color)
 {
@@ -70,19 +65,32 @@ static void climbing_echo(const MainView *view, int x, int32_t level, int climb,
 
 static void climb_draw(const MainView *view, const int16_t *effect, int32_t wet, int step)
 {
-	int32_t gain = gain_of(KNOB_ONE - 1 - effect[EFFECT_FEEDBACK], KNOB_ONE);
-	int climb = 0, by = effect[EFFECT_SHIFT] - EFFECT_CENTRE, pieces = 1;
+	int32_t gain = effect[EFFECT_FEEDBACK] * (LEVEL_ONE / KNOB_ONE);
+	int climb = 0, by = 0, pieces = 1;
 
-	if (effect[EFFECT_TYPE] == EFFECT_CRYSTAL) {
+	if (effect[EFFECT_TYPE] == EFFECT_GRAINS) {
 		pieces = PIECES;
-		gain = effect[EFFECT_FEEDBACK] * (LEVEL_ONE / KNOB_ONE);
-		by *= SEMITONE_CLIMB;
+		by = (effect[EFFECT_SHIFT] - EFFECT_CENTRE) * SEMITONE_CLIMB;
 	}
 	for (int x = step; x < COLUMNS && wet != 0; x += step) {
 		climb += by;
 		for (int i = 0; i < pieces; i++)
 			climbing_echo(view, x + i * PIECE_STEP, wet / 2 >> i, climb >> CLIMB_BITS, i == 0 ? COLOR_YELLOW : COLOR_GOLD);
+		/* Taps between the echoes of the last one. */
+		for (int tap = 1; pieces == 1 && tap < TAPS_SHOWN; tap++)
+			climbing_echo(view, x - step * tap / TAPS_SHOWN - (tap & 1) * 2, wet / 3, 0, COLOR_GOLD);
 		wet = times(wet, gain);
+	}
+}
+
+/* The bands, moved by Formant. */
+static void bands_draw(const MainView *view, const int16_t *effect, int32_t wet)
+{
+	for (int band = 0; band < BANDS_SHOWN; band++) {
+		int x = band * BAND_STEP + effect[EFFECT_SHIFT] - EFFECT_CENTRE + BAND_STEP;
+
+		climbing_echo(view, x < 0 ? COLUMNS : x, times(wet, LEVEL_ONE - (band * 7 & 15) * (LEVEL_ONE / 20)), 0,
+			      band & 1 ? COLOR_GOLD : COLOR_YELLOW);
 	}
 }
 
@@ -91,13 +99,9 @@ static void tail_draw(const MainView *view, const int16_t *effect, int32_t wet)
 	uint32_t random = 1;
 	int32_t swell = 0;
 	/* the part of the level that a step takes away: less for a large tank, none at the end of Decay */
-	int decay = least(DECAY_HOLD, effect[EFFECT_FEEDBACK]), size = effect[EFFECT_TIME];
-	int shimmer = effect[EFFECT_SHIFT];
+	const int decay = least(DECAY_HOLD, effect[EFFECT_FEEDBACK]), size = effect[EFFECT_TIME];
+	const int shimmer = effect[EFFECT_SHIFT];
 
-	if (effect[EFFECT_TYPE] == EFFECT_ROOM) {	/* a third of the ring, at 5/8 of the way of the clock */
-		size /= 4;
-		shimmer = 0;
-	}
 	int32_t loss = (DECAY_HOLD - decay) * (2 * KNOB_ONE - size) / DECAY_OPEN * 4;
 
 	for (int x = TAIL_START; x < COLUMNS; x += TAIL_STEP) {
@@ -132,8 +136,10 @@ bool effect_picture_draw(MainView *view, int kind)
 
 	lcd_fill_rect(view->display, view->x, view->y, view->width, view->height, COLOR_BLACK);
 	lcd_draw_hline(view->display, view->x + LEFT, view->y + MIDDLE, COLUMNS, COLOR_RULE);
-	if (type == EFFECT_HALL || type == EFFECT_ROOM)
+	if (type == EFFECT_HALL)
 		tail_draw(view, effect, wet);
+	else if (type == EFFECT_VOCODER)
+		bands_draw(view, effect, wet);
 	else if (type != EFFECT_OFF)
 		climb_draw(view, effect, wet, octave_step(TIME_STEP_LAST, TIME_LAST - effect[EFFECT_TIME]));
 	echo(view, 0, least(2 * (KNOB_ONE - mix), KNOB_ONE) * (LEVEL_ONE / KNOB_ONE), 2, COLOR_WHITE);

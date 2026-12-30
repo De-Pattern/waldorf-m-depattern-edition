@@ -29,6 +29,32 @@ inline int16_t *ring_word(unsigned place)
 	return reinterpret_cast<int16_t *>(wt_work_im) + (place - LOAD_WORDS);
 }
 
+/* Words that follow each other from first on: words[place] below end, more[place] from there on, also behind the ring. */
+struct Stretch {
+	const int16_t *words, *more;
+	int end;
+};
+inline Stretch stretch_at(unsigned first)
+{
+	constexpr unsigned CURVE = TUNING_WORDS, LOAD = CURVE + CURVE_WORDS, WORK = LOAD + LOAD_WORDS;
+	const int16_t *const tuning = reinterpret_cast<int16_t *>(calib_fft_im);
+	const int16_t *const curve = reinterpret_cast<int16_t *>(curve_ram + CURVE_FLOATS_USED) - CURVE;
+	const int16_t *const load = wt_load_buf + 1 - LOAD, *const work = reinterpret_cast<int16_t *>(wt_work_im) - WORK;
+
+	if (first < LOAD)
+		return first < CURVE ? Stretch{tuning, curve, (int)CURVE} : Stretch{curve, load, (int)LOAD};
+	return first < WORK ? Stretch{load, work, (int)WORK} : Stretch{work, tuning - RING, (int)RING};
+}
+
+/* Two words, the first one in the lower half. */
+inline uint32_t two_words(const int16_t *from)
+{
+	uint32_t both;
+
+	__builtin_memcpy(&both, from, sizeof both);
+	return both;
+}
+
 /* Pieces are whole numbers of four words. */
 inline void ring_clear()
 {

@@ -16,7 +16,7 @@ enum {
 	TILES_X = FRAME_WIDTH / TILE,
 	TILES_Y = FRAME_HEIGHT / TILE,
 	WORD_PIXELS = 4,		/* in a word of the frame */
-	PALETTE_SIZE = 256,
+	PALETTE_SIZE = 192,
 	RECENT_COLORS = 32,		/* a power of 2 */
 	/* Rows above .bss (the linker script checks the room); the rest come from the FreeRTOS heap. No tile lies in both. */
 	TOP_ROWS = 12 * TILE,
@@ -46,6 +46,8 @@ FEATURE_RAM static struct {
 	volatile bool redraw_wanted, update_wanted;	/* for the Screen Task */
 	volatile uint8_t blank_y, blank_height;		/* rows of the value bar; height 0: none */
 	uint16_t palette[PALETTE_SIZE];
+	uint16_t shown[PALETTE_SIZE];	/* in the colour of the display */
+	volatile bool recolor_wanted;	/* for the Screen Task */
 	/* Tiles drawn by the Screen Task and by other tasks: a word for a row of tiles, bit n is tile n. */
 	uint32_t dirty_screen[TILES_Y];
 	uint32_t dirty_other[TILES_Y];
@@ -72,7 +74,37 @@ static uint8_t *frame_row(int y)
 	return y < TOP_ROWS ? frame_top + y * FRAME_WIDTH : frame.bottom + (y - TOP_ROWS) * FRAME_WIDTH;
 }
 
-/* The palette index of an RGB565 colour, added on first use. The UI uses a few dozen colours; past 256
+FEATURE_RAM uint8_t display_color;
+
+/* Red, green and blue of 8 bits as the LCD takes them. */
+static constexpr uint16_t lcd_rgb(unsigned red, unsigned green, unsigned blue)
+{
+	return blue >> 3 << 11 | green >> 2 << 5 | red >> 3;
+}
+
+/* A colour of 1.11 as the LCD gets it. Grey, white and red stay, and what is more blue than red turns into the colour of
+   the display: Amber keeps the shades, Wine has one for the text and lines, one for the areas and one for the cells. */
+static uint16_t in_display_color(uint32_t c)
+{
+	enum { BLUE_SHIFT = 11, GREEN_SHIFT = 5, FIVE_BITS = 31, SIX_BITS = 63, GREY = 2, LIGHT = 40, AREA = 18 };
+	const uint32_t blue = c >> BLUE_SHIFT, green = c >> GREEN_SHIFT & SIX_BITS, red = c & FIVE_BITS;
+
+	if (display_color == DISPLAY_WINE && c == COLOR_INACTIVE)
+		return lcd_rgb(184, 140, 146);
+	if (display_color == DISPLAY_BLUE || blue <= red + GREY)
+		return c;
+	if (display_color == DISPLAY_AMBER)
+		return red << BLUE_SHIFT | green << GREEN_SHIFT | blue;
+	return green >= LIGHT ? lcd_rgb(248, 112, 128) : blue >= AREA ? lcd_rgb(184, 28, 52) : lcd_rgb(56, 4, 14);
+}
+
+void lcd_recolor()
+{
+	frame.recolor_wanted = true;
+	frame.redraw_wanted = true;
+}
+
+/* The palette index of an RGB565 colour, added on first use. The UI uses a few dozen colours; past 192
    a new colour draws as black. */
 static uint8_t frame_index(uint32_t color)
 {
@@ -89,6 +121,7 @@ static uint8_t frame_index(uint32_t color)
 	if (i > frame.palette_count) {
 		if (i < PALETTE_SIZE) {
 			frame.palette[i] = c;
+			frame.shown[i] = in_display_color(c);
 			frame.palette_count = i;
 		} else {
 			i = 0;
@@ -386,6 +419,13 @@ void screen_task_run()
 		if (redraw)
 			frame.redraw_wanted = false;
 		frame.update_wanted = false;
+		if (frame.recolor_wanted) {
+			frame.recolor_wanted = false;
+			for (unsigned i = 0; i <= frame.palette_count; i++)
+				frame.shown[i] = in_display_color(frame.palette[i]);
+			memset(frame.sent, 0, sizeof frame.sent);
+			mark(Clip(0, 0, FRAME_WIDTH, FRAME_HEIGHT));
+		}
 		int blank = frame.blank_height;
 
 		frame.blank_height = 0;
@@ -472,7 +512,7 @@ static void pixels_send(const uint8_t *p, const uint8_t *end)
 		"	cmp	%[p], %[end]\n"
 		"	bls	1b\n"
 		: [p] "+r"(p), [color] "=&r"(color), [out] "=&r"(out)
-		: [end] "r"(end), [palette] "r"(frame.palette), [bsrr] "r"(&lcd.bus_port->BSRR),
+		: [end] "r"(end), [palette] "r"(frame.shown), [bsrr] "r"(&lcd.bus_port->BSRR),
 		  [clear] "r"((LCD_DATA_MASK | LCD_WR) << RESET_SHIFT), [wr] "r"(LCD_WR)
 		: "cc", "memory");
 }

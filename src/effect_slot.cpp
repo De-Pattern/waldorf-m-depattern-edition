@@ -17,6 +17,8 @@ int param_like(int param)
 		return param;
 	if (param == SP_EFFECT_LOCK)
 		return SP_DIGIVCF_ENABLED;	/* off, on */
+	if (is_shape_param(param))
+		return n == SHAPE_PUNCH ? SP_VCF_CUTOFF : is_added_source(n) ? SP_VCF_MOD2_SOURCE : SP_VCF_MOD2_AMOUNT;
 	if (n < EFFECT_KNOBS)
 		return SP_VCF_CUTOFF;
 	return (n - EFFECT_KNOBS) % 2 ? SP_VCF_MOD2_AMOUNT : SP_VCF_MOD2_SOURCE;
@@ -56,16 +58,33 @@ static StoredEffect &stored_effect(SoundSlot &slot)
 	return *reinterpret_cast<StoredEffect *>(slot.unused);
 }
 
-static uint32_t check_of(const int16_t *params, const EffectValues &effect)
+static uint32_t check_of(const int16_t *params, const EffectValues &effect, int count = EFFECT_PARAMS)
 {
 	enum { SEED = 5381, FACTOR = 33 };	/* the string hash of D. J. Bernstein */
 	uint32_t check = SEED;
 
 	for (int i = 0; i < SOUND_PARAM_COUNT; i++)
 		check = check * FACTOR ^ static_cast<uint16_t>(params[i]);
-	for (int8_t value : effect.v)
-		check = check * FACTOR ^ static_cast<uint8_t>(value);
+	for (int i = 0; i < count; i++)
+		check = check * FACTOR ^ static_cast<uint8_t>(effect.v[i]);
 	return check;
+}
+
+void effect_from_tallent(EffectValues &effect)
+{
+	enum { CRYSTAL = EFFECT_GRAINS, ROOM = EFFECT_VOCODER };
+	int8_t *v = effect.v;
+
+	memset(&v[EFFECT_SLOT_PARAMS], 0, EFFECT_PARAMS - EFFECT_SLOT_PARAMS);
+	if (v[EFFECT_TYPE] == EFFECT_HALL)
+		return;
+	if (v[EFFECT_TYPE] == ROOM)
+		v[EFFECT_TYPE] = EFFECT_HALL;
+	/* What has another meaning now: Shift and Chorus, and the Damping of a Crystal. */
+	const bool crystal = v[EFFECT_TYPE] == CRYSTAL;
+
+	v[crystal ? EFFECT_DAMPING : EFFECT_SHIFT] = 0;
+	v[crystal ? EFFECT_DAMPING_MOD : EFFECT_SHIFT_MOD] = 0;
 }
 
 void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &effect)
@@ -77,7 +96,13 @@ void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &eff
 			effect = effect_heard(part);
 			return;
 		}
-	effect = stored.check == check_of(params, stored.effect) ? stored.effect : effect_defaults;
+	effect = stored.effect;
+	if (stored.check == check_of(params, effect))
+		return;
+	if (stored.check == check_of(params, effect, EFFECT_SLOT_PARAMS))
+		effect_from_tallent(effect);
+	else
+		effect = effect_defaults;
 }
 
 void effect_write(SoundSlot &slot, const int16_t *params, const EffectValues &effect)
@@ -125,13 +150,16 @@ EffectValues &effect_own(const PartRecord &part)
 
 void effect_edited(const PartRecord &part)
 {
-	if (part.params[SP_EFFECT_LOCK] == 0)
-		effect_own(part) = effect_heard(part);
+	const EffectValues heard = effect_heard(part);
+
+	/* The lock is for the effect alone. */
+	for (int i = part.params[SP_EFFECT_LOCK] ? EFFECT_SLOT_PARAMS : 0; i < EFFECT_PARAMS; i++)
+		effect_own(part).v[i] = heard.v[i];
 }
 
 /* The type goes last: the DSPs then start an effect with its values. */
-void effect_apply(PartRecord *part, const EffectValues &effect)
+void effect_apply(PartRecord *part, const EffectValues &effect, int first)
 {
-	for (int i = EFFECT_PARAMS - 1; i >= 0; i--)
+	for (int i = EFFECT_PARAMS - 1; i >= first; i--)
 		sound_set_param(part, SP_EFFECT + i, effect.v[i]);
 }

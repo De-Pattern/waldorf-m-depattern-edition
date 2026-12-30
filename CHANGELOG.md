@@ -3,7 +3,59 @@
 Versions are MAJOR.MINOR.PATCH. Major: breaks sounds or the editor protocol.
 Minor: features. Patch: fixes.
 
-## Unreleased
+Versions of the Depattern Edition count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
+
+## 0.3.0 — 2026-12-30 (not yet run on hardware)
+
+### Added
+
+- The start screen and the System pages show the version of the Depattern Edition.
+- M Librarian, in the browser and as a desktop app.
+
+### Changed
+
+- The Wine color is closer to the red of 1.11.
+
+### Fixed
+
+- The M can install DSP firmware again. In 0.1.0 and 0.2.0 the program that writes the flash of a DSP stopped before it began, also on the way
+  back to other firmware.
+
+## 0.2.0 — 2026-12-30 (built as 1.3.0-dp2, not published)
+
+### Added
+
+- Shift with Attack or Decay of an envelope sets its curve, on the knobs, the dials and the encoders below the display. Shift
+  with a time of the Wave envelope, or of Free before its release, sets the curve of that envelope.
+- Display Color on the System page S6: Blue, Wine or Amber. STORE keeps it, as the other settings there.
+
+### Changed
+
+- Carter, Grains and Vocoder take no more of the DSP than the effects they replace. Carter has 12 taps on a grid of
+  3 by 4, Grains plays three grains at a time.
+- Envelope shapes take no time in a voice without punch and curves.
+
+## 0.1.0 — 2026-12-30 (built as 1.3.0-dp1, not published)
+
+### Added
+
+- ENV>Punch (page 19 of ENV): PUNCH holds the VCA and VCF envelopes at the top for up to 50 ms, and with Attack 0 opens them in one step
+  of 0.4 ms instead of three. VCA.ATK and VCA.DEC bend the attack, and the decay and release.
+- ENV>Curves (page 20): VCF.ATK, VCF.DEC, and WAV.CRV and FRE.CRV, which bend each segment of the Wave and Free
+  envelopes. All curves go from -64 to +63; 0 is the curve of 1.11.
+- OSC>DetuneMod (page 13 of OSC): a source and an amount for the Detune of each oscillator, up to a semitone each way.
+- Effects Carter (a delay with 16 taps on a grid of 4 by 4, and a Walk through it) and Vocoder (12 bands).
+
+### Changed
+
+- Every MODCTR starts at MAX, also after a push of its dial, and MAX comes right after Off.
+- Carter takes the place of Spiral, Grains that of Crystal, and Vocoder that of Room. Sounds of the Tallent Edition load
+  with Carter for Spiral, Grains without Scatter for Crystal, and Hall for Room.
+- LOCK keeps the effect only: envelope shapes and Detune modulation change with the sound.
+
+### Fixed
+
+- The names SIZAMT1 and SIZAMT2 no longer end in a stray character.
 
 ## 1.3.0 — 2026-12-28
 

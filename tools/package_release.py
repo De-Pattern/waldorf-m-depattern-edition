@@ -2,9 +2,11 @@
 """Packs the patch and the installer page.
 
 package_release.py M_FW_1_11.zip
+package_release.py --without-results
 
 The released patch names the hashes of the images it must give, so this needs Waldorf's download once. Nothing of it goes
-into the package.
+into the package. Without the download the page still checks the hash of Waldorf's files before it patches them, but not that of
+the result.
 """
 import base64
 import hashlib
@@ -21,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 import patcher
 
 PATCH = ROOT / 'build/waldorf-m.wmpatch'
-PAGE_NAME = 'waldorf-m-tallent-edition-patcher.html'
+PAGE_NAME = 'waldorf-m-depattern-edition-patcher.html'
 MODULES = ('patcher', 'update', 'sounds', 'app')
 SOUNDS = ROOT / 'tallent-edition-sounds.syx'
 SCRIPT_MARKER = '<!-- PATCHER_SCRIPT -->'
@@ -54,7 +56,8 @@ def main():
         sys.exit(__doc__)
     patch = json.loads(PATCH.read_text())
     patch['version'] = version = (ROOT / 'VERSION').read_text().strip()
-    for name, image in patcher.patch_download(patch, Path(sys.argv[1]).read_bytes()).items():
+    images = {} if sys.argv[1] == '--without-results' else patcher.patch_download(patch, Path(sys.argv[1]).read_bytes())
+    for name, image in images.items():
         patch['images'][name]['result'] = {'image_sha256': hashlib.sha256(image).hexdigest()}
     dist = ROOT / 'dist'
     dist.mkdir(exist_ok=True)
@@ -76,7 +79,7 @@ def main():
     files = {name: hashlib.sha256((dist / name).read_bytes()).hexdigest() for name in (PATCH.name, PAGE_NAME)}
     (dist / 'manifest.json').write_text(json.dumps(
         {'format': 2, 'version': version, 'files': files,
-         'images': {name: {k: part[k] for k in ('firmware', 'result')} for name, part in patch['images'].items()}},
+         'images': {name: {k: part[k] for k in ('firmware', 'result') if k in part} for name, part in patch['images'].items()}},
         indent=2) + '\n')
     print(f'Packed version {version} in {dist}. It holds none of Waldorf\'s firmware.')
 

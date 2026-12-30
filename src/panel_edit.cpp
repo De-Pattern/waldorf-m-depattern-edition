@@ -5,6 +5,7 @@
 #include "dsp_files.h"
 #include "effect_slot.h"
 #include "feature.h"
+#include "mod_order.h"
 #include "mod_source.h"
 #include "screens.h"
 #include "storage_files.h"
@@ -74,7 +75,9 @@ void sound_param_step(int32_t param, int32_t step)
 		param = SP_WAVE1_METAPARAM;	/* the amount of a warp outside the MVA engine */
 	else if (param == SP_WAVE2_STARTWAVE && shift)
 		param = SP_WAVE2_METAPARAM;
-	panel_edit(param, params[param] + step);
+	else
+		param = panel_param(param);
+	panel_edit(param, mod_step(param, params[param], step));
 }
 
 /* First source of each group in the modulation source list: off, wheel and bend, LFOs, envelopes, MIDI
@@ -117,7 +120,7 @@ void SectionPage::handle_event(int code, int value, int type)
 		subpage_step(this, value);
 	if ((type != UI_EVT_ENCODER && !press) || slot >= VALUE_ENCODERS)
 		return;
-	const int param = (&at<int>(this, PAGE_PARAMS))[slot];
+	const int param = panel_param((&at<int>(this, PAGE_PARAMS))[slot]);
 	const PartRecord &part = current_part();
 
 	if (param == SP_NONE)
@@ -137,5 +140,5 @@ void SectionPage::handle_event(int code, int value, int type)
 		if (param == SP_TRANSITION_START_SAMPLE || param == SP_TRANSITION_END_SAMPLE)
 			value *= SHIFT_SAMPLES;
 	}
-	panel_edit(param, part.params[param] + value);
+	panel_edit(param, mod_step(param, part.params[param], value));
 }

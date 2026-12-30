@@ -3,50 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Make the Waldorf M Tallent Edition, an unofficial firmware extension for the Waldorf M, from your own copy of Waldorf's firmware 1.11, and load the Tallent Edition sounds, entirely in your browser.">
-<meta name="theme-color" content="#fafaf8">
-<title>Waldorf M Tallent Edition</title>
+<meta name="description" content="Make the Waldorf M Depattern Edition, an unofficial firmware extension for the Waldorf M, from your own copy of Waldorf's firmware 1.11, entirely in your browser.">
+<meta name="theme-color" content="#0b0708">
+<title>Waldorf M Depattern Edition</title>
 <style>
-:root { color-scheme:light; font:18px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#202523; background:#fafaf8; }
+:root { color-scheme:dark; font:18px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#f1e6e7; background:#0b0708; }
 * { box-sizing:border-box; }
 body { margin:0; }
 main { max-width:40rem; margin:0 auto; padding:clamp(2rem,8vw,5rem) 1.25rem 3rem; }
 h1 { font-size:clamp(2rem,6vw,2.75rem); line-height:1.12; letter-spacing:-.035em; font-weight:650; margin:0 0 1.5rem; }
 h2 { font-size:1.25rem; line-height:1.3; font-weight:650; margin:0 0 .9rem; }
 p { margin:0 0 1.25rem; }
-a { color:#1d5a7a; text-underline-offset:.2em; }
+a { color:#ff8290; text-underline-offset:.2em; }
 label { display:block; font-weight:600; margin-bottom:.6rem; }
-section { border-top:1px solid #d4d9d4; padding:1.5rem 0; }
+section { border-top:1px solid #43161f; padding:1.5rem 0; }
 input[type=file], select { display:block; width:100%; font:inherit; font-size:1rem; }
-select { padding:.55rem .6rem; border:1px solid #aab2ac; border-radius:.25rem; background:#fff; color:inherit; }
-input::file-selector-button, button { background:#1d5a7a; color:white; border:0; border-radius:.25rem; padding:.7rem 1rem; font:inherit; font-size:1rem; cursor:pointer; }
+select { padding:.55rem .6rem; border:1px solid #43161f; border-radius:.25rem; background:#22080e; color:inherit; }
+input::file-selector-button, button { background:#b81c34; color:white; border:0; border-radius:.25rem; padding:.7rem 1rem; font:inherit; font-size:1rem; cursor:pointer; }
 input::file-selector-button { margin-right:.75rem; }
 :is(input,select,button):disabled { opacity:.6; cursor:default; }
 .field { margin-bottom:1rem; }
 h3 { font-size:1.05rem; line-height:1.3; font-weight:650; margin:1.75rem 0 .6rem; }
-progress { display:block; width:100%; height:.75rem; margin-top:1rem; accent-color:#1d5a7a; }
-:is(a,input,select,button):focus-visible { outline:3px solid #1d5a7a; outline-offset:4px; }
-small { display:block; color:#535d57; font-size:.875rem; margin-top:.8rem; }
+progress { display:block; width:100%; height:.75rem; margin-top:1rem; accent-color:#b81c34; }
+:is(a,input,select,button):focus-visible { outline:3px solid #ffd0d6; outline-offset:4px; }
+small { display:block; color:#c49da3; font-size:.875rem; margin-top:.8rem; }
 ol { margin:0 0 1.25rem; padding-left:1.4rem; }
 li { margin-bottom:.4rem; }
 [role=status] { margin:.9rem 0 0; }
 [role=status]:empty { display:none; }
-[role=status][data-error="true"] { color:#a12924; }
+[role=status][data-error="true"] { color:#ffb3a0; }
 #downloads { margin:.75rem 0 0; padding:0; list-style:none; }
 [hidden] { display:none !important; }
-footer { border-top:1px solid #d4d9d4; padding-top:1.5rem; color:#535d57; font-size:.875rem; }
+footer { border-top:1px solid #43161f; padding-top:1.5rem; color:#c49da3; font-size:.875rem; }
+.warn { border:1px solid #b81c34; border-radius:.25rem; padding:.9rem 1rem; }
 .filename { overflow-wrap:anywhere; }
-.version { color:#535d57; margin:-1rem 0 1.5rem; }
+.version { color:#c49da3; margin:-1rem 0 1.5rem; }
 </style>
 </head>
 <body>
 <main>
-<h1>Waldorf M<br>Tallent Edition</h1>
-<p class="version">Version 1.11-Tallent-{{VERSION}} · <a href="https://github.com/brandon-tallent/waldorf-m-tallent-edition/blob/main/CHANGELOG.md">What’s new</a></p>
+<p><a href="./">M Librarian</a></p>
+<h1>Waldorf M<br>Depattern Edition</h1>
+<p class="version">Version 1.11-Depattern-{{VERSION}} · <a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/blob/main/docs/FEATURES.md">What it adds</a> · <a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/blob/main/CHANGELOG.md">Changes</a></p>
+<p class="warn"><b>Test version.</b> It has run in an emulator only, not yet on a real M. Save your sounds first, for example with the <a href="./">librarian</a>, and read <a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/blob/main/docs/SAFETY-AND-RESCUE.md">what to do if something goes wrong</a>.</p>
 
 <section aria-labelledby="file">
 <h2 id="file">1. Choose Waldorf’s firmware</h2>
-<p>Download firmware 1.11 (<span class="filename">M_FW_1_11.zip</span>) from <a href="https://waldorfmusic.com/downloads/">Waldorf’s download page</a>, then select it here. You get two new firmware files.</p>
+<p>Download firmware 1.11 (<span class="filename">M_FW_1_11.zip</span>) from <a href="https://waldorfmusic.com/my-hardware-m-firmware-updates/">Waldorf’s firmware page</a> (“m firmware 1.11”), then select it here. You get two new firmware files.</p>
 <label for="firmware">Firmware 1.11, the zip file</label>
 <input type="file" id="firmware" accept=".zip" aria-describedby="privacy status">
 <small id="privacy">Your file stays in your browser. Nothing is uploaded. This tool also works offline.</small>
@@ -60,7 +63,7 @@ footer { border-top:1px solid #d4d9d4; padding-top:1.5rem; color:#535d57; font-s
 
 <section aria-labelledby="install">
 <h2 id="install">2. Install it the first time, from the SD card</h2>
-<p>An M with Waldorf’s firmware 1.11 cannot take an update over USB. It needs <span class="filename">M_Host_Firmware.dfu</span> from the SD card once. If your M already runs the Tallent Edition, skip this step.</p>
+<p>An M with Waldorf’s firmware 1.11 cannot take an update over USB. It needs <span class="filename">M_Host_Firmware.dfu</span> from the SD card once. If your M already runs the Tallent Edition or the Depattern Edition, skip this step.</p>
 <ol>
 <li>Copy <span class="filename">M_Host_Firmware.dfu</span> to the top level of the M’s SD card. Keep the file name.</li>
 <li>Switch the M off and put the card in.</li>
@@ -93,7 +96,7 @@ footer { border-top:1px solid #d4d9d4; padding-top:1.5rem; color:#535d57; font-s
 
 <section aria-labelledby="sounds">
 <h2 id="sounds">5. Load the sounds</h2>
-<p>The Tallent Edition comes with 128 sounds that show off the warps, Voice Spread and the effects. The <a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html#sounds">guide</a> lists them all. You don’t need the firmware file from step 1 for this, just an M with version 1.2.0 or later.</p>
+<p>The 128 sounds of the Tallent Edition work here too. Their effects play as the ones that took their places: Carter for Spiral, Grains for Crystal, Hall for Room. The <a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html#sounds">guide</a> lists them all. You don’t need the firmware file from step 1 for this, just an M with this firmware or Tallent Edition 1.2.0 or later.</p>
 <div class="field"><label for="sounds-choice">Sounds</label><select id="sounds-choice">
 <option value="tallent">Tallent Edition Sounds</option>
 <option value="file">A bank file from your computer</option>
@@ -108,9 +111,9 @@ footer { border-top:1px solid #d4d9d4; padding-top:1.5rem; color:#535d57; font-s
 </section>
 
 <footer>
-<p>An unofficial firmware. Not affiliated with or endorsed by Waldorf Music.</p>
-<p><a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html">New Features Guide</a> · <a href="https://github.com/brandon-tallent/waldorf-m-tallent-edition">Source &amp; instructions</a></p>
-<p><a href="" download="waldorf-m-tallent-edition-patcher.html">Save this tool for offline use</a></p>
+<p>An unofficial firmware. Not affiliated with or endorsed by Waldorf Music. Built on the <a href="https://github.com/brandon-tallent/waldorf-m-tallent-edition">Waldorf M Tallent Edition</a> by Brandon Tallent (MIT), who is not responsible for this version.</p>
+<p><a href="https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html">Guide to the Tallent Edition features</a> · <a href="https://github.com/De-Pattern/waldorf-m-depattern-edition">Source &amp; instructions</a></p>
+<p><a href="" download="waldorf-m-depattern-edition-patcher.html">Save this tool for offline use</a></p>
 </footer>
 </main>
 <!-- PATCHER_SCRIPT -->

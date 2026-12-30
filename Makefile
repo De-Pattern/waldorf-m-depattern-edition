@@ -9,7 +9,7 @@ OUT := build
 HOST_INCLUDES := -Iinclude -Isrc -Ilib/config -Ilib/mcu_stm32l4xx -Ilib/littlefs-2.1.0 -Ilib/fatfs-R0.14 \
 	-Ilib/freertos-10.1.1/include -Ilib/freertos-10.1.1/portable/GCC/ARM_CM4F
 
-.PHONY: all host dsp check release firmware clean
+.PHONY: all host dsp check pages release firmware clean
 
 all: host dsp
 	python3 tools/make_patch.py join $(OUT)/waldorf-m.wmpatch $(OUT)/host/host.wmpatch $(OUT)/dsp/dsp.wmpatch
@@ -26,6 +26,12 @@ firmware:
 
 check: all firmware
 	python3 tools/check_patch.py "$(M_FIRMWARE)"
+
+pages: all
+	python3 tools/package_release.py --without-results
+	cd librarian && node build.mjs
+	cp librarian/dist/m-librarian.html site/index.html
+	cp patcher.html site/patcher.html
 
 release: check
 	python3 tools/package_release.py "$(M_FIRMWARE)"

@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="description" content="Read, arrange, edit and write the sound banks of a Waldorf M in the browser. For the Depattern Edition, the Tallent Edition and Waldorf 1.11."><meta name="viewport" content="width=device-width,initial-scale=1"><title>M Librarian</title>
+<style>
+:root{--bg:#0b0708;--panel:#150c0e;--cell:#22080e;--cell2:#2e0a13;--line:#43161f;--red:#b81c34;--tint:#ff8290;--pale:#b88c92;--text:#f1e6e7;--ok:#8fc7a0;--focus:#ffd0d6}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.35 "Barlow Semi Condensed","DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow",Arial,sans-serif;display:grid;grid-template-rows:auto auto 1fr auto}
+button,select,input{font:inherit;color:inherit;background:var(--cell);border:1px solid var(--line);border-radius:3px;padding:6px 11px;min-height:32px}
+button{cursor:pointer}button:hover:not(:disabled){background:var(--cell2);border-color:var(--red)}button:disabled{color:#7c5a5f;cursor:default}
+button.main{background:var(--red);border-color:var(--red);color:#fff}button.main:hover:not(:disabled){background:#d02a44}button.main:disabled{background:#3a1019;border-color:#3a1019;color:#a27980}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;font-weight:500;margin:0 10px 0 0;color:var(--tint)}#device{color:var(--pale)}#device.on{color:var(--ok)}.push{margin-left:auto}h1 small{font-size:13px;color:var(--pale)}nav{display:flex;flex-wrap:wrap;gap:4px 14px}nav a{color:var(--tint);text-underline-offset:3px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}.bar .gap{width:14px}
+main{display:grid;grid-template-columns:minmax(230px,300px) 1fr;min-height:0}
+#lib{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--panel)}
+#lib .top{padding:10px;display:grid;gap:8px;border-bottom:1px solid var(--line)}#lib .row{display:flex;gap:8px}#lib .row>*{flex:1;min-width:0}
+h2{font-size:15px;font-weight:500;margin:0;color:var(--tint)}h2 span{color:var(--pale)}
+#list{overflow:auto;flex:1;min-height:80px}.item{display:flex;gap:8px;padding:4px 10px;min-height:28px;align-items:center;cursor:default;border-bottom:1px solid #1f1013}
+#bank{overflow:auto;padding:10px;min-height:0}#grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(32,30px);grid-template-columns:repeat(4,minmax(150px,1fr));gap:2px 6px}
+.slot{display:flex;gap:7px;align-items:center;padding:0 8px;background:var(--cell);border:1px solid transparent;border-radius:2px;cursor:default;min-width:0}
+.slot span,.item span{pointer-events:none}.n{color:var(--pale);width:26px;font-variant-numeric:tabular-nums;flex:none}.name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx{color:var(--tint);font-size:12px;flex:none}.item .src{color:var(--pale);font-size:12px;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.slot:hover,.item:hover{background:var(--cell2)}.sel{background:var(--red)!important;color:#fff}.sel .n,.sel .fx,.sel .src{color:#ffe3e6}
+.changed .n{color:var(--tint)}.changed .n::after{content:"•"}.drop{border-color:var(--focus)}.empty{color:var(--pale);padding:18px 14px;max-width:46ch}
+footer{display:flex;gap:14px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);min-height:44px}#status{flex:1}#status.bad{color:#ffb3a0}progress{width:200px;accent-color:var(--red)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--red);border-radius:4px;max-width:480px;padding:18px}dialog::backdrop{background:#000a}dialog p{white-space:pre-line;margin:0 0 14px}dialog div{display:flex;gap:8px;justify-content:flex-end}dialog input{width:100%;margin-bottom:14px}
+.over{box-shadow:inset 0 0 0 2px var(--tint)}[hidden]{display:none!important}
+@media(max-width:900px){body{display:block;height:auto}main{display:block}#list{max-height:38vh}#lib{border:0}#grid{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:32px}footer{position:sticky;bottom:0;background:var(--bg)}}
+</style></head><body>
+<header><h1>M Librarian <small>0.3.0</small></h1><button id="connect" class="main">Connect the M</button>
+<select id="out" aria-label="MIDI output" hidden></select><select id="in" aria-label="MIDI input" hidden></select><span id="device">Not connected</span>
+<span class="push"></span><nav id="links"><a href="patcher.html">Install the firmware</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest">Download the desktop app</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition">GitHub</a></nav><label>Save files for <select id="target"><option value="dp">Depattern Edition</option><option value="tallent">Tallent Edition</option><option value="stock">Waldorf 1.11</option></select></label></header>
+<div class="bar"><select id="banks" aria-label="Bank"></select><button id="read">Read from the M</button><button id="write" class="main">Write changes to the M</button><span class="gap"></span>
+<button id="play" title="Space">Play</button><button id="rename" title="F2">Rename</button><button id="keep">Copy to library</button><button id="revert">Revert</button><span class="gap"></span>
+<button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button><span class="gap"></span><button id="savebank">Save bank…</button><button id="savesel">Save selected…</button></div>
+<main><section id="lib" aria-label="Library"><div class="top"><h2>Library <span id="count"></span></h2><input id="find" type="search" placeholder="Search names" aria-label="Search names">
+<div class="row"><select id="filter" aria-label="Filter"><option value="">All sounds</option><option>Carter</option><option>Grains</option><option>Hall</option><option>Vocoder</option><option>Spiral</option><option>Crystal</option><option>Room</option><option value="none">No effect</option><option value="shape">Envelope curves</option></select>
+<button id="open">Open .syx…</button></div><div class="row"><button id="fill">Put into bank</button><button id="remove">Remove</button></div></div><div id="list" tabindex="0" role="listbox" aria-label="Library sounds" aria-multiselectable="true"></div></section>
+<section id="bank" aria-label="Bank"><div id="grid" tabindex="0" role="listbox" aria-label="Bank sounds" aria-multiselectable="true"></div><p class="empty" id="blank">This bank is empty here. Read it from the M, or open a .syx bank and put its sounds in.</p></section></main>
+<footer><span id="status" role="status"></span><progress id="bar" max="1" value="0" hidden></progress><button id="stop" hidden>Stop</button></footer>
+<dialog id="ask"><p></p><input hidden maxlength="25"><div><button value="no">Cancel</button><button value="yes" class="main"></button></div></dialog><input id="file" type="file" accept=".syx" multiple hidden>
+<script type="module">
+const {HEAD, EOX, DUMP, SLOTS, BANKS, FIRMWARE, isDump, parse, nameOf, renamed, effectOf, shaped, detuned, converted, toSlot, toEdit, key, same, readSyx, placed} = (() => {
+// Waldorf M sounds: .syx files, the three lengths of a sound message, and conversion between the firmwares.
+// Message layout from PROTOCOL.md of the Tallent Edition (MIT, Brandon Tallent) and of its De-Pattern fork.
+const HEAD = [0xf0, 0x3e, 0x30, 0x00], EOX = 0xf7, DUMP = 0x72;
+const STORED = 1, PART = 0x10, NAME_AT = 6, NAME_LEN = 25, BANK_AT = 32, SLOT_AT = 33, BIAS = 8192;
+const PLAIN = 512, FX_AT = PLAIN - 1, TALLENT_FX = 21, DP_FX = 32;
+const SLOTS = 128, BANKS = 16;
+const LENGTHS = {[PLAIN]: 0, [PLAIN + 2 * TALLENT_FX]: TALLENT_FX, [PLAIN + 2 * DP_FX]: DP_FX};
+const FIRMWARE = {stock: 'Waldorf 1.11', tallent: 'Tallent Edition', dp: 'Depattern Edition'};
+const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Carter', 'Grains', 'Hall', 'Vocoder']};
+const HALL = 3, CARTER = 1, GRAINS = 2, FOURTH = 4, SHIFT = 4, DAMPING = 5, SHIFT_MOD = 15, DAMPING_MOD = 17, CENTRE = 64;
+
+const isDump = b => HEAD.every((x, i) => b[i] === x) && b[4] === DUMP && b.length in LENGTHS && b[b.length - 1] === EOX;
+
+// A sound: base has the bytes of 1.11's message up to its F7, fx the parameters behind it (or null), kind whose they are.
+function parse(b) {
+  if (!isDump(b)) return null;
+  const count = LENGTHS[b.length];
+  return {base: Array.from(b.slice(0, FX_AT)), kind: count === DP_FX ? 'dp' : count ? 'tallent' : 'stock',
+    fx: count ? Array.from({length: count}, (_, i) => (b[FX_AT + 2 * i] | b[FX_AT + 1 + 2 * i] << 7) - BIAS) : null};
+}
+
+function nameOf(s) {
+  const end = s.base.indexOf(0, NAME_AT);
+  return String.fromCharCode(...s.base.slice(NAME_AT, end < 0 || end > NAME_AT + NAME_LEN ? NAME_AT + NAME_LEN : end)).trimEnd();
+}
+function renamed(s, name) {
+  const base = s.base.slice(), text = name.replace(/[^\x20-\x7e]/g, '').slice(0, NAME_LEN);
+  for (let i = 0; i <= NAME_LEN; i++) base[NAME_AT + i] = i < text.length ? text.charCodeAt(i) : 0;
+  return {...s, base};
+}
+
+const effectOf = s => s.fx ? TYPES[s.kind][s.fx[0]] ?? '' : '';
+const shaped = s => s.kind === 'dp' && s.fx.slice(TALLENT_FX, 28).some(v => v !== 0);
+const detuned = s => s.kind === 'dp' && (s.fx[29] !== 0 || s.fx[31] !== 0);
+
+// The sound as another firmware takes it, and what it loses on the way.
+function converted(s, to) {
+  const lost = [];
+  if (to === 'stock') {
+    if (effectOf(s)) lost.push(effectOf(s));
+    if (shaped(s)) lost.push('envelope curves');
+    if (detuned(s)) lost.push('detune modulation');
+    return {sound: {base: s.base, kind: 'stock', fx: null}, lost};
+  }
+  if (!s.fx || s.kind === to) return {sound: s, lost};
+  const fx = s.fx.slice(0, TALLENT_FX), type = fx[0];
+  if (to === 'dp') {                        // as effect_from_tallent() of the firmware does it
+    if (type === HALL) return {sound: {...s, kind: to, fx: [...fx, ...Array(DP_FX - TALLENT_FX).fill(0)]}, lost};
+    if (type) lost.push(`${TYPES.tallent[type]} becomes ${TYPES.dp[type === FOURTH ? HALL : type]}`);
+    if (type === FOURTH) fx[0] = HALL;
+    fx[type === GRAINS ? DAMPING : SHIFT] = 0;
+    fx[type === GRAINS ? DAMPING_MOD : SHIFT_MOD] = 0;
+    return {sound: {...s, kind: to, fx: [...fx, ...Array(DP_FX - TALLENT_FX).fill(0)]}, lost};
+  }
+  if (type === CARTER) { fx[SHIFT] = CENTRE; fx[SHIFT_MOD] = fx[SHIFT_MOD + 1] = 0; lost.push('Carter becomes Spiral'); }
+  if (type === GRAINS) { fx[DAMPING] = 0; fx[DAMPING_MOD] = fx[DAMPING_MOD + 1] = 0; lost.push('Grains becomes Crystal'); }
+  if (type === FOURTH) { fx[0] = 0; lost.push('Vocoder'); }
+  if (shaped(s)) lost.push('envelope curves');
+  if (detuned(s)) lost.push('detune modulation');
+  return {sound: fx[0] ? {...s, kind: to, fx} : {base: s.base, kind: 'stock', fx: null}, lost};
+}
+
+function bytes(s) {
+  const out = new Uint8Array(s.base.length + (s.fx ? 2 * s.fx.length : 0) + 1);
+  out.set(s.base);
+  s.fx?.forEach((v, i) => { out[FX_AT + 2 * i] = v + BIAS & 0x7f; out[FX_AT + 1 + 2 * i] = v + BIAS >> 7 & 0x7f; });
+  out[out.length - 1] = EOX;
+  return out;
+}
+// The message that stores a sound: bank 1 to 16, slot 0 to 127.
+function toSlot(s, bank, slot) { const b = bytes(s); b[5] = STORED; b[BANK_AT] = bank; b[SLOT_AT] = slot; return b; }
+// The message that plays a sound in the first part and stores nothing.
+function toEdit(s) { const b = bytes(s); b[5] = PART; b[BANK_AT] = b[SLOT_AT] = 0; return b; }
+
+// Name and values, without the bank, the slot and the firmware they were written for.
+function key(s) {
+  const b = bytes(s); b[5] = b[BANK_AT] = b[SLOT_AT] = b[34] = 0;
+  return `${s.kind === 'stock' ? '' : s.kind}:${String.fromCharCode(...b)}`;
+}
+const same = (a, b) => key(a) === key(b);
+
+// The sounds of a .syx file with their places in it. Other messages are counted, broken ones too.
+function readSyx(file) {
+  const sounds = [];
+  let other = 0;
+  for (let at = 0; at < file.length;) {
+    if (file[at] !== 0xf0) { at++; continue; }
+    let end = at + 1;
+    while (end < file.length && file[end] < 0x80) end++;
+    const message = file.slice(at, end + 1), s = file[end] === EOX && parse(message);
+    if (s) sounds.push({sound: s, bank: message[5] === STORED ? message[BANK_AT] : 0, slot: message[SLOT_AT]});
+    else other++;
+    at = file[end] === EOX ? end + 1 : end;
+  }
+  return {sounds, other};
+}
+// Sounds asked for one by one do not say their slot: they then go in order.
+function placed(list) {
+  const slots = new Set(list.map(x => x.slot));
+  return slots.size === list.length ? list : list.map((x, slot) => ({...x, slot}));
+}
+
+return {HEAD, EOX, DUMP, SLOTS, BANKS, FIRMWARE, isDump, parse, nameOf, renamed, effectOf, shaped, detuned, converted, toSlot, toEdit, key, same, readSyx, placed};
+})();
+const {identify, readSlot, readBank, writeSlot, audition} = (() => {
+// The Waldorf M over USB MIDI. A port has send(bytes), receive(ms) for the next SysEx message or null, and now().
+// The way of asking and of checking what was stored follows sounds.mjs of the Tallent Edition (MIT, Brandon Tallent).
+
+const STATE_REQUEST = 0x60, STATE = 0x61, REQUEST = 0x74, OURS = [0xf0, 0x7d, 0x4d], VERSIONS = 0x1e, VERSIONS_REPLY = 0x1f;
+const REPLY_MS = 1500, QUIET_MS = 400, TRIES = 4;
+const starts = (b, head) => head.every((x, i) => b[i] === x);
+
+async function ask(port, message, wanted, tries = TRIES) {
+  for (let n = 1; n <= tries; n++) {
+    port.send(Uint8Array.from(message));
+    for (const end = port.now() + REPLY_MS; port.now() < end;) {
+      const reply = await port.receive(end - port.now());
+      if (!reply || !wanted(reply)) continue;
+      while (n > 1 && await port.receive(QUIET_MS));    // a late answer to an earlier try
+      return reply;
+    }
+  }
+  return null;
+}
+
+// {firmware, version, multi}, or null when no M answers.
+async function identify(port) {
+  const state = await ask(port, [...HEAD, STATE_REQUEST, 1, 0, 0, EOX], b => starts(b, [...HEAD, STATE]), 2);
+  if (!state) return null;
+  const reply = state[9] ? await ask(port, [...OURS, VERSIONS, EOX], b => starts(b, [...OURS, VERSIONS_REPLY]), 2) : null;
+  const text = reply ? String.fromCharCode(...reply.slice(5, -1)).split('\0')[0] : '';
+  const version = text.split(' ')[0];
+  return {firmware: /-dp/.test(version) ? 'dp' : /^1\.[2-9]/.test(version) ? 'tallent' : 'stock', version, multi: state[5] === 1};
+}
+
+async function readSlot(port, bank, slot) {
+  const reply = await ask(port, [...HEAD, REQUEST, 0, bank, slot, EOX], isDump);
+  if (!reply) throw new Error('The M stopped answering.');
+  return parse(reply);
+}
+async function readBank(port, bank, progress = () => {}, stop = () => false) {
+  if (!(bank >= 1 && bank <= BANKS)) throw new Error('Choose a bank from 1 to 16.');
+  const sounds = [];
+  for (let slot = 0; slot < SLOTS; slot++) {
+    if (stop()) throw new Error('Stopped. Nothing was changed.');
+    sounds.push(await readSlot(port, bank, slot));
+    progress((slot + 1) / SLOTS);
+  }
+  return sounds;
+}
+
+// Stores one sound and reads it back. The M limits a value that is out of range: then it comes back the same each time,
+// with the name that was sent.
+async function writeSlot(port, firmware, sound, bank, slot) {
+  const out = converted(sound, firmware).sound;
+  let last = null;
+  for (let n = 0; n < TRIES; n++) {
+    port.send(toSlot(out, bank, slot));
+    const back = await readSlot(port, bank, slot);
+    if (same(back, out) || (last && same(back, last) && nameOf(back) === nameOf(out))) return back;
+    last = back;
+  }
+  throw new Error(`The M did not keep sound ${slot + 1}. The sounds before it are stored.`);
+}
+const audition = (port, firmware, sound) => port.send(toEdit(converted(sound, firmware).sound));
+
+return {identify, readSlot, readBank, writeSlot, audition};
+})();
+
+
+const $ = id => document.getElementById(id);
+// banks[1..16]: {now, was}. `was` is what the M had when it was read or written last; null when it is not known.
+let banks = Array.from({length: BANKS + 1}, () => ({now: Array(SLOTS).fill(null), was: null})), library = [], bank = 1, nextId = 1;
+let selected = {where: 'bank', at: new Set(), last: 0}, access = null, device = null, busy = false, stopped = false, shown = [];
+const past = [], future = [];
+
+const say = (text, bad = false) => { $('status').textContent = text; $('status').className = bad ? 'bad' : ''; };
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+function ask(text, yes, value = null) {
+  const box = $('ask'), field = box.querySelector('input'), [no, go] = box.querySelectorAll('button');
+  box.querySelector('p').textContent = text; go.textContent = yes; field.hidden = value === null; field.value = value ?? '';
+  return new Promise(resolve => {
+    const end = answer => { box.oncancel = field.onkeydown = null; box.close(); resolve(answer); };
+    no.onclick = () => end(null); go.onclick = () => end(value === null ? true : field.value);
+    box.oncancel = event => { event.preventDefault(); end(null); };
+    field.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); go.click(); } };
+    box.showModal(); if (value !== null) field.select();
+  });
+}
+
+// ---- kept in this browser
+const db = new Promise(resolve => {
+  try {
+    const open = indexedDB.open('m-librarian', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('all'); open.onsuccess = () => resolve(open.result); open.onerror = () => resolve(null);
+  } catch { resolve(null); }
+});
+let saving = 0;
+function saveSoon() {
+  clearTimeout(saving);
+  saving = setTimeout(async () => {
+    try { (await db)?.transaction('all', 'readwrite').objectStore('all').put({banks, library, nextId}, 'state'); } catch { say('This browser does not keep the library. Save it as files.', true); }
+  }, 300);
+}
+async function load() {
+  const store = await db;
+  if (!store) return;
+  const state = await new Promise(resolve => { const get = store.transaction('all').objectStore('all').get('state'); get.onsuccess = () => resolve(get.result); get.onerror = () => resolve(null); });
+  if (state) ({banks, library, nextId} = state);
+}
+// Every change of the bank or the library goes through here.
+function change(action) {
+  past.push({banks: banks.map(b => ({now: b.now.slice(), was: b.was})), library: library.slice(), bank});
+  if (past.length > 100) past.shift();
+  future.length = 0; action(); saveSoon(); draw();
+}
+function travel(from, to) {
+  const state = from.pop();
+  if (!state || busy) return;
+  to.push({banks: banks.map(b => ({now: b.now.slice(), was: b.was})), library: library.slice(), bank});
+  // What the M holds does not change by undoing here.
+  banks = state.banks.map((b, i) => ({now: b.now, was: banks[i].was})); library = state.library; if (bank !== state.bank) { bank = state.bank; $("banks").value = bank; selected.at.clear(); } saveSoon(); draw();
+}
+
+// ---- drawing
+const badge = s => [effectOf(s), shaped(s) ? 'Env' : '', detuned(s) ? 'Det' : ''].filter(Boolean).join(' ');
+const changed = i => { const {now, was} = banks[bank]; return now[i] && (!was || !same(now[i], was[i])); };
+function span(kind, text) { const e = document.createElement('span'); e.className = kind; e.textContent = text; return e; }
+function draw() {
+  const {now} = banks[bank], any = now.some(Boolean), grid = $('grid'), changes = now.filter((s, i) => changed(i)).length;
+  $('blank').hidden = any;
+  if (!grid.children.length) for (let i = 0; i < SLOTS; i++) { const e = document.createElement('div'); e.className = 'slot'; e.draggable = true; e.dataset.i = i; e.role = 'option'; grid.append(e); }
+  now.forEach((s, i) => {
+    const e = grid.children[i], on = selected.where === 'bank' && selected.at.has(i);
+    e.className = `slot${on ? ' sel' : ''}${changed(i) ? ' changed' : ''}`; e.ariaSelected = on;
+    e.replaceChildren(span('n', String(i + 1).padStart(3, '0')), span('name', s ? nameOf(s) || '(no name)' : ''), span('fx', s ? badge(s) : '')); e.title = s ? nameOf(s) : '';
+  });
+  const text = $('find').value.toLowerCase(), wanted = $('filter').value;
+  shown = library.filter(({sound: s}) => nameOf(s).toLowerCase().includes(text) &&
+    (!wanted || (wanted === 'none' ? !effectOf(s) : wanted === 'shape' ? shaped(s) : effectOf(s) === wanted)));
+  $('count').textContent = shown.length === library.length ? library.length : `${shown.length} of ${library.length}`;
+  $('list').replaceChildren(...shown.map(x => {
+    const e = document.createElement('div'), on = selected.where === 'lib' && selected.at.has(x.id);
+    e.className = `item${on ? ' sel' : ''}`; e.role = 'option'; e.ariaSelected = on; e.draggable = true; e.dataset.id = x.id; e.title = `${nameOf(x.sound)}, from ${x.from}`;
+    e.append(span('name', nameOf(x.sound) || '(no name)'), span('fx', badge(x.sound)), span('src', x.from)); return e;
+  }));
+  if (!library.length) $('list').append(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Open .syx files, or drop them here. Sounds stay in this browser.'}));
+  const some = chosen().length;
+  $('read').disabled = busy || !device; $('write').disabled = busy || !device || !changes; $('write').textContent = changes ? `Write ${plural(changes, 'change')} to the M` : 'Write changes to the M';
+  $('play').disabled = busy || !device || !some; $('rename').disabled = busy || !some; $('keep').disabled = busy || selected.where !== 'bank' || !some;
+  $('revert').disabled = busy || selected.where !== 'bank' || !banks[bank].was || ![...selected.at].some(changed);
+  $('undo').disabled = busy || !past.length; $('redo').disabled = busy || !future.length; $('savebank').disabled = !any; $('savesel').disabled = !some;
+  $('fill').disabled = $('remove').disabled = busy || selected.where !== 'lib' || !some; $('banks').disabled = busy; $('connect').disabled = busy; $('out').disabled = $('in').disabled = busy;
+}
+const chosen = () => selected.where === 'bank' ? [...selected.at].sort((a, b) => a - b).map(i => ({i, sound: banks[bank].now[i]})).filter(x => x.sound) : shown.filter(x => selected.at.has(x.id));
+
+// ---- choosing and moving
+function choose(where, id, order, event) {
+  if (selected.where !== where) selected = {where, at: new Set(), last: id};
+  if (event.shiftKey) { const [a, b] = [order.indexOf(selected.last), order.indexOf(id)].sort((x, y) => x - y); selected.at = new Set(order.slice(Math.max(a, 0), b + 1)); }
+  else { if (event.ctrlKey || event.metaKey) selected.at.has(id) ? selected.at.delete(id) : selected.at.add(id); else selected.at = new Set([id]); selected.last = id; }
+  draw();
+}
+const SLOT_ORDER = Array.from({length: SLOTS}, (_, i) => i);
+const slotAt = event => { const e = event.target.closest?.('.slot'); return e ? +e.dataset.i : null; }, itemAt = event => { const e = event.target.closest?.('.item'); return e ? +e.dataset.id : null; };
+$('grid').onclick = event => { const i = slotAt(event); if (i !== null) choose('bank', i, SLOT_ORDER, event); if (i !== null && event.detail === 2) rename(); };
+$('list').onclick = event => { const id = itemAt(event); if (id !== null) choose('lib', id, shown.map(x => x.id), event); if (id !== null && event.detail === 2) rename(); };
+let dragged = null;
+$('grid').ondragstart = event => { const i = slotAt(event); if (i === null || !banks[bank].now[i] || busy) return event.preventDefault(); if (selected.where !== 'bank' || !selected.at.has(i)) choose('bank', i, SLOT_ORDER, {}); dragged = {where: 'bank', from: i}; event.dataTransfer.setData('text/plain', 'sound'); };
+$('list').ondragstart = event => { const id = itemAt(event); if (id === null || busy) return event.preventDefault(); if (selected.where !== 'lib' || !selected.at.has(id)) choose('lib', id, [], {}); dragged = {where: 'lib'}; event.dataTransfer.setData('text/plain', 'sound'); };
+const unmark = () => document.querySelectorAll('.drop,.over').forEach(e => e.classList.remove('drop', 'over'));
+$('grid').ondragover = event => { if (!dragged) return; event.preventDefault(); unmark(); event.target.closest('.slot')?.classList.add('drop'); };
+$('grid').ondrop = event => {
+  const to = slotAt(event); if (!dragged || to === null) return;
+  event.preventDefault(); event.stopPropagation(); const list = chosen(), copy = event.altKey || event.ctrlKey, d = dragged; dragged = null; unmark();
+  if (d.where === 'lib') return put(list, to);
+  if (to === d.from) return;
+  change(() => {
+    const now = banks[bank].now;
+    if (copy) return list.forEach((x, k) => { if (to + k < SLOTS) now[to + k] = x.sound; });
+    // One sound changes places with the other. Several move together, and those between move up or down.
+    if (list.length === 1) [now[d.from], now[to]] = [now[to], now[d.from]];
+    else { const moving = new Set(list.map(x => x.i)), rest = SLOT_ORDER.filter(i => !moving.has(i)), at = to > d.from ? rest.filter(i => i <= to).length : rest.filter(i => i < to).length;
+      const order = [...rest.slice(0, at), ...list.map(x => x.i), ...rest.slice(at)]; banks[bank].now = order.map(i => now[i]); selected.at = new Set(list.map((x, k) => at + k)); return; }
+    selected.at = new Set([to]);
+  });
+};
+document.ondragend = () => { dragged = null; unmark(); };
+function put(list, at) {
+  const fits = list.slice(0, SLOTS - at);
+  change(() => { fits.forEach((x, k) => { banks[bank].now[at + k] = x.sound; }); selected = {where: 'bank', at: new Set(fits.map((x, k) => at + k)), last: at}; });
+  say(fits.length < list.length ? `${plural(list.length - fits.length, 'sound')} did not fit behind slot ${at + 1}.` : `${plural(fits.length, 'sound')} put in from slot ${at + 1}.`);
+}
+$('fill').onclick = async () => {
+  const list = chosen(), empty = banks[bank].now.findIndex(s => !s), answer = await ask(`Put ${plural(list.length, 'sound')} into bank ${bank}, from which slot on? They replace what is there.`, 'Put in', String(empty < 0 ? 1 : empty + 1));
+  if (answer === null) return;
+  const at = Number(answer); if (!(Number.isInteger(at) && at >= 1 && at <= SLOTS)) return say('Choose a slot from 1 to 128.', true);
+  put(list, at - 1);
+};
+$('remove').onclick = () => { const ids = selected.at; change(() => { library = library.filter(x => !ids.has(x.id)); selected.at = new Set(); }); say('Removed. Undo brings them back.'); };
+$('keep').onclick = () => { const list = chosen(); change(() => list.forEach(x => library.push({id: nextId++, sound: x.sound, from: `Bank ${bank}`}))); say(`${plural(list.length, 'sound')} copied to the library.`); };
+$('revert').onclick = () => { const at = [...selected.at]; change(() => at.forEach(i => { banks[bank].now[i] = banks[bank].was[i]; })); };
+async function rename() {
+  const [x] = chosen(); if (!x || busy) return;
+  const name = await ask('Name, up to 25 characters', 'Rename', nameOf(x.sound)); if (name === null) return;
+  change(() => { const s = renamed(x.sound, name); if (selected.where === 'bank') banks[bank].now[x.i] = s; else library = library.map(y => y.id === x.id ? {...y, sound: s} : y); });
+}
+$('rename').onclick = rename; $('undo').onclick = () => travel(past, future); $('redo').onclick = () => travel(future, past);
+
+// ---- files
+function download(list, name) {
+  const target = $('target').value, lost = [];
+  const parts = list.map(({sound, i}, k) => { const c = converted(sound, target); if (c.lost.length) lost.push(`${nameOf(sound)}: ${c.lost.join(', ')}`); return toSlot(c.sound, bank, i ?? k); });
+  const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, {type: 'application/octet-stream'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); };
+  if (!lost.length) return save(), say(`Saved ${name}.`);
+  return ask(`${plural(lost.length, 'sound')} change for ${FIRMWARE[target]}:\n\n${lost.slice(0, 8).join('\n')}${lost.length > 8 ? `\nand ${lost.length - 8} more` : ''}`, 'Save anyway').then(yes => { if (yes) { save(); say(`Saved ${name}.`); } });
+}
+const stamp = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[T:]/g, '-');
+const suffix = () => ({dp: 'depattern', tallent: 'tallent', stock: 'waldorf'})[$('target').value];
+$('savebank').onclick = () => download(banks[bank].now.map((sound, i) => ({sound, i})).filter(x => x.sound), `m-bank-${bank}-${suffix()}-${stamp()}.syx`);
+$('savesel').onclick = () => { const list = chosen(); download(list, list.length === 1 ? `${(nameOf(list[0].sound).replace(/[^\w -]/g, '') || 'sound').trim()}-${suffix()}.syx` : `m-sounds-${suffix()}-${stamp()}.syx`); };
+async function openFiles(files) {
+  let count = 0, other = 0; const found = [];
+  for (const file of files) { const r = readSyx(new Uint8Array(await file.arrayBuffer())); other += r.other; count += r.sounds.length; found.push(...placed(r.sounds).sort((a, b) => a.bank - b.bank || a.slot - b.slot).map(x => ({sound: x.sound, from: file.name.replace(/\.syx$/i, '')}))); }
+  if (!count) return say('There are no Waldorf M sounds in that file.', true);
+  change(() => { const added = found.map(x => ({...x, id: nextId++})); library.push(...added); $('find').value = ''; $('filter').value = ''; selected = {where: 'lib', at: new Set(added.map(x => x.id)), last: added[0].id}; });
+  say(`${plural(count, 'sound')} added to the library${other ? `, ${plural(other, 'other message')} left out` : ''}.`);
+}
+$('open').onclick = () => $('file').click(); $('file').onchange = () => { openFiles([...$('file').files]); $('file').value = ''; };
+document.ondragover = event => { if (event.dataTransfer?.types.includes('Files')) { event.preventDefault(); $('lib').classList.add('over'); } };
+document.ondragleave = event => { if (!event.relatedTarget) unmark(); };
+document.ondrop = event => { if (event.dataTransfer?.files.length) { event.preventDefault(); unmark(); openFiles([...event.dataTransfer.files]); } };
+
+// ---- the M
+async function openPort() {
+  const to = access.outputs.get($('out').value), from = access.inputs.get($('in').value), queue = []; let wake = () => {};
+  if (!to || !from) throw new Error('Choose the MIDI ports of the M.');
+  await Promise.all([to.open(), from.open()]);
+  const heard = event => { if (event.data[0] === 0xf0) { queue.push(event.data); wake(); } };
+  from.addEventListener('midimessage', heard);
+  return {send: b => to.send(b), now: () => performance.now(), close: () => from.removeEventListener('midimessage', heard),
+    async receive(ms) { if (!queue.length) await new Promise(resolve => { const t = setTimeout(resolve, Math.max(ms, 0)); wake = () => { clearTimeout(t); resolve(); }; }); wake = () => {}; return queue.shift() ?? null; }};
+}
+async function withM(work) {
+  let port; if (busy) return; busy = true; stopped = false; draw();
+  try { port = await openPort(); return await work(port, x => { $('bar').hidden = false; $('bar').value = x; }); }
+  catch (error) { say(error.message, true); }
+  finally { port?.close(); busy = false; $('bar').hidden = $('stop').hidden = true; draw(); }
+}
+function list(select, ports) {
+  const old = select.value; select.replaceChildren(...[...ports.values()].map(p => new Option(p.name, p.id))); select.hidden = !select.options.length;
+  const m = [...select.options].find(o => o.value === old) ?? [...select.options].find(o => /waldorf|^m( |$)|\bM\b/i.test(o.text)); if (m) select.value = m.value;
+}
+const look = () => withM(async port => {
+  device = null; $('device').className = ''; $('device').textContent = 'Looking for the M…'; device = await identify(port);
+  $('device').textContent = device ? `${FIRMWARE[device.firmware]}${device.version ? ` ${device.version}` : ''}` : 'No answer on these ports'; $('device').className = device ? 'on' : '';
+  if (device) { $('target').value = device.firmware; say(device.multi ? 'Connected. The M is in Multi mode: switch it to Single before you write.' : 'Connected.'); } else say('The M did not answer. Choose its USB ports.', true);
+});
+$('connect').onclick = async () => {
+  if (!navigator.requestMIDIAccess) return say('This browser has no MIDI. Use Chrome or Edge, or the desktop app.', true);
+  try { access ??= await navigator.requestMIDIAccess({sysex: true}); } catch { return say('MIDI with SysEx was not allowed for this page.', true); }
+  access.onstatechange = () => { if (busy) return; const had = $('out').value; list($('out'), access.outputs); list($('in'), access.inputs); if (device && $('out').value !== had) { device = null; $('device').className = ''; $('device').textContent = 'Not connected'; draw(); } };
+  list($('out'), access.outputs); list($('in'), access.inputs);
+  if (!access.outputs.size) return say('No MIDI ports found. Connect the M over USB and switch it on.', true);
+  $('connect').textContent = 'Look again'; await look();
+};
+$('out').onchange = $('in').onchange = look; $('stop').onclick = () => { stopped = true; };
+$('read').onclick = async () => {
+  const b = banks[bank], n = bank, edits = b.now.filter((s, i) => changed(i)).length;
+  if (edits && !await ask(`Reading bank ${n} replaces ${plural(edits, 'change')} you made here. Undo brings them back.`, 'Read')) return;
+  await withM(async (port, progress) => { $('stop').hidden = false; say(`Reading bank ${n}.`); const sounds = await readBank(port, n, progress, () => stopped); change(() => { banks[n] = {now: sounds, was: sounds.slice()}; }); say(`Bank ${n} read.`); });
+};
+$('write').onclick = async () => {
+  const n = bank, firmware = device.firmware;
+  await withM(async (port, progress) => {
+    const id = await identify(port); if (!id) throw new Error('The M does not answer. Nothing was changed.');
+    if (id.multi) throw new Error('The M is in Multi mode. Switch it to Single and try again.');
+    if (id.firmware !== firmware) { device = id; throw new Error('The M runs another firmware now. Look at the bank again, then write.'); }
+    // The bank as it is now, so that the backup is what is really replaced.
+    say(`Reading bank ${n} for a backup.`); $('stop').hidden = false; const before = await readBank(port, n, x => progress(x / 2), () => stopped); $('stop').hidden = true;
+    const work = banks[n].now.map((sound, i) => ({sound, i})).filter(x => x.sound && !same(converted(x.sound, firmware).sound, before[x.i]));
+    if (!work.length) { banks[n].was = before; banks[n].now = banks[n].now.map((s, i) => s ?? before[i]); saveSoon(); return say('The M has these sounds already.'); }
+    const lost = work.map(x => ({x, lost: converted(x.sound, firmware).lost})).filter(y => y.lost.length);
+    if (!await ask(`Replace ${plural(work.length, 'sound')} in bank ${n} of the M? The old bank is saved as a file first.${lost.length ? `\n\n${plural(lost.length, 'sound')} change for ${FIRMWARE[firmware]}, for example ${nameOf(lost[0].x.sound)}: ${lost[0].lost.join(', ')}.` : ''}`, 'Replace')) return say('Nothing was changed.');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(before.map((s, i) => toSlot(s, n, i)))); a.download = `m-bank-${n}-backup-${stamp()}.syx`; a.click();
+    say('Writing. Leave the M on.'); let done = 0;
+    banks[n].was = before;
+    for (const x of work) { const back = await writeSlot(port, firmware, x.sound, n, x.i); before[x.i] = back; banks[n].now[x.i] = back; progress(.5 + ++done / work.length / 2); }
+    banks[n].now = banks[n].now.map((s, i) => s ?? before[i]); saveSoon(); say(`${plural(done, 'sound')} written to bank ${n} and checked. The backup is in your downloads.`);
+  });
+};
+$('play').onclick = () => withM(async port => {
+  const [x] = chosen(); if (!x) return;
+  if (device.firmware === 'stock') throw new Error('Play needs the Depattern or Tallent Edition.');
+  audition(port, device.firmware, x.sound); await port.receive(120);
+  port.send([0x90, 48, 100]); await new Promise(resolve => setTimeout(resolve, 900)); port.send([0x80, 48, 0]); say(`${nameOf(x.sound)} is in the edit buffer. Nothing is stored.`);
+});
+
+// The desktop app has no page beside this one, so its links go to the site in the browser.
+if (location.protocol === 'file:') $('links').querySelectorAll('a').forEach(a => { if (a.getAttribute('href') === 'patcher.html') a.href = 'https://de-pattern.github.io/waldorf-m-depattern-edition/patcher.html'; });
+for (const a of $('links').children) if (location.protocol === 'file:') a.target = '_blank';
+for (let i = 1; i <= BANKS; i++) $('banks').append(new Option(`Bank ${i}`, i));
+$('banks').onchange = () => { bank = +$('banks').value; selected.at = new Set(); draw(); }; $('find').oninput = $('filter').onchange = () => draw();
+addEventListener('keydown', event => {
+  if (event.target.matches('input,select') || $('ask').open) return;
+  const mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase(), hit = action => { event.preventDefault(); action(); };
+  if (mod && key === 'z') return hit(() => event.shiftKey ? travel(future, past) : travel(past, future)); if (mod && key === 'y') return hit(() => travel(future, past));
+  if (event.key === 'F2') return hit(rename); if (event.key === ' ' && !event.target.matches('button')) return hit(() => $('play').click());
+  if (mod && key === 'a') return hit(() => { selected.at = new Set(selected.where === 'bank' ? SLOT_ORDER : shown.map(x => x.id)); draw(); });
+  if (event.key === 'Delete' && !$('remove').disabled) return hit(() => $('remove').click());
+  const order = selected.where === 'bank' ? SLOT_ORDER : shown.map(x => x.id), step = {ArrowDown: 1, ArrowUp: -1, ...(selected.where === 'bank' ? {ArrowRight: 32, ArrowLeft: -32} : {})}[event.key];
+  if (step && !event.target.matches('button')) hit(() => { const id = order[order.indexOf(selected.last) + step]; if (id !== undefined) { choose(selected.where, id, order, {}); document.querySelector('.sel')?.scrollIntoView({block: 'nearest'}); } });
+});
+addEventListener('beforeunload', event => { if (busy) event.preventDefault(); });
+await load(); $('banks').value = bank; draw(); if (!navigator.requestMIDIAccess) say('This browser has no MIDI, so it works with files only. Chrome, Edge and the desktop app reach the M.');
+
+</script></body></html>

@@ -96,10 +96,10 @@ void sound_apply(const char *name, const int16_t *params, const EffectValues &ef
 	for (int param = 0; param < SOUND_PARAM_COUNT; param++)
 		if (param != SP_WAVE1_WAVETABLE && param != SP_WAVE2_WAVETABLE)
 			sound_recall_param(part, param, params[param]);
-	if (part->params[SP_EFFECT_LOCK] == 0)
-		effect_apply(part, effect);
-	else
-		effect_own(*part) = effect;
+	const bool locked = part->params[SP_EFFECT_LOCK] != 0;
+
+	effect_own(*part) = effect;
+	effect_apply(part, effect, locked ? EFFECT_SLOT_PARAMS : 0);
 	dsp_batch_end();
 	part_files_first(*part);
 	lfo_leds_apply(part->params);

@@ -10,3 +10,6 @@ __pycache__/
 *.wav
 *.dfu
 *.pdf
+/librarian/dist/
+/work/
+/out/
