@@ -2,12 +2,13 @@
 // Message layout from PROTOCOL.md of the Tallent Edition (MIT, Brandon Tallent) and of its De-Pattern fork.
 export const HEAD = [0xf0, 0x3e, 0x30, 0x00], EOX = 0xf7, DUMP = 0x72;
 const STORED = 1, PART = 0x10, NAME_AT = 6, NAME_LEN = 25, BANK_AT = 32, SLOT_AT = 33, BIAS = 8192;
-const PLAIN = 512, FX_AT = PLAIN - 1, TALLENT_FX = 21, DP_FX = 32;
+const PLAIN = 512, FX_AT = PLAIN - 1, TALLENT_FX = 21, CURVED_FX = 23, DP_FX = 32;     // 23: Tallent Edition 1.4.0 with its two curves
+const DETUNE = 192, DETUNES = 4;       // parameters of 1.11 where Tallent 1.4.0 has its modulation of Detune
 export const SLOTS = 128, BANKS = 16;
-const LENGTHS = {[PLAIN]: 0, [PLAIN + 2 * TALLENT_FX]: TALLENT_FX, [PLAIN + 2 * DP_FX]: DP_FX};
+const LENGTHS = {[PLAIN]: 0, [PLAIN + 2 * TALLENT_FX]: TALLENT_FX, [PLAIN + 2 * CURVED_FX]: CURVED_FX, [PLAIN + 2 * DP_FX]: DP_FX};
 export const FIRMWARE = {stock: 'Waldorf 1.11', tallent: 'Tallent Edition', dp: 'Depattern fw'};
-const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Carter', 'Grains', 'Hall', 'Vocoder', 'Water']};
-const HALL = 3, CARTER = 1, GRAINS = 2, FOURTH = 4, WATER = 5, SHIFT = 4, DAMPING = 5, SHIFT_MOD = 15, DAMPING_MOD = 17, CENTRE = 64;
+const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Carter', 'Grains', 'Hall', 'Vocoder', 'Water', 'VocKeys']};
+const HALL = 3, CARTER = 1, GRAINS = 2, FOURTH = 4, SHIFT = 4, DAMPING = 5, SHIFT_MOD = 15, DAMPING_MOD = 17, CENTRE = 64;
 
 export const isDump = b => HEAD.every((x, i) => b[i] === x) && b[4] === DUMP && b.length in LENGTHS && b[b.length - 1] === EOX;
 
@@ -30,8 +31,26 @@ export function renamed(s, name) {
 }
 
 export const effectOf = s => s.fx ? TYPES[s.kind][s.fx[0]] ?? '' : '';
-export const shaped = s => s.kind === 'dp' && s.fx.slice(TALLENT_FX, 28).some(v => v !== 0);
-export const detuned = s => s.kind === 'dp' && (s.fx[29] !== 0 || s.fx[31] !== 0);
+export const shaped = s => !!s.fx && s.fx.slice(TALLENT_FX, 28).some(v => v !== 0);
+export const detuned = s => s.kind === 'dp' ? s.fx[29] !== 0 || s.fx[31] !== 0 : tallentDetune(s).some(v => v !== 0);
+
+// What Tallent 1.4.0 has more, as ours: the same sums as in effect_slot.cpp of the firmware.
+const curve = c => Math.max(-64, Math.trunc(c > 0 ? c / 4 : c * 3 / 4));
+const emptied = s => { const base = s.base.slice(); for (let i = DETUNE; i < DETUNE + DETUNES; i++) { base[36 + 2 * i] = 0; base[37 + 2 * i] = BIAS >> 7; } return {...s, base}; };       // of its detune, which is behind the effect then
+function tallentDetune(s) {                // [source, amount] of each oscillator
+  const p = Array.from({length: DETUNES}, (_, i) => (s.base[36 + 2 * (DETUNE + i)] | s.base[37 + 2 * (DETUNE + i)] << 7) - BIAS), out = [0, 0, 0, 0];
+  for (let i = 0; i < DETUNES; i += 2) {
+    const size = Math.abs(p[i + 1]); let root = 0;
+    if (p[i] <= 0 || p[i] > 38 || size > 64) continue;
+    while (root < 63 && root * root < size * 64) root++;
+    out[i] = p[i]; out[i + 1] = p[i + 1] < 0 ? -root : root;
+  }
+  return out;
+}
+function added(s) {
+  const [attack, decay] = s.fx?.length === CURVED_FX ? s.fx.slice(TALLENT_FX) : [0, 0], both = Math.trunc((decay - attack) / 4);
+  return [0, curve(-attack), curve(decay), curve(-attack), curve(decay), both, both, ...tallentDetune(s)];
+}
 
 // The sound as another firmware takes it, and what it loses on the way.
 export function converted(s, to) {
@@ -42,19 +61,20 @@ export function converted(s, to) {
     if (detuned(s)) lost.push('detune modulation');
     return {sound: {base: s.base, kind: 'stock', fx: null}, lost};
   }
-  if (!s.fx || s.kind === to) return {sound: s, lost};
+  if (s.kind === to) return {sound: s, lost};
+  if (!s.fx) return {sound: to === 'dp' && detuned(s) ? {...s, kind: to, fx: [0, 80, 90, CENTRE, ...Array(TALLENT_FX - 4).fill(0), ...added(s)], base: emptied(s).base} : to === 'dp' ? emptied(s) : s, lost};
   const fx = s.fx.slice(0, TALLENT_FX), type = fx[0];
   if (to === 'dp') {                        // as effect_from_tallent() of the firmware does it
-    if (type === HALL) return {sound: {...s, kind: to, fx: [...fx, ...Array(DP_FX - TALLENT_FX).fill(0)]}, lost};
+    if (type === HALL) return {sound: {...s, kind: to, fx: [...fx, ...added(s)], base: emptied(s).base}, lost};
     if (type) lost.push(`${TYPES.tallent[type]} becomes ${TYPES.dp[type === FOURTH ? HALL : type]}`);
     if (type === FOURTH) fx[0] = HALL;
     fx[type === GRAINS ? DAMPING : SHIFT] = 0;
     fx[type === GRAINS ? DAMPING_MOD : SHIFT_MOD] = 0;
-    return {sound: {...s, kind: to, fx: [...fx, ...Array(DP_FX - TALLENT_FX).fill(0)]}, lost};
+    return {sound: {...s, kind: to, fx: [...fx, ...added(s)], base: emptied(s).base}, lost};
   }
   if (type === CARTER) { fx[SHIFT] = CENTRE; fx[SHIFT_MOD] = fx[SHIFT_MOD + 1] = 0; lost.push('Carter becomes Spiral'); }
   if (type === GRAINS) { fx[DAMPING] = 0; fx[DAMPING_MOD] = fx[DAMPING_MOD + 1] = 0; lost.push('Grains becomes Crystal'); }
-  if (type === FOURTH || type === WATER) { fx[0] = 0; lost.push(TYPES.dp[type]); }
+  if (type >= FOURTH) { fx[0] = 0; lost.push(TYPES.dp[type]); }
   if (shaped(s)) lost.push('envelope curves');
   if (detuned(s)) lost.push('detune modulation');
   return {sound: fx[0] ? {...s, kind: to, fx} : {base: s.base, kind: 'stock', fx: null}, lost};

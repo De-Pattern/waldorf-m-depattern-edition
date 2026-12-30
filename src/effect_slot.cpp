@@ -4,6 +4,7 @@
 #include "effect_slot.h"
 #include "host_constants.h"
 #include "host_data.h"
+#include "voice_spread.h"
 #include "voices.h"
 
 /* Time 26 ms, Feedback 90, and with Mix 64 all of the sound and all of a Spiral or Crystal. */
@@ -70,12 +71,50 @@ static uint32_t check_of(const int16_t *params, const EffectValues &effect, int 
 	return check;
 }
 
-void effect_from_tallent(EffectValues &effect)
+/* The curves of the Tallent Edition 1.4.0 as ours: there one of each kind bends all four envelopes, by another law. */
+static int curve_from_tallent(int curve)
+{
+	const int ours = curve > 0 ? curve / 4 : curve * 3 / 4;
+
+	return ours < -EFFECT_CENTRE ? -EFFECT_CENTRE : ours;
+}
+
+/* Its modulation of Detune lies in four parameters that 1.11 does not use. There the amount counts 64ths of a semitone, here
+   it goes with its square. */
+static void detune_from_tallent(EffectValues &effect, const int16_t *params)
+{
+	enum { SQUARE = 64 };
+
+	for (int i = 0; i < TALLENT_DETUNE_PARAMS; i += 2) {
+		const int source = params[SP_TALLENT_DETUNE + i], amount = params[SP_TALLENT_DETUNE + i + 1], size = amount < 0 ? -amount : amount;
+		int root = 0;
+
+		if (source <= 0 || source > MOD_SOURCE_VOICE_SPREAD || size > SQUARE)
+			continue;
+		while (root < SQUARE - 1 && root * root < size * SQUARE)
+			root++;
+		effect.v[DETUNE1_MOD + i] = source;
+		effect.v[DETUNE1_AMOUNT + i] = amount < 0 ? -root : root;
+	}
+}
+
+void effect_from_stock(EffectValues &effect, const int16_t *params)
+{
+	effect = effect_defaults;
+	detune_from_tallent(effect, params);
+}
+
+void effect_from_tallent(EffectValues &effect, const int16_t *params, int attack, int decay)
 {
 	enum { CRYSTAL = EFFECT_GRAINS, ROOM = EFFECT_VOCODER };
 	int8_t *v = effect.v;
 
 	memset(&v[EFFECT_SLOT_PARAMS], 0, EFFECT_PARAMS - EFFECT_SLOT_PARAMS);
+	/* + is exponential there: an attack that starts slowly. */
+	v[SHAPE_AMP_ATTACK] = v[SHAPE_FILTER_ATTACK] = curve_from_tallent(-attack);
+	v[SHAPE_AMP_DECAY] = v[SHAPE_FILTER_DECAY] = curve_from_tallent(decay);
+	v[SHAPE_WAVE] = v[SHAPE_FREE] = (decay - attack) / 4;
+	detune_from_tallent(effect, params);
 	if (v[EFFECT_TYPE] == EFFECT_HALL)
 		return;
 	if (v[EFFECT_TYPE] == ROOM)
@@ -99,10 +138,20 @@ void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &eff
 	effect = stored.effect;
 	if (stored.check == check_of(params, effect))
 		return;
-	if (stored.check == check_of(params, effect, EFFECT_SLOT_PARAMS))
-		effect_from_tallent(effect);
-	else
-		effect = effect_defaults;
+	if (stored.check == check_of(params, effect, EFFECT_SLOT_PARAMS)) {
+		/* 1.4.0 has a check and two curves behind it. */
+		enum { CURVES_CHECK = 24, CURVES = 28, CURVE_COUNT = 2 };
+		EffectValues curves = {};
+		uint32_t check;
+
+		memcpy(&check, &effect.v[CURVES_CHECK], sizeof check);
+		memcpy(curves.v, &effect.v[CURVES], CURVE_COUNT);
+		if (check != check_of(params, curves, CURVE_COUNT))
+			curves = {};
+		effect_from_tallent(effect, params, curves.v[0], curves.v[1]);
+	} else {
+		effect_from_stock(effect, params);
+	}
 }
 
 void effect_write(SoundSlot &slot, const int16_t *params, const EffectValues &effect)

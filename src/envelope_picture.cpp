@@ -2,6 +2,7 @@
    its time, so that one of some milliseconds still shows beside one of seconds. The stage that lasts as long as the key has
    a sixth of the width or more: a quick envelope leaves it the rest. 1.11 drew straight lines, as wide as the value of the
    parameter. The code of the host has no floating point. */
+#include "effect_slot.h"
 #include "envelope_stages.h"
 #include "host_constants.h"
 #include "host_data.h"
@@ -22,7 +23,8 @@ enum {
 	LABEL_Y = 89,
 	LABEL_WIDTH = 56,		/* with a gap; the least width of the held stage has room for it */
 	FULL_WEIGHT = 2263,		/* four stages of two seconds take all of the room */
-	LOOPS_SHOWN = 3,
+	LOOP_Y = FLOOR + 1,		/* a line below the stages that a loop repeats */
+	LOOP_HEIGHT = 2,
 };
 
 /* Goes through the columns of pixels. One is drawn when it is left, with all the heights that the curve had in it: a peak
@@ -53,11 +55,6 @@ struct Pen {
 			}
 		} while (at < to);
 	}
-	void draw(const Stages &s, int width)
-	{
-		for (int i = 0; i < s.count; i++)
-			draw(s.stage[i], at + s.stage[i].weight * width / s.weight);
-	}
 };
 
 bool envelope_picture_draw(MainView *view, int kind)
@@ -69,7 +66,7 @@ bool envelope_picture_draw(MainView *view, int kind)
 
 	envelope_read(part_records[part_state[SEL_PART]].params, kind, e);
 	uint32_t scale = e.stages.weight > FULL_WEIGHT ? e.stages.weight : FULL_WEIGHT;
-	int held_width = WIDTH - e.stages.weight * ROOM / scale;
+	int held_width = WIDTH - e.stages.weight * ROOM / scale, loop_x = 0;
 
 	lcd_fill_rect(view->display, view->x, view->y, view->width, view->height, COLOR_BLACK);
 	Pen pen = {view, 0, 0, 0, 0};
@@ -77,19 +74,23 @@ bool envelope_picture_draw(MainView *view, int kind)
 	for (int i = 0; i < e.stages.count; i++) {
 		const Stage &s = e.stages.stage[i];
 
+		if (i == e.loop)
+			loop_x = LEFT + pen.at / PART;
 		if (i != e.held) {
 			pen.draw(s, pen.at + (s.weight * ROOM + scale - 1) / scale);
 			continue;
 		}
-		int end = pen.at + held_width;
+		/* A loop stands still nowhere: its stages show once, with a line below them. */
+		int end = pen.at + (e.loop == NO_LOOP ? held_width : 0);
 
-		for (int n = 0; n < LOOPS_SHOWN; n++)
-			pen.draw(e.loop, held_width / LOOPS_SHOWN);
-		pen.draw(s, end);
+		if (e.loop == NO_LOOP)
+			pen.draw(s, end);
+		else
+			lcd_fill_rect(view->display, loop_x, view->y + LOOP_Y, LEFT + end / PART - loop_x, LOOP_HEIGHT, COLOR_WHITE);
 		int x = LEFT + end / PART;
 
 		picture_ruler(view, x);
-		lcd_draw_glyph_string(view->display, x - LABEL_WIDTH, view->y + LABEL_Y, str_note_off, &font_main, COLOR_YELLOW,
+		lcd_draw_glyph_string(view->display, x < LEFT + LABEL_WIDTH ? LEFT : x - LABEL_WIDTH, view->y + LABEL_Y, str_note_off, &font_main, COLOR_YELLOW,
 				      COLOR_BLACK);
 	}
 	return true;
@@ -117,8 +118,16 @@ void EnvPage::update_graph()
 		main_view_text_build(sound_edit_page.main_view, &part_records[part_state[SEL_PART]], kinds[group]);
 }
 
+/* PUNCH and the curves show at the envelope that they bend, on whatever sub-page. */
 void EnvPage::param_changed(int param)
 {
-	if (param >= SP_AENV_ATTACK && param <= SP_FREEENV_RELEASE_LEVEL)
-		sound_edit_page.main_view->drawn = 0;
+	static const uint8_t bent[] = {GRAPH_AMP_ENV, GRAPH_AMP_ENV, GRAPH_AMP_ENV, GRAPH_FILTER_ENV, GRAPH_FILTER_ENV, GRAPH_WAVE_ENV,
+				       GRAPH_FREE_ENV};
+	MainView *view = sound_edit_page.main_view;
+	const unsigned shape = param - (SP_EFFECT + SHAPE_PUNCH);
+
+	if (shape < sizeof bent && view->kind != bent[shape] && !(shape == 0 && view->kind == GRAPH_FILTER_ENV))
+		main_view_text_build(view, &part_records[part_state[SEL_PART]], bent[shape]);
+	else if (shape < sizeof bent || (param >= SP_AENV_ATTACK && param <= SP_FREEENV_RELEASE_LEVEL))
+		view->drawn = 0;
 }

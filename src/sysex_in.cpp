@@ -48,6 +48,8 @@ enum {
 	EFFECT_AT = SYSEX_LEN_SINGLE_DUMP - 1,
 	SYSEX_LEN_EFFECT_DUMP = SYSEX_LEN_SINGLE_DUMP + 2 * EFFECT_PARAMS,
 	SYSEX_LEN_TALLENT_DUMP = SYSEX_LEN_SINGLE_DUMP + 2 * EFFECT_SLOT_PARAMS,
+	TALLENT_CURVED_PARAMS = EFFECT_SLOT_PARAMS + 2,	/* from 1.4.0 on, with its two curves */
+	SYSEX_LEN_CURVED_DUMP = SYSEX_LEN_SINGLE_DUMP + 2 * TALLENT_CURVED_PARAMS,
 
 	PART_BLOCK = 64,		/* bytes of a part in an arrangement dump */
 	PART_FIELDS = 27,
@@ -211,6 +213,11 @@ static void sound_request(const uint8_t *b)
 	sysex_send_single_sound(&sound);
 }
 
+static int curve_limited(int curve)
+{
+	return curve < -64 ? -64 : curve > 127 ? 127 : curve;
+}
+
 static void dump_sound(const uint8_t *b, int added, SoundRecord *sound, EffectValues &effect)
 {
 	int high = b[B_HIGH_BITS];
@@ -225,13 +232,23 @@ static void dump_sound(const uint8_t *b, int added, SoundRecord *sound, EffectVa
 		else
 			value -= SYSEX_PARAM_BIAS;
 		sound_set_param_clamped(sound, i, value);
+		if (is_tallent_detune(i))	/* 1.11 has no range for these */
+			sound->params[i] = value;
 	}
 	sound_set_param_clamped(sound, SP_SMOOTH_SCAN_WT, high & 1);
-	effect = effect_defaults;
-	for (int i = 0; i < added; i++)
-		effect.v[i] = param_limited(SP_EFFECT + i, read14(&b[EFFECT_AT + 2 * i]) - SYSEX_PARAM_BIAS);
+	int extra[EFFECT_PARAMS];
+
+	effect_from_stock(effect, sound->params);
+	for (int i = 0; i < added; i++) {
+		extra[i] = read14(&b[EFFECT_AT + 2 * i]) - SYSEX_PARAM_BIAS;
+		effect.v[i] = param_limited(SP_EFFECT + i, extra[i]);
+	}
 	if (added == EFFECT_SLOT_PARAMS)
-		effect_from_tallent(effect);
+		effect_from_tallent(effect, sound->params, 0, 0);
+	else if (added == TALLENT_CURVED_PARAMS)
+		effect_from_tallent(effect, sound->params, curve_limited(extra[EFFECT_SLOT_PARAMS]), curve_limited(extra[EFFECT_SLOT_PARAMS + 1]));
+	if (added < EFFECT_PARAMS)	/* it is behind the effect now */
+		memset(&sound->params[SP_TALLENT_DETUNE], 0, TALLENT_DETUNE_PARAMS * sizeof sound->params[0]);
 }
 
 /* 72h. Bank 0, sound 0 is the sound being played; with byte 34 at 0 it is stored in its slot too. Any other
@@ -396,7 +413,8 @@ bool sysex_message(uint8_t *ui_context, const uint8_t *message)
 		return true;
 	}
 	case SYSEX_ID_SINGLE_DUMP:
-		if ((length == SYSEX_LEN_SINGLE_DUMP || length == SYSEX_LEN_TALLENT_DUMP || length == SYSEX_LEN_EFFECT_DUMP) &&
+		if ((length == SYSEX_LEN_SINGLE_DUMP || length == SYSEX_LEN_TALLENT_DUMP || length == SYSEX_LEN_CURVED_DUMP ||
+		     length == SYSEX_LEN_EFFECT_DUMP) &&
 			b[B_MODEL] == SYSEX_DEV_M) {
 			single_dump(ui_context, b, (length - SYSEX_LEN_SINGLE_DUMP) / 2);
 			screen_queue_post_redraw();

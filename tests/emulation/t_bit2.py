@@ -1,0 +1,27 @@
+"""Random sounds through the whole DSP: ours without curves against 1.3.0, sample by sample."""
+import sys,random
+from synth import *
+F={k:[f for f in v if f[0] not in(42,43,19)] for k,v in pickle.load(open('frames.pkl','rb')).items()}
+S=[Synth('dsp.bin','/home/claude/m/ref/build/dsp/patch.elf'),Synth()]
+ids=sorted({f[2] for f in F['start'] if f[0]==11 and f[1]==0});seen={}
+for f in F['start']:
+    if f[0]==10 and f[1]==0:seen.setdefault(f[2],set()).add(f[3])
+print(len(ids),'float ids',len(seen),'int ids')
+for s in S:s.send(*F['start']);s.send(*F['pluck'])
+bad=0;tot=0
+for seed in range(int(sys.argv[1])):
+    r=random.Random(seed);fr=[]
+    for i in ids:
+        if r.random()<.45:fr.append(bytes([11,0,i,r.randrange(128)]))
+    for i in seen:
+        if r.random()<.25:fr.append(bytes([10,0,i,r.randrange(0,8)]))
+    ev={0:fr+sum((on(v,r.randrange(24,96),r.randrange(1,128)) for v in range(8)),[]),6:[bytes([7,v,0,0]) for v in range(4)]}
+    same=[]
+    for i in range(9):
+        o=[]
+        for s in S:
+            if i in ev:s.send(*ev[i])
+            o.append(s.block())
+        same.append(all((x==y).all() for x,y in zip(*o)));pk=abs(o[0][0]).max()
+    tot+=1;bad+=not all(same);print(seed,'same' if all(same) else ('DIFFERENT',same,abs(o[0][0]-o[1][0]).max(),[abs(o[0][k]-o[1][k]).max() for k in(1,2,3)]),'peak',pk,flush=True)
+print('sounds',tot,'different',bad)

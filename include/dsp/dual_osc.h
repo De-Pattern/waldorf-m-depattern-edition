@@ -68,7 +68,8 @@ class MDualOsc {
 	float mix_osc2;
 	float mix_noise;
 	float mix_ringmod;
-	uint32_t other124[5];
+	uint32_t other124[4];
+	float freq_out_1;             // twice the frequency of an oscillator in Hz, with all modulation, in every engine
 	float freq_out_2;
 	float pitch[2];               // of the two oscillators, as 1.11 has them before glide and modulation
 	uint32_t other156[2];
@@ -115,4 +116,14 @@ class MDualOsc {
 	uint32_t other340[25];
 };
 
+// Per mip band of the wavetable engine.
+struct WtBand {
+	uint16_t other0;
+	uint16_t offset;    // of the band in a wave frame
+	uint16_t shift;     // phase shift
+	uint16_t mask;      // phase mask
+	uint32_t other8;
+};
+
 extern MDualOsc mdual_osc_voice[8];
+extern const WtBand wt_band_table[9];

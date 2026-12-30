@@ -74,12 +74,12 @@ export const M_FILES = [
 export const kindOf = name => M_FILES.find(f => f.name === name)?.kind ?? null;
 
 // ---- a sound bank as a file: 128 records of 1024 bytes
-const RECORD = 1024, PARAMS_AT = 64, PARAMS = 238, SENT = 237, FX_AT = PARAMS_AT + 2 * PARAMS, NAME = 25, VALID_AT = 26, FILL = 0x7f;
+const RECORD = 1024, PARAMS_AT = 64, PARAMS = 238, SENT = 237, FX_AT = PARAMS_AT + 2 * PARAMS, CURVES_AT = FX_AT + 28, NAME = 25, VALID_AT = 26, FILL = 0x7f;
 const START = 233, END = 234, SMOOTH = 237, BIAS = 8192;
-function checked(view, at, count) {        // as check_of() of the firmware
+function checked(view, at, count, from = FX_AT + 4) {        // as check_of() of the firmware
   let c = 5381;
   for (let i = 0; i < PARAMS; i++) c = (Math.imul(c, 33) ^ view.getUint16(at + PARAMS_AT + 2 * i, true)) >>> 0;
-  for (let i = 0; i < count; i++) c = (Math.imul(c, 33) ^ view.getUint8(at + FX_AT + 4 + i)) >>> 0;
+  for (let i = 0; i < count; i++) c = (Math.imul(c, 33) ^ view.getUint8(at + from + i)) >>> 0;
   return c;
 }
 export function readBankFile(bytes) {
@@ -95,6 +95,8 @@ export function readBankFile(bytes) {
     base[510] = FILL;
     const stored = view.getUint32(at + FX_AT, true), kind = stored === checked(view, at, 32) ? 'dp' : stored === checked(view, at, 21) ? 'tallent' : 'stock';
     const fx = kind === 'stock' ? null : Array.from({length: kind === 'dp' ? 32 : 21}, (_, i) => view.getInt8(at + FX_AT + 4 + i));
+    // Tallent 1.4.0 has two curves behind it, with a check of their own.
+    if (kind === 'tallent' && view.getUint32(at + CURVES_AT, true) === checked(view, at, 2, CURVES_AT + 4)) { const c = [0, 1].map(i => view.getInt8(at + CURVES_AT + 4 + i)); if (c[0] || c[1]) fx.push(...c); }
     const used = fx && (fx[0] !== 0 || fx.slice(21).some(v => v !== 0));
     return {base, kind: used ? kind : 'stock', fx: used ? fx : null};
   });

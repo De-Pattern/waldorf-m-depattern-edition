@@ -1,6 +1,7 @@
 /* The times and curves of the envelopes. The DSP moves them 2500 times a second. An attack, a decay or a release takes a fixed
    part of the distance that is left with each tick; the segments of the Wave and the Free envelope are straight lines. */
 #include "envelope_stages.h"
+#include "effect_slot.h"
 #include "host_constants.h"
 #include "sound.h"
 
@@ -88,7 +89,7 @@ static uint32_t ticks_for(uint32_t ticks, uint32_t number)
 }
 
 /* A segment moves at the speed of its time, so it lasts as long as its way. */
-static void add_segment(Stages &s, const int16_t *time_and_level)
+static void add_segment(Stages &s, const int16_t *time_and_level, int curve)
 {
 	int time = time_and_level[0], to = time_and_level[1] << VALUE_SHIFT, way = to - s.level;
 	uint32_t whole;		/* the ticks for the way from 0 to 1, times 256 */
@@ -99,10 +100,10 @@ static void add_segment(Stages &s, const int16_t *time_and_level)
 		whole = (time + 7) * (time + 7) * (time + 7) * 1569 >> 8;
 	else
 		whole = 832660000 / (time < FULL_VALUE ? 4 * (FULL_VALUE - time) : 1);
-	s.add(to, ticks_for(whole, (way < 0 ? -way : way) >> (LEVEL_BITS - HALVING_BITS)));
+	s.add(to, ticks_for(whole, (way < 0 ? -way : way) >> (LEVEL_BITS - HALVING_BITS)), 0, curve);
 }
 
-void Stages::add(int to, uint32_t ticks, int halvings)
+void Stages::add(int to, uint32_t ticks, int halvings, int curve)
 {
 	Stage &s = stage[count++];
 	uint32_t root = 0;
@@ -110,9 +111,15 @@ void Stages::add(int to, uint32_t ticks, int halvings)
 	for (uint32_t bit = 1 << 15; bit != 0; bit >>= 1)
 		if ((root + bit) * (root + bit) <= ticks * 64)
 			root += bit;
-	s = {to, halvings, root};
+	s = {to, halvings, curve, root};
 	level = to;
 	weight += root;
+}
+
+/* The setting of PUNCH or a curve. */
+static int shape(const int16_t *params, int which)
+{
+	return params[SP_EFFECT + which];
 }
 
 static void read_adsr(const int16_t *params, bool filter, Envelope &e)
@@ -121,57 +128,84 @@ static void read_adsr(const int16_t *params, bool filter, Envelope &e)
 	Stages &s = e.stages;
 	int sustain = p[2] == FULL_VALUE ? LEVEL_ONE : p[2] << VALUE_SHIFT;
 	int fall = halvings_to(sustain != 0 ? sustain : 1 << VALUE_SHIFT);
-	auto curve = [&](int value, int to, int halvings) {
-		s.add(to, ticks_for(half_life(params[SP_ENV_TIMERESOLUTION], value, s.level < to), halvings), halvings);
+	const int bends = filter ? SHAPE_FILTER_ATTACK : SHAPE_AMP_ATTACK, fall_bend = shape(params, bends + 1);
+	auto curve = [&](int value, int to, int halvings, int bend) {
+		s.add(to, ticks_for(half_life(params[SP_ENV_TIMERESOLUTION], value, s.level < to), halvings), halvings, bend);
 	};
 
 	if (filter)
 		s.add(0, 2 + (p[-1] * p[-1] * p[-1] * 1181u >> 16));
-	curve(p[0], LEVEL_ONE, ATTACK_HALVINGS);
-	curve(p[1], sustain, sustain != 0 ? fall : SILENCE_HALVINGS);
+	curve(p[0], LEVEL_ONE, ATTACK_HALVINGS, shape(params, bends));
+	const int punch = shape(params, SHAPE_PUNCH);
+
+	if (punch != 0)
+		s.add(LEVEL_ONE, punch * punch >> 7);	/* 125 ticks at the end */
+	curve(p[1], sustain, sustain != 0 ? fall : SILENCE_HALVINGS, fall_bend);
 	e.held = s.count;
 	s.add(sustain, 0);
-	curve(p[3], 0, (filter ? FILTER_RELEASE_HALVINGS : AMP_RELEASE_HALVINGS) - fall);
+	curve(p[3], 0, (filter ? FILTER_RELEASE_HALVINGS : AMP_RELEASE_HALVINGS) - fall, fall_bend);
 }
 
-static void read_segments(const int16_t *p, int points, Envelope &e, int loop)
+static void read_segments(const int16_t *p, int points, Envelope &e, int curve)
 {
 	for (int i = 0; i < points; i++) {
-		add_segment(e.stages, &p[2 * i]);
-		if (i + 1 != e.held)
-			continue;
-		e.stages.add(e.stages.level, 0);
-		e.loop.level = e.stages.level;
-		for (int n = loop; n <= i; n++)
-			add_segment(e.loop, &p[2 * n]);
+		add_segment(e.stages, &p[2 * i], curve);
+		if (i + 1 == e.held)
+			e.stages.add(e.stages.level, 0);
 	}
 }
 
 void envelope_read(const int16_t *params, int kind, Envelope &e)
 {
-	enum { NO_LOOP = Stages::MOST };
-
 	e = {};
+	e.loop = NO_LOOP;
 	if (kind == k::GRAPH_WAVE_ENV) {
 		int off = params[SP_WENV_KEYOFF_POINT], loop = params[SP_WENV_LOOP_BEGIN];
 
 		e.held = off + 1;
-		read_segments(&params[SP_WENV_P1_TIME], WAVE_POINTS, e, params[SP_WENV_LOOP_MODE] && loop != off ? loop : NO_LOOP);
+		if (params[SP_WENV_LOOP_MODE] && loop < off)
+			e.loop = loop;
+		read_segments(&params[SP_WENV_P1_TIME], WAVE_POINTS, e, shape(params, SHAPE_WAVE));
 	} else if (kind == k::GRAPH_FREE_ENV) {
 		e.held = FREE_HELD;
-		read_segments(&params[SP_FREEENV_TIME1], FREE_POINTS, e, params[SP_FREEENV_LOOP] ? 0 : NO_LOOP);
+		if (params[SP_FREEENV_LOOP])
+			e.loop = 0;
+		read_segments(&params[SP_FREEENV_TIME1], FREE_POINTS, e, shape(params, SHAPE_FREE));
 	} else {
 		read_adsr(params, kind == k::GRAPH_FILTER_ENV, e);
 	}
 }
 
+/* The way of a stage, 0 to LEVEL_ONE, with its bend: x / (x + (1 - x) k), an octave of k for 10.5 steps of the curve. */
+static int bent(int way, int curve)
+{
+	enum { STEP_HALVINGS = (2 << HALVING_BITS) / 21 };
+	const int k = halved((curve < 0 ? -curve : curve) * STEP_HALVINGS), left = LEVEL_ONE - way;
+
+	if (curve < 0)
+		way = way * k >> LEVEL_BITS;
+	return (way << LEVEL_BITS) / (way + (curve < 0 ? left : left * k >> LEVEL_BITS));
+}
+
 int stage_level(int from, const Stage &s, int part, int whole)
 {
-	if (part >= whole)
-		return s.to;
-	if (s.halvings == 0)
-		return from + (s.to - from) * part / whole;
-	int left = halved(s.halvings * part / whole);
+	const int way = s.to - from;
 
-	return from < s.to ? LEVEL_ONE - left : from * left >> LEVEL_BITS;
+	if (part >= whole || way == 0)
+		return s.to;
+	int level = from + way * part / whole;
+
+	if (s.halvings != 0) {
+		const int left = halved(s.halvings * part / whole);
+
+		level = way > 0 ? LEVEL_ONE - left : from * left >> LEVEL_BITS;
+	}
+	if (s.curve == 0)
+		return level;
+	int gone = ((level - from) << LEVEL_BITS) / way;
+
+	if (s.halvings == ATTACK_HALVINGS)	/* a bent attack is at the top where the DSP ends it */
+		gone += gone / 99;
+
+	return gone <= 0 ? from : gone >= LEVEL_ONE ? s.to : from + (way * bent(gone, s.curve) >> LEVEL_BITS);
 }

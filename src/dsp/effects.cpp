@@ -1,5 +1,5 @@
 /* The effects between the voices and the converters: parameters, modulation, levels. Carter, Grains, Hall,
-   Vocoder and Water (carter.cpp, grains.cpp, tank.cpp, vocoder.cpp, water.cpp) are one stereo effect for all voices of a DSP. */
+   Vocoder, VocKeys and Water (carter.cpp, grains.cpp, tank.cpp, vocoder.cpp, water.cpp) are one stereo effect for all voices of a DSP. */
 #include <math.h>
 #include "../effect.h"
 #include "carter.h"
@@ -25,7 +25,7 @@ constexpr int BLOCK = 16;
 constexpr float KNOB_END = 127, AMOUNT_ONE = 128;	/* a full amount goes over the whole knob */
 constexpr float KNOB_SMOOTHING = 0.06f;		/* of the way to the knob in a block: 7 ms */
 constexpr float KNOB_NEAR = 0.06f;
-constexpr float SEMITONES = 12;
+constexpr float SEMITONES = 12, SAMPLE_RATE = 40000;
 
 /* The effects as the XT has them. */
 constexpr float TIME_FIRST = 10.124f;		/* samples at 0, a semitone longer with each step */
@@ -150,7 +150,7 @@ void shared_clear()
 		carter::clear(ram.shared.carter);
 	else if (ram.type == EFFECT_GRAINS)
 		grains::clear(ram.shared.grains);
-	else if (ram.type == EFFECT_VOCODER)
+	else if (ram.type == EFFECT_VOCODER || ram.type == EFFECT_VOCKEYS)
 		vocoder::clear(ram.shared.vocoder);
 	else if (ram.type == EFFECT_WATER)
 		water::clear(ram.shared.water);
@@ -163,6 +163,23 @@ void shared_settings(const Part &p, int voice)
 	ram.set = {limited(time(p, voice), 0, KNOB_END), setting(p, voice, EFFECT_FEEDBACK, EFFECT_FEEDBACK_MOD),
 		setting(p, voice, EFFECT_SHIFT, EFFECT_SHIFT_MOD), setting(p, voice, EFFECT_DAMPING, EFFECT_DAMPING_MOD),
 		setting(p, voice, EFFECT_SPREAD, EFFECT_SPREAD_MOD)};
+}
+
+/* Carrier: at its middle saws at the pitch of each voice, to the left the sound itself, to the right noise. */
+void vocoder_keys(const float *input, float (*out)[BLOCK])
+{
+	const auto &set = ram.set;
+	const float carrier = (set.damping - EFFECT_CENTRE) * (1.0f / EFFECT_CENTRE);
+	vocoder::Keys keys;
+
+	static_assert(vocoder::VOICES == SENDERS, "the voices that sound");
+	for (int voice = 0; voice < SENDERS; voice++) {
+		keys.step[voice] = mdual_osc_voice[voice].freq_out_1 * (1 / SAMPLE_RATE);
+		keys.level[voice] = ram.level[voice];
+	}
+	keys.own = fmaxf(-carrier, 0);
+	vocoder::run(ram.shared.vocoder, input, out, {set.time - EFFECT_CENTRE, set.feedback, set.shift - EFFECT_CENTRE,
+		fmaxf(carrier, 0) * (KNOB_END * EFFECT_CENTRE / (EFFECT_CENTRE - 1)), set.spread}, &keys);
 }
 
 void shared_effect(const float *input, float (*out)[BLOCK])
@@ -182,8 +199,10 @@ void shared_effect(const float *input, float (*out)[BLOCK])
 		tank::run(ram.shared.tank, ring, tank::hall, input, out, {set.time, set.feedback, set.shift, HALL_LATE, tone, set.spread});
 	else if (ram.type == EFFECT_WATER)
 		water::run(ram.shared.water, input, out, {set.time, set.feedback, shift, set.damping, set.spread});
-	else
+	else if (ram.type == EFFECT_VOCODER)
 		vocoder::run(ram.shared.vocoder, input, out, {set.time, set.feedback, shift, set.damping, set.spread});
+	else
+		vocoder_keys(input, out);
 }
 
 /* Without the mean of the voices. */

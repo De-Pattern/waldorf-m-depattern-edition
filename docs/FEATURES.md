@@ -1,7 +1,7 @@
 # What Depattern fw adds and changes
 
-Version 0.4.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
-Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the three effects named below. Its
+Version 0.6.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
 ![The new pages in the Wine display color](images/screens-wine.png)
@@ -10,14 +10,19 @@ Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except
 
 ## Envelopes
 
-- **PUNCH** (ENV>Punch, 0 to 127): holds the VCA and VCF envelopes at the top for up to 50 ms. With Attack 0 the envelope
-  opens in one step of 0.4 ms instead of three.
-- **Curves**, from -64 to +63, where 0 is the shape of 1.11. Above 0 a stage hurries at its start, below 0 at its end.
+- **PUNCH** (ENV>Punch, 0 to 127) holds the VCA and VCF envelopes at the top for up to 50 ms. With Attack 0 the envelope opens in
+  one step of 0.4 ms instead of three.
+- **Curves** from -64 to +63, where 0 is the shape of 1.11. Above 0 a stage hurries at its start, below 0 at its end.
   - ENV>Punch: VCA.ATK, and VCA.DEC for decay and release.
   - ENV>Curves: VCF.ATK, VCF.DEC, WAV.CRV and FRE.CRV. The last two bend every segment of the Wave and the Free envelope.
 - **Shift bends**: hold Shift and turn Attack or Decay of the VCA or VCF envelope to set its curve. Shift with a time of the Wave
-  envelope, or a time of the Free envelope before its release, sets the curve of that whole envelope. Sustain and release
-  stay as they are. It works on the encoders below the display, and on the envelope dials.
+  envelope, or a time of the Free envelope before its release, sets the curve of that whole envelope. Sustain and release stay as
+  they are. It works on the encoders below the display, and on the envelope dials.
+- **A level for every sample.** 1.11 moves the amplifiers every 3.2 ms, and a fast decay loses its peak in that time. A sound with
+  PUNCH or a curve of the VCA has a smooth level in each sample, and its whole peak. This comes from the Tallent Edition 1.4.0.
+  A sound without them is as in 1.11, bit for bit.
+- **The pictures tell the truth.** PUNCH and the curves show as you turn them, at the envelope that they bend. A looping Wave or Free
+  envelope shows once, with a bar below the part that repeats, and no longer as several copies.
 
 ## Modulation
 
@@ -26,22 +31,35 @@ Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except
 
 ## Effects
 
-| New | Takes the place of | What it does |
-| --- | --- | --- |
-| Carter | Spiral | A delay with 12 taps on a grid of 3 by 4. WALK moves through the grid. |
-| Grains | Crystal | A granular delay with three grains at a time: PITCH, SCATTER, SIZE. |
-| Vocoder | Room | 12 bands with a carrier of its own: PITCH, DECAY, FORMANT, NOISE. |
-| Water | (new) | The sound plays through eight narrow bands that its own swells open, after WATER of FASCIA in RIFT. BUBBLE adds drops, from none at 0 to a stream; DEPTH, BEND, SIZE and SPREAD shape them. What lies below DEPTH stays dry. |
+| Effect | Takes the place of | What it does | Its dials |
+| --- | --- | --- | --- |
+| **Carter** | Spiral | A delay with 12 taps on a grid of 3 by 4 | TIME, FEEDBCK, WALK through the grid, DAMPING, SPREAD |
+| **Grains** | Crystal | A granular delay, three grains at a time | TIME, FEEDBCK, PITCH, SCATTER, SIZE |
+| **Hall** | as before | The Hall of the Tallent Edition | SIZE, FEEDBCK, SHIMMER, TONE, LOWCUT |
+| **Vocoder** | Room | 12 bands of your sound shape a drone at one fixed pitch | PITCH, DECAY, FORMANT, NOISE, SPREAD |
+| **Water** | new | Your sound opens eight narrow bands of itself, after WATER of FASCIA in RIFT. BUBBLE adds drops that ring and climb, from none at 0 to a stream | DEPTH, BUBBLE, BEND, SIZE, SPREAD |
+| **VocKeys** | new | The vocoder on your keys: each held note plays its own saw, with its bends and glides, so chords work. The highs of your sound come through | PITCH up or down in semitones, DECAY, FORMANT, CARRIER, SPREAD |
 
-Hall stays. By an estimate from an emulator, none of the three costs more processor time than the one it replaces. Sounds of
-the Tallent Edition load with Carter for Spiral, Grains for Crystal and Hall for Room.
+Each has MIX too, and modulation for every dial. CARRIER of VocKeys has saws in the middle, your own sound to the left, which makes a
+filter that talks, and noise to the right.
+
+By an estimate from an emulator, none of them costs more processor time than the Room of the Tallent Edition. The oscillators of the
+Modern engine take less than in 1.11, also from the Tallent Edition 1.4.0: with eight voices the whole DSP does some 15 % fewer
+instructions than under 1.3.0.
+
+## Sounds from other firmware
+
+- Tallent Edition: Spiral loads as Carter, Crystal as Grains, Room as Hall. From 1.4.0 the two envelope curves and the modulation of
+  Detune come along too. Its curves follow another law, so they sound close to it and not the same.
+- Waldorf 1.11: as they are.
+- Vocoder, Water and VocKeys play on no other firmware. The librarian says so when it converts.
 
 ## Display and versions
 
 - **Display Color** (System page S6): Blue as in 1.11, Wine, Amber or Maroon. Press STORE to keep it.
   Maroon draws grain and a shadow of pixels behind boxes, like the pages of this project.
-- **The version** shows on the start screen (`Depattern 0.4.0`) and in the first line of the System pages
-  (`1.11-Depattern-0.4.0`). The librarian shows it when it connects.
+- **The version** shows on the start screen (`Depattern 0.6.0`) and in the first line of the System pages
+  (`1.11-Depattern-0.6.0`). The librarian shows it when it connects.
 
 ## M Librarian
 
@@ -62,5 +80,5 @@ the Tallent Edition load with Carter for Spiral, Grains for Crystal and Hall for
 ## Known limits
 
 - One curve for each of the Wave and Free envelopes, not one for each stage: the sound has no room left for more.
-- The picture of an envelope does not show PUNCH and curves.
-- An earlier version runs on a real M. 0.5.0 has run in emulators only. See [SAFETY-AND-RESCUE.md](SAFETY-AND-RESCUE.md).
+- 0.3.0 runs on a real M, without dropouts so far. 0.6.0 has run in emulators only.
+- Settings of the envelopes that are very short still move in the steps of 1.11. See [SAFETY-AND-RESCUE.md](SAFETY-AND-RESCUE.md).

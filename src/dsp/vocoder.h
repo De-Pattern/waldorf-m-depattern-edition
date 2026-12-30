@@ -1,11 +1,13 @@
-/* Vocoder: twelve bands take the levels of what the voices play and give them to a carrier of its own, two saws or noise. */
+/* Vocoder: twelve bands take the levels of what the voices play and give them to a carrier. Its own one is two saws at one
+   pitch, or noise. VocKeys plays a pair of saws for each voice, at its pitch, or the sound of the voices itself, and lets
+   their highs through. */
 #pragma once
 #include "random.h"
 #include "shared_effect.h"
 
 namespace vocoder {
 
-constexpr int BANDS = 12;
+constexpr int BANDS = 12, VOICES = 6;
 
 struct Settings {
 	float pitch;		/* of the carrier, the number of a note */
@@ -13,6 +15,13 @@ struct Settings {
 	float formant;		/* -64 to 63: the bands of the carrier lie so far from those of the voices */
 	float noise;		/* 0 to 127 */
 	float spread;		/* 0 to 127: the odd bands to the left, the even ones to the right */
+};
+
+/* What VocKeys needs to know of the voices. */
+struct Keys {
+	float step[VOICES];	/* parts of a wave in two samples */
+	float level[VOICES];	/* in the sound */
+	float own;		/* 0 to 1: how much of the carrier is the sound itself */
 };
 
 struct Band {
@@ -28,9 +37,11 @@ struct State {
 	bool begun;
 	uint8_t next;		/* the band that moves in this block */
 	Random random;
+	float voice_phase[VOICES], weight[VOICES], drift, own_level;	/* of VocKeys */
 };
 
 void clear(State &s);
-void run(State &s, const float *in, shared::Sides out, const Settings &to);
+/* keys: null for the Vocoder. */
+void run(State &s, const float *in, shared::Sides out, const Settings &to, const Keys *keys = nullptr);
 
 }

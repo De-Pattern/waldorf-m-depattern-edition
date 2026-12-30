@@ -8,20 +8,79 @@ firmware 1.11.
 **[Install the firmware](https://de-pattern.github.io/waldorf-m-depattern-edition/patcher.html)** ·
 **[Download the desktop librarian](https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest)**
 
-> **Test version.** An earlier version runs on a real M. Version 0.5.0 has run in emulators only. Read
+> **Test version.** 0.3.0 runs on a real M, without dropouts so far. Version 0.6.0 has run in emulators only. Read
 > [Safety and rescue](docs/SAFETY-AND-RESCUE.md) before you install it.
 
 ![Four screens of the M in Maroon with their dials turning: an envelope, the Wave envelope, Carter and Water](docs/images/screens-moving.gif)
 
-- Envelopes with PUNCH and curves. Hold Shift to bend a stage.
-- Detune of each oscillator as a modulation destination, MODCTR that starts at MAX, and MAX right after Off on every source dial.
-- Four new effects: Carter (a grid delay), Grains, Vocoder and Water.
-- A display in Blue, Wine, Amber or Maroon, which has grain and pixel shadows.
-- A librarian for this firmware, the Tallent Edition and Waldorf 1.11, with a backup of everything in one zip file.
-
-[All features](docs/FEATURES.md) · [Changes](CHANGELOG.md) · [Work notes](docs/notes) · [Messages for editors](PROTOCOL.md)
+[Features in detail](docs/FEATURES.md) · [Changes](CHANGELOG.md) · [Work notes](docs/notes) · [Messages for editors](PROTOCOL.md)
 
 ![M Librarian](docs/images/librarian.png)
+
+## Everything it adds
+
+### Envelopes
+
+- **PUNCH** (ENV>Punch, 0 to 127) holds the VCA and VCF envelopes at the top for up to 50 ms. With Attack 0 the envelope opens in
+  one step of 0.4 ms instead of three.
+- **Curves** from -64 to +63, where 0 is the shape of 1.11. Above 0 a stage hurries at its start, below 0 at its end.
+  - ENV>Punch: VCA.ATK, and VCA.DEC for decay and release.
+  - ENV>Curves: VCF.ATK, VCF.DEC, WAV.CRV and FRE.CRV. The last two bend every segment of the Wave and the Free envelope.
+- **Shift bends**: hold Shift and turn Attack or Decay of the VCA or VCF envelope to set its curve. Shift with a time of the Wave
+  envelope, or a time of the Free envelope before its release, sets the curve of that whole envelope. Sustain and release stay as
+  they are. It works on the encoders below the display, and on the envelope dials.
+- **A level for every sample.** 1.11 moves the amplifiers every 3.2 ms, and a fast decay loses its peak in that time. A sound with
+  PUNCH or a curve of the VCA has a smooth level in each sample, and its whole peak. This comes from the Tallent Edition 1.4.0.
+  A sound without them is as in 1.11, bit for bit.
+- **The pictures tell the truth.** PUNCH and the curves show as you turn them, at the envelope that they bend. A looping Wave or Free
+  envelope shows once, with a bar below the part that repeats, and no longer as several copies.
+
+### Modulation
+
+- **Detune is a destination** (OSC>DetuneMod): a source and an amount for each oscillator, up to a semitone each way.
+- **MODCTR starts at MAX**, and MAX comes right after Off on every dial that chooses a source or a control.
+
+### Effects
+
+| Effect | Takes the place of | What it does | Its dials |
+| --- | --- | --- | --- |
+| **Carter** | Spiral | A delay with 12 taps on a grid of 3 by 4 | TIME, FEEDBCK, WALK through the grid, DAMPING, SPREAD |
+| **Grains** | Crystal | A granular delay, three grains at a time | TIME, FEEDBCK, PITCH, SCATTER, SIZE |
+| **Hall** | as before | The Hall of the Tallent Edition | SIZE, FEEDBCK, SHIMMER, TONE, LOWCUT |
+| **Vocoder** | Room | 12 bands of your sound shape a drone at one fixed pitch | PITCH, DECAY, FORMANT, NOISE, SPREAD |
+| **Water** | new | Your sound opens eight narrow bands of itself, after WATER of FASCIA in RIFT. BUBBLE adds drops that ring and climb, from none at 0 to a stream | DEPTH, BUBBLE, BEND, SIZE, SPREAD |
+| **VocKeys** | new | The vocoder on your keys: each held note plays its own saw, with its bends and glides, so chords work. The highs of your sound come through | PITCH up or down in semitones, DECAY, FORMANT, CARRIER, SPREAD |
+
+Each has MIX too, and modulation for every dial. None costs more processor time than the Room of the Tallent Edition, by an estimate
+from an emulator.
+
+### Display
+
+- **Maroon**: graphite and maroon, with grain and a shadow of pixels, drawn on the M itself. Or **Wine**, **Amber**, and the **Blue** of 1.11.
+  Display Color is on the System page S6; STORE keeps it.
+- The version shows on the start screen, on the System pages and in the librarian.
+
+### M Librarian
+
+- Reads and writes the 16 banks, in Chrome, Edge or as a desktop app. It saves the old bank first and reads every sound back.
+- A library with search and filters, drag and drop, rename, undo and redo, and Play without storing.
+- **Back up everything**: sounds, Multis, user wavetables, Transitions, settings and the SD card in one zip file, which it opens and
+  writes back.
+- Converts sounds between this firmware, the Tallent Edition up to 1.4.0 and Waldorf 1.11, and says what gets lost.
+
+### Under the hood
+
+- Less load: with eight voices the DSP does some 15 % fewer instructions than under the Tallent Edition 1.3.0, for the same samples.
+- All of the Tallent Edition 1.3.0 is still there, but for Spiral, Crystal and Room.
+
+### By version
+
+| Version | New |
+| --- | --- |
+| **0.6.0** | VocKeys. Pictures of the envelopes with their curves. The amplifier moves in every sample with PUNCH or a curve. Less load. Sounds of the Tallent Edition 1.4.0 |
+| 0.5.0 | Water. MAX right after Off on every source dial |
+| 0.4.0 | The name, the Maroon display, the mark, a new installer page |
+| 0.3.0 | The first one for everybody: PUNCH, curves, Shift bends, Detune modulation, Carter, Grains, Vocoder, Wine and Amber, M Librarian |
 
 ## Installing
 

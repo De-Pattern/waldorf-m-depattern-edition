@@ -9,6 +9,7 @@ struct Stage {
 	int to;
 	int halvings;		/* 0: a straight line. Otherwise how often the distance to the aim halves, times 4096; the aim is
 				   level 1 for a rise and 0 for a fall */
+	int curve;		/* -64 to 63, as the DSP bends it (dsp/shape.cpp) */
 	uint32_t weight;	/* the root of 64 times its ticks, 2500 a second */
 };
 
@@ -18,11 +19,13 @@ struct Stages {
 	int count, level;	/* the level at the end */
 	uint32_t weight;	/* of all */
 
-	void add(int to, uint32_t ticks, int halvings = 0);
+	void add(int to, uint32_t ticks, int halvings = 0, int curve = 0);
 };
 
+enum { NO_LOOP = Stages::MOST };
 struct Envelope {
-	Stages stages, loop;	/* loop: runs while the key is held, if it has stages */
+	Stages stages;
+	int loop;		/* the stage that the loop goes back to from the held one, or NO_LOOP */
 	int held;		/* the stage that lasts as long as the key; its weight is 0 */
 };
 

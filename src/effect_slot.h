@@ -16,6 +16,13 @@ struct EffectValues {
 	int8_t v[EFFECT_PARAMS];
 };
 
+/* Where the Tallent Edition has its modulation of Detune, a source and an amount for each oscillator. */
+enum { SP_TALLENT_DETUNE = 192, TALLENT_DETUNE_PARAMS = 4 };
+inline bool is_tallent_detune(int param)
+{
+	return param >= SP_TALLENT_DETUNE && param < SP_TALLENT_DETUNE + TALLENT_DETUNE_PARAMS;
+}
+
 inline bool is_effect_param(int param)
 {
 	return param >= SP_EFFECT;
@@ -38,7 +45,9 @@ extern const EffectValues effect_defaults;
 void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &effect);
 /* An effect of the Tallent Edition as this version plays it: Hall for Room, Carter for Spiral, Grains without Scatter for
    Crystal. */
-void effect_from_tallent(EffectValues &effect);
+void effect_from_tallent(EffectValues &effect, const int16_t *params, int attack, int decay);
+/* The effect of a sound that came without one: Off. */
+void effect_from_stock(EffectValues &effect, const int16_t *params);
 /* Puts it behind the sound in the slot. */
 void effect_write(SoundSlot &slot, const int16_t *params, const EffectValues &effect);
 /* Into a part and the DSPs, whether it is locked or not; the parameters from first on. */

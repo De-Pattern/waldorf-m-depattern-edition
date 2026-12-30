@@ -5,6 +5,29 @@ Minor: features. Patch: fixes.
 
 Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
+## 0.6.0 — 2026-12-30
+
+### Added
+
+- The effect **VocKeys**: the vocoder on your keys. Each held note plays its own saw at its pitch, with bends and glides. CARRIER goes
+  from your own sound over the saws to noise, PITCH moves the notes by semitones, and the highs of the sound come through.
+  The Vocoder stays as it is.
+- Sounds of the Tallent Edition 1.4.0 load with their envelope curves and Detune modulation, from SysEx and from a bank.
+
+### Changed
+
+- With PUNCH or a curve of the VCA the level moves in every sample instead of every 3.2 ms, and a fast decay keeps its whole
+  peak. From the Tallent Edition 1.4.0. Sounds without them are as before, bit for bit.
+- Less load: the oscillators of the Modern engine and memset of the Tallent Edition 1.4.0. The steps of an envelope that it does in double precision
+  are in single precision here, with the same results.
+- The pictures of the envelopes show PUNCH and the curves, and turn to the envelope whose curve you change. A loop of the Wave or the
+  Free envelope shows once, with a bar below what repeats.
+- The installer page shows the screens of the M in motion.
+
+### Fixed
+
+- A strongly negative attack curve climbed to some 80 % and then jumped to the top. It now arrives there.
+
 ## 0.5.0 — 2026-12-30
 
 ### Added
@@ -31,6 +54,10 @@ The name is Depattern fw from here on.
 
 - The installer page is new, after the patcher for the Digitone II.
 - The display keeps 156 colors instead of 188. The pages use 14 to 20 at a time.
+
+## M Librarian 0.8.0 — 2026-12-30
+
+- Knows VocKeys, and reads the sounds and banks of the Tallent Edition 1.4.0.
 
 ## M Librarian 0.7.0 — 2026-12-30
 

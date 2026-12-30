@@ -1,6 +1,6 @@
 # Safety and rescue
 
-**An earlier version of this firmware runs on one real M. Version 0.5.0 has run in emulators only.** You install it at your own risk.
+**Version 0.3.0 runs on one real M, without dropouts so far. Version 0.6.0 has run in emulators only.** You install it at your own risk.
 
 ## What an installation changes
 

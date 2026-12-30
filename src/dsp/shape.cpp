@@ -63,7 +63,7 @@ constexpr int VOICES = 8;
 /* As the envelope of the VCA counts them. The delay of the filter would be 64. */
 enum { STAGE_RELEASE = 4, STAGE_SUSTAIN = 8, STAGE_DECAY = 16, STAGE_ATTACK = 32 };
 constexpr float CURVE_OCTAVE = 1 / 10.5f;	/* a curve of 63 bends by 6 octaves, almost to a step */
-constexpr float NEAR = 1e-4f;
+constexpr float NEAR = 1e-4f, ATTACK_END = 0.99f;
 constexpr float QUICKEST = 0.25f;		/* an attack of 0 leaves 0.2 in a block, one of 1 a half */
 constexpr float PUNCH_BLOCKS = 125.0f / (127 * 127);	/* 50 ms at the end, 12 ms in the middle */
 constexpr float DETUNE_OCTAVES = 1.0f / 12;	/* a full amount: the way of the knob, a semitone */
@@ -133,7 +133,10 @@ void shape_adsr(Adsr &a, State &e, const int stage, float &out, int punch, int r
 			e.left = 0;
 			heard = 1;
 		} else {
-			heard = a.raw < 1 ? a.out + (1 - a.out) * bent((level - a.raw) / (1 - a.raw), bend_of(rise)) : level;
+			/* 1.11 ends an attack at 0.99. A bent one has to be at the top by then, or it would jump. */
+			const float top = rise != 0 ? ATTACK_END : 1;
+
+			heard = a.raw < top ? a.out + (1 - a.out) * bent((level - a.raw) / (top - a.raw), bend_of(rise)) : level;
 		}
 	} else if (stage == STAGE_DECAY || stage == STAGE_SUSTAIN) {
 		if (a.hold > 0) {

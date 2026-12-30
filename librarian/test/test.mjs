@@ -27,3 +27,10 @@ for(const fw of['stock','tallent','dp']){
 {const m=new FakeM('dp',S),p=m.port();m.drop=1e9;assert.equal(await D.identify(p),null);}
 assert.equal(C.readSyx(file.slice(0,900)).sounds.length,1);assert.equal(C.readSyx(new Uint8Array([1,2,3])).sounds.length,0);
 console.log('all passed');
+{ // Tallent 1.4.0: a sound with curves has 558 bytes, its detune lies in 192 to 195
+  const t = C.parse(Uint8Array.from([...C.toEdit({...S[0], kind: 'tallent', fx: [3, ...Array(20).fill(7), 40, -20]})]));
+  assert.equal(t.fx.length, 23); assert.ok(C.shaped(t)); const put = (i, v) => { t.base[36 + 2 * i] = v + 8192 & 127; t.base[37 + 2 * i] = v + 8192 >> 7; };
+  put(192, 38); put(193, 32); put(194, 3); put(195, -8); const d = C.converted(t, 'dp').sound;
+  assert.deepEqual(d.fx.slice(21), [0, -30, -15, -30, -15, -15, -15, 38, 46, 3, -23]);
+  assert.deepEqual(C.converted({...t, kind: 'stock', fx: null}, 'dp').sound.fx.slice(28), [38, 46, 3, -23]);
+  console.log('Tallent 1.4.0 passed'); }
