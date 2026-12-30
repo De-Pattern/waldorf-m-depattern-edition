@@ -9,6 +9,7 @@ into the package. Without the download the page still checks the hash of Waldorf
 the result.
 """
 import base64
+from html import escape as html_text
 import hashlib
 import json
 import re
@@ -29,6 +30,9 @@ SOUNDS = ROOT / 'tallent-edition-sounds.syx'
 SCRIPT_MARKER = '<!-- PATCHER_SCRIPT -->'
 VERSION_MARKER = '{{VERSION}}'
 LOOK_MARKER = '/*LOOK*/'
+CHANGES_MARKER = '<!-- CHANGES -->'
+PATCHES = ROOT / 'patches'
+FIRST_OF_TALLENT = '1.3.0'	# from here down CHANGELOG.md is that of the Tallent Edition
 
 
 def scope(name):
@@ -74,6 +78,49 @@ def dressed(page, look):
     return page
 
 
+def changes():
+    """Our part of CHANGELOG.md as HTML, for the list on the page: headings, paragraphs and lists in two levels."""
+    def words(text):
+        text = html_text(text, quote=False)
+        text = re.sub(r'`(.+?)`', r'<code>\1</code>', re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', text))
+        return re.sub(r'\[(.+?)\]\((https?://[^)]+)\)', r'<a href="\2">\1</a>', text)
+
+    text = (ROOT / 'CHANGELOG.md').read_text()
+    start, end = re.search(r'^## (?!Unreleased)', text, re.M).start(), text.index(f'\n## {FIRST_OF_TALLENT} ')
+    out, depth = [], 0
+    # A line that goes on is one with the line before it.
+    for line in re.sub(r'\n +(?![-*] )(?=\S)', ' ', text[start:end]).splitlines():
+        item = re.match(r'( *)- (.*)', line)
+        level = 1 + (len(item[1]) > 0) if item else 0
+        if line.strip() or level:
+            out += ['<ul>'] * (level - depth) + ['</ul>'] * (depth - level)
+            depth = level
+        if item:
+            out.append(f'<li>{words(item[2])}</li>')
+        elif line.startswith('### '):
+            out.append(f'<h4>{words(line[4:])}</h4>')
+        elif line.startswith('## '):
+            name, _, rest = line[3:].partition(' — ')
+            out.append(f'<h3>{words(name if name[0].isalpha() else "Depattern fw " + name)}<small>{words(rest)}</small></h3>')
+        elif line.strip():
+            out.append(f'<p>{words(line)}</p>')
+    return '\n'.join(out + ['</ul>'] * depth)
+
+
+def versions(patch):
+    """Every version that the page can install, the newest first, each with its patch. patches/ keeps those that were released."""
+    listed = json.loads((PATCHES / 'versions.json').read_text())
+    if listed[0]['version'] != patch['version']:
+        sys.exit(f'patches/versions.json has to begin with {patch["version"]}')
+    (PATCHES / f'{patch["version"]}.wmpatch').write_text(json.dumps(patch, separators=(',', ':')) + '\n')
+    for entry in listed:
+        data = (PATCHES / f'{entry["version"]}.wmpatch').read_bytes()
+        if json.loads(data)['version'] != entry['version']:
+            sys.exit(f'patches/{entry["version"]}.wmpatch is of another version')
+        entry['patch'] = deflated(data)
+    return listed
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -89,7 +136,7 @@ def main():
     web = ROOT / 'web'
     script = '\n'.join(scope(name) for name in MODULES)
     check_script(script)
-    payload = json.dumps(patch, separators=(',', ':')).replace('<', '\\u003c')
+    payload = json.dumps(versions(patch), separators=(',', ':')).replace('<', '\\u003c')
     script = (f'<script id="firmware-data" type="application/json">{payload}</script>\n'
               f'<script id="sounds-data" type="text/plain">{deflated(SOUNDS.read_bytes())}</script>\n'
               f'<script type="module">\n{script}\n</script>')
@@ -97,7 +144,9 @@ def main():
     template = dressed(template, web / 'look')
     if template.count(SCRIPT_MARKER) != 1 or VERSION_MARKER not in template:
         sys.exit('the page template needs one script marker and the version')
-    html = template.replace(VERSION_MARKER, version).replace(SCRIPT_MARKER, script)
+    if template.count(CHANGES_MARKER) != 1:
+        sys.exit('the page template needs one place for the changes')
+    html = template.replace(CHANGES_MARKER, changes()).replace(VERSION_MARKER, version).replace(SCRIPT_MARKER, script)
     (ROOT / 'patcher.html').write_text(html)
     (dist / PAGE_NAME).write_text(html)
     files = {name: hashlib.sha256((dist / name).read_bytes()).hexdigest() for name in (PATCH.name, PAGE_NAME)}

@@ -8,7 +8,7 @@ firmware 1.11.
 **[Install the firmware](https://de-pattern.github.io/waldorf-m-depattern-edition/patcher.html)** ·
 **[Download the desktop librarian](https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest)**
 
-> **Test version.** 0.3.0 runs on a real M, without dropouts so far. Version 0.6.0 has run in emulators only. Read
+> **Test version.** 0.6.0 runs on one real M so far. Read
 > [Safety and rescue](docs/SAFETY-AND-RESCUE.md) before you install it.
 
 ![Four screens of the M in Maroon with their dials turning: an envelope, the Wave envelope, Carter and Water](docs/images/screens-moving.gif)
@@ -87,7 +87,7 @@ from an emulator.
 You need Waldorf's own firmware 1.11, `M_FW_1_11.zip`, from
 [Waldorf's page](https://waldorfmusic.com/my-hardware-m-firmware-updates/). The
 [installer page](https://de-pattern.github.io/waldorf-m-depattern-edition/patcher.html) makes the new files from it in your browser and
-leads you through the rest. This repository holds none of Waldorf's firmware.
+leads you through the rest. It has every version from 0.3.0 on to choose from. This repository holds none of Waldorf's firmware.
 
 ## Building
 
@@ -98,7 +98,8 @@ make pages PREFIX=/path/to/arm-none-eabi- DSP_PREFIX=/path/to/arm-none-eabi-
 This makes the patch, `site/index.html` (the librarian) and `site/patcher.html` (the installer). Both images are built with GCC 14.2.
 `make check` and `make release` need Waldorf's zip file, as in the Tallent Edition; its own
 [README](README-tallent-edition.md) explains them. A push to `main` publishes `site/`, and a new number in `VERSION` (the firmware) or `librarian/VERSION`
-with notes in `docs/releases/` makes a release.
+with notes in `docs/releases/` makes a release. The installer page takes its versions from
+`patches/`: put a new one at the top of `patches/versions.json`. Its list of changes comes from `CHANGELOG.md`.
 
 - `src/`, `include/`: the firmware. `src/dsp/` runs in the DSPs.
 - `web/`: the installer. `librarian/`: M Librarian and its desktop shell. `web/look/`: the look of both pages.

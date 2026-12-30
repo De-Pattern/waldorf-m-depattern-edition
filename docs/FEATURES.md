@@ -80,5 +80,5 @@ instructions than under 1.3.0.
 ## Known limits
 
 - One curve for each of the Wave and Free envelopes, not one for each stage: the sound has no room left for more.
-- 0.3.0 runs on a real M, without dropouts so far. 0.6.0 has run in emulators only.
+- 0.6.0 runs on one real M so far.
 - Settings of the envelopes that are very short still move in the steps of 1.11. See [SAFETY-AND-RESCUE.md](SAFETY-AND-RESCUE.md).

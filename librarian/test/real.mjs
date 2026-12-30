@@ -8,9 +8,9 @@ export async function connect(...args){
   await line();const pending=[];
   const call=async s=>{p.stdin.write(s+'\n');return line()};
   return {now:()=>now,send(b){pending.push('s'+hex(b))},async receive(ms){while(pending.length)await call(pending.shift());const l=await call('r'+Math.max(1,Math.min(ms,3000)));return l[0]==='m'?Uint8Array.from(Buffer.from(l.slice(1).split(' ')[0],'hex')):null},
-    async restart(){while(pending.length)await call(pending.shift());await call('n')},close(){p.stdin.end();p.kill()}};
+    async file(f){while(pending.length)await call(pending.shift());await call('w'+f)},async restart(){while(pending.length)await call(pending.shift());await call('n')},close(){p.stdin.end();p.kill()}};
 }
-if(process.argv[2]){
+if(process.argv[2]&&process.argv[1].endsWith("real.mjs")){
   const [,,bridge,off]=process.argv,S=C.readSyx(new Uint8Array(fs.readFileSync('/home/claude/m/te/tallent-edition-sounds.syx'))).sounds.map(x=>x.sound);
   const m=await connect(bridge,'new','nor.pkl',off);
   console.log(await D.identify(m));

@@ -1,6 +1,6 @@
 // The page: choose Waldorf's download, get the new update files, send both to an M that takes them over USB, and load sounds.
 import {dfuImage, fromBase64, inflate, patchDownload} from './patcher.mjs';
-import {installAll} from './update.mjs';
+import {dspVersions, installAll} from './update.mjs';
 import {loadBank, readBank} from './sounds.mjs';
 
 const MAX_PICK_BYTES = 8000000;
@@ -13,8 +13,10 @@ const [send, progress, midiStatus] = ['send', 'progress', 'midi-status'].map(ele
 const [choice, bankFile, bank, load, loadProgress, loadStatus, backup] =
   ['sounds-choice', 'sounds-file', 'sounds-bank', 'load', 'load-progress', 'load-status', 'backup'].map(element);
 const OWN_FILE = 'file', BANKS = 16;                // the sounds go into the last bank, if nobody chooses another
-const patch = JSON.parse(element('firmware-data').textContent);
-let files = null, access = null, busy = false;
+const versions = JSON.parse(element('firmware-data').textContent);      // the newest first; `patch` of each is packed
+const [version, versionAbout, onM, plan] = ['version', 'version-about', 'on-m', 'plan'].map(element);
+const VERSION_MS = 2500;
+let picked = null, files = null, made = '', running = null, access = null, busy = false;
 
 function show(place, text, error = false) {
   place.textContent = text;
@@ -25,8 +27,10 @@ const reason = error => error instanceof Error ? error.message : 'Something went
 function enable() {
   const connected = output.value && input.value;
   send.disabled = busy || !files || !connected;
+  send.textContent = `Install ${version.value} over USB`;
+  plan.textContent = !files ? 'Choose your stock file in step 1 first.' : running === `Depattern fw ${made}` ? `${running} is on your M already. You can install it again.` : running ? `${running} → Depattern fw ${made}` : `Depattern fw ${made} is ready to install.`;
   load.disabled = busy || !connected || (choice.value === OWN_FILE && !bankFile.files.length);
-  for (const control of [firmware, output, input, choice, bankFile, bank]) control.disabled = busy;
+  for (const control of [firmware, version, output, input, choice, bankFile, bank]) control.disabled = busy;
 }
 
 // Runs `work` with the port of the M, and shows how far it is and how it ended.
@@ -49,32 +53,80 @@ async function withPort(bar, place, work) {
   }
 }
 
-firmware.addEventListener('change', async () => {
-  const picked = firmware.files[0];
-  if (!picked) return;
-  firmware.disabled = true;
+// The new files of the chosen version, from Waldorf's zip.
+async function prepare() {
+  const {version: number, patch} = versions[version.selectedIndex];
+  busy = true;
   downloads.hidden = true;
   files = null;
+  enable();
   for (const link of Object.values(links)) if (link.href) URL.revokeObjectURL(link.href);
-  show(status, 'Preparing…');
+  show(status, `Preparing ${number}…`);
   try {
     if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
       throw new Error('Use a current browser, or open the hosted page over HTTPS.');
     }
     if (picked.size > MAX_PICK_BYTES) throw new Error('Choose M_FW_1_11.zip from Waldorf.');
-    files = await patchDownload(new Uint8Array(await picked.arrayBuffer()), patch);
+    const unpacked = JSON.parse(new TextDecoder().decode(await inflate(fromBase64(patch))));
+    files = await patchDownload(new Uint8Array(await picked.arrayBuffer()), unpacked);
+    made = number;
     for (const [name, link] of Object.entries(links)) {
       link.href = URL.createObjectURL(new Blob([files[name]], {type: 'application/octet-stream'}));
     }
     downloads.hidden = false;
-    show(status, 'Your firmware files are ready.');
+    show(status, `Your files of Depattern fw ${number} are ready.`);
   } catch (error) {
+    picked = null;
     show(status, reason(error), true);
   } finally {
     firmware.value = '';
+    busy = false;
     enable();
   }
+}
+firmware.addEventListener('change', () => {
+  if (!firmware.files[0]) return;
+  picked = firmware.files[0];
+  prepare();
 });
+function about() {
+  const {what, date} = versions[version.selectedIndex];
+  versionAbout.textContent = `${what}. ${version.selectedIndex ? `From ${date}. Sounds that use newer effects play a different one on it.` : 'This is the newest one.'}`;
+}
+version.replaceChildren(...versions.map(({version}, i) => new Option(i ? version : `${version} (newest)`, version)));
+version.addEventListener('change', () => {
+  about();
+  if (picked) prepare();
+  else enable();
+});
+about();
+enable();
+
+// What runs on the M: the text of its DSPs, which 1.11 has no version in.
+const named = text => { const [number] = text.split(' '); return /^\d+\.\d+\.\d+-dp/.test(number) ? `Depattern fw ${number.split('-')[0]}` : /^\d+\.\d+\.\d+$/.test(number) ? `Tallent Edition ${number}` : 'Waldorf firmware'; };
+async function look() {
+  running = null;
+  onM.textContent = '';
+  enable();
+  if (busy || !output.value || !input.value) return;
+  let port;
+  busy = true;
+  enable();
+  onM.textContent = 'Asking the M for its version…';
+  try {
+    port = await openPort();
+    const answer = await dspVersions(port, VERSION_MS);
+    running = answer && named(answer.texts[0]);
+    onM.replaceChildren(...running ? ['On your M now: ', Object.assign(document.createElement('b'), {textContent: running})] :
+      ['The M did not say its version. Check the ports. Waldorf’s 1.11 cannot answer; install it from the SD card first.']);
+  } catch (error) {
+    onM.textContent = reason(error);
+  } finally {
+    port?.close();
+    busy = false;
+    enable();
+  }
+}
 
 // A port of update.mjs on a pair of Web MIDI ports.
 async function openPort() {
@@ -124,9 +176,11 @@ connect.addEventListener('click', async () => {
   }
   const refresh = () => {
     if (busy) return;
+    const before = `${output.value} ${input.value}`;
     list(output, access.outputs);
     list(input, access.inputs);
-    enable();
+    if (before !== `${output.value} ${input.value}`) look();
+    else enable();
   };
   access.addEventListener('statechange', refresh);
   connect.hidden = true;
@@ -140,14 +194,18 @@ output.addEventListener('change', () => {
   const name = output.selectedOptions[0]?.text;
   const same = [...input.options].find(option => option.value && option.text === name);
   if (same && !input.value) input.value = same.value;
-  enable();
+  look();
 });
-input.addEventListener('change', enable);
+input.addEventListener('change', look);
 
-send.addEventListener('click', () => withPort(progress, midiStatus, async (port, text, done) => {
-  await installAll(port, {host: dfuImage(files.host), dsp: dfuImage(files.dsp)}, text, done);
-  return 'Done. The M runs the new firmware.';
-}));
+send.addEventListener('click', async () => {
+  const number = made, step = `${running ? `${running} → ` : ''}Depattern fw ${number}. `;
+  await withPort(progress, midiStatus, async (port, text, done) => {
+    await installAll(port, {host: dfuImage(files.host), dsp: dfuImage(files.dsp)}, words => text(step + words), done);
+    return `Done. The M runs Depattern fw ${number}.`;
+  });
+  look();
+});
 
 const chosenSounds = async () => readBank(choice.value === OWN_FILE ? new Uint8Array(await bankFile.files[0].arrayBuffer()) :
   await inflate(fromBase64(element('sounds-data').textContent)));

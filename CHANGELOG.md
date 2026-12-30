@@ -5,6 +5,11 @@ Minor: features. Patch: fixes.
 
 Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
+## Installer page — 2026-12-30
+
+- A choice of the version to install, from 0.3.0 on. The page says which one the M runs and which one it installs.
+- This list of every change.
+
 ## 0.6.0 — 2026-12-30
 
 ### Added
@@ -18,8 +23,8 @@ Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 d
 
 - With PUNCH or a curve of the VCA the level moves in every sample instead of every 3.2 ms, and a fast decay keeps its whole
   peak. From the Tallent Edition 1.4.0. Sounds without them are as before, bit for bit.
-- Less load: the oscillators of the Modern engine and memset of the Tallent Edition 1.4.0. The steps of an envelope that it does in double precision
-  are in single precision here, with the same results.
+- Less load: with eight voices the DSP does some 15 % fewer instructions than under the Tallent Edition 1.3.0. The faster oscillators
+  are from the Tallent Edition 1.4.0, and sounds come out the same.
 - The pictures of the envelopes show PUNCH and the curves, and turn to the envelope whose curve you change. A loop of the Wave or the
   Free envelope shows once, with a bar below what repeats.
 - The installer page shows the screens of the M in motion.
