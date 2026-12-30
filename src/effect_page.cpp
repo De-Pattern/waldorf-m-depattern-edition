@@ -31,7 +31,7 @@ static int current_type()
 /* Where a setting does nothing: at its middle, or at 0. Pitch, Size of a grain, Tone and Formant count from their middle. */
 static int rest_of(int type, int setting)
 {
-	static const uint8_t centred[EFFECT_TYPES] = {0, 0, 1 << EFFECT_SHIFT | 1 << EFFECT_SPREAD, 1 << EFFECT_DAMPING, 1 << EFFECT_SHIFT};
+	static const uint8_t centred[EFFECT_TYPES] = {0, 0, 1 << EFFECT_SHIFT | 1 << EFFECT_SPREAD, 1 << EFFECT_DAMPING, 1 << EFFECT_SHIFT, 1 << EFFECT_SHIFT};
 
 	return setting < EFFECT_KNOBS && centred[type] >> setting & 1 ? EFFECT_CENTRE : 0;
 }
@@ -52,12 +52,14 @@ bool effect_param_name(int param, const char **name)
 {
 	/* The first three letters also name the source and the amount of a setting. */
 	static const char names[][NAME_SIZE] = {"TIME", "FEEDBCK", "MIX", "WALK", "DAMPING", "SPREAD",
-						"PITCH", "SCATTER", "SIZE", "SHIMMER", "TONE", "LOWCUT", "DECAY", "FORMANT", "NOISE"};
-	enum { TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD, PITCH, SCATTER, SIZE, SHIMMER, TONE, LOW_CUT, DECAY, FORMANT, NOISE };
+						"PITCH", "SCATTER", "SIZE", "SHIMMER", "TONE", "LOWCUT", "DECAY", "FORMANT", "NOISE",
+						"DEPTH", "FLOW", "BEND"};
+	enum { TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD, PITCH, SCATTER, SIZE, SHIMMER, TONE, LOW_CUT, DECAY, FORMANT, NOISE, DEPTH, FLOW, BEND };
 	static const uint8_t used[EFFECT_TYPES][EFFECT_KNOBS - EFFECT_TIME] = {
 		{TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD}, {TIME, FEEDBACK, MIX, WALK, DAMPING, SPREAD},
 		{TIME, FEEDBACK, MIX, PITCH, SCATTER, SIZE},
-		{SIZE, FEEDBACK, MIX, SHIMMER, TONE, LOW_CUT}, {PITCH, DECAY, MIX, FORMANT, NOISE, SPREAD}};
+		{SIZE, FEEDBACK, MIX, SHIMMER, TONE, LOW_CUT}, {PITCH, DECAY, MIX, FORMANT, NOISE, SPREAD},
+		{DEPTH, FLOW, MIX, BEND, SIZE, SPREAD}};
 	FEATURE_RAM static char mod_names[EFFECT_SLOT_PARAMS - EFFECT_KNOBS][NAME_SIZE];
 	const uint8_t *row = used[current_type()];
 	int n = param - SP_EFFECT, mod = n - EFFECT_KNOBS, pair = mod / 2;
@@ -87,7 +89,7 @@ bool effect_param_name(int param, const char **name)
 
 bool effect_param_text(int param, int value, char *out)
 {
-	static const char types[EFFECT_TYPES][NAME_SIZE] = {"Off", "Carter", "Grains", "Hall", "Vocoder"};
+	static const char types[EFFECT_TYPES][NAME_SIZE] = {"Off", "Carter", "Grains", "Hall", "Vocoder", "Water"};
 	int like = param_like(param);
 
 	if (!is_effect_param(param))

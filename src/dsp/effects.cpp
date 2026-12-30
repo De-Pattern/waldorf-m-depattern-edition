@@ -1,5 +1,5 @@
-/* The effects between the voices and the converters: parameters, modulation, levels. Carter, Grains, Hall
-   and Vocoder (carter.cpp, grains.cpp, tank.cpp, vocoder.cpp) are one stereo effect for all voices of a DSP. */
+/* The effects between the voices and the converters: parameters, modulation, levels. Carter, Grains, Hall,
+   Vocoder and Water (carter.cpp, grains.cpp, tank.cpp, vocoder.cpp, water.cpp) are one stereo effect for all voices of a DSP. */
 #include <math.h>
 #include "../effect.h"
 #include "carter.h"
@@ -13,6 +13,7 @@
 #include "tank.h"
 #include "vocoder.h"
 #include "voice.h"
+#include "water.h"
 #include "wavetable.h"
 
 extern const float sound_amount_curve_bipolar[];
@@ -52,6 +53,7 @@ struct Ram {
 		grains::State grains;
 		tank::State tank;
 		vocoder::State vocoder;
+		water::State water;
 	} shared;
 	send::Filter filter[SENDERS];
 	float level[SENDERS];
@@ -150,6 +152,8 @@ void shared_clear()
 		grains::clear(ram.shared.grains);
 	else if (ram.type == EFFECT_VOCODER)
 		vocoder::clear(ram.shared.vocoder);
+	else if (ram.type == EFFECT_WATER)
+		water::clear(ram.shared.water);
 	else
 		tank::clear(ram.shared.tank, ring);
 }
@@ -176,6 +180,8 @@ void shared_effect(const float *input, float (*out)[BLOCK])
 			fastpow2(shift * (1 / SEMITONES)), set.damping, window_samples(set.spread - EFFECT_CENTRE)});
 	else if (ram.type == EFFECT_HALL)
 		tank::run(ram.shared.tank, ring, tank::hall, input, out, {set.time, set.feedback, set.shift, HALL_LATE, tone, set.spread});
+	else if (ram.type == EFFECT_WATER)
+		water::run(ram.shared.water, input, out, {set.time, set.feedback, shift, set.damping, set.spread});
 	else
 		vocoder::run(ram.shared.vocoder, input, out, {set.time, set.feedback, shift, set.damping, set.spread});
 }

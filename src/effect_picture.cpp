@@ -138,7 +138,7 @@ bool effect_picture_draw(MainView *view, int kind)
 	lcd_draw_hline(view->display, view->x + LEFT, view->y + MIDDLE, COLUMNS, COLOR_RULE);
 	if (type == EFFECT_HALL)
 		tail_draw(view, effect, wet);
-	else if (type == EFFECT_VOCODER)
+	else if (type >= EFFECT_VOCODER)
 		bands_draw(view, effect, wet);
 	else if (type != EFFECT_OFF)
 		climb_draw(view, effect, wet, octave_step(TIME_STEP_LAST, TIME_LAST - effect[EFFECT_TIME]));

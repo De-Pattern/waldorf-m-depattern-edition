@@ -4,18 +4,18 @@
 #pragma once
 
 /* Values of EFFECT_TYPE. */
-enum EffectType { EFFECT_OFF, EFFECT_CARTER, EFFECT_GRAINS, EFFECT_HALL, EFFECT_VOCODER, EFFECT_TYPES };
+enum EffectType { EFFECT_OFF, EFFECT_CARTER, EFFECT_GRAINS, EFFECT_HALL, EFFECT_VOCODER, EFFECT_WATER, EFFECT_TYPES };
 
 /* The parameters of the slot, in the order of the sound parameters from SP_EFFECT on. The six settings have the order of the
    XT. A setting that counts from its middle is 64 there. */
 enum EffectParam {
 	EFFECT_TYPE,
-	EFFECT_TIME,		/* Hall: Size. Vocoder: Pitch */
-	EFFECT_FEEDBACK,	/* Vocoder: Decay */
+	EFFECT_TIME,		/* Hall: Size. Vocoder: Pitch. Water: Depth */
+	EFFECT_FEEDBACK,	/* Vocoder: Decay. Water: Flow */
 	EFFECT_MIX,
-	EFFECT_SHIFT,		/* Carter: Walk. Grains: Pitch, from the middle. Hall: Shimmer. Vocoder: Formant, from the middle */
-	EFFECT_DAMPING,		/* Carter. Grains: Scatter. Hall: Tone, from the middle. Vocoder: Noise */
-	EFFECT_SPREAD,		/* Carter, Vocoder. Grains: Size, from the middle. Hall: Low Cut */
+	EFFECT_SHIFT,		/* Carter: Walk. Grains: Pitch, from the middle. Hall: Shimmer. Vocoder: Formant, Water: Bend, from the middle */
+	EFFECT_DAMPING,		/* Carter. Grains: Scatter. Hall: Tone, from the middle. Vocoder: Noise. Water: Size */
+	EFFECT_SPREAD,		/* Carter, Vocoder, Water. Grains: Size, from the middle. Hall: Low Cut */
 	EFFECT_KNOBS,
 	/* A source and an amount each: */
 	EFFECT_TIME_MOD1 = EFFECT_KNOBS,

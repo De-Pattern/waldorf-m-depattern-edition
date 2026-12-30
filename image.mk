@@ -39,7 +39,7 @@ $(addprefix $(OUT)/,spiral.o crystal.o): CXXFLAGS += -fno-schedule-insns
 # Each pixel of the display goes through this one.
 $(OUT)/lcd_frame.o: CXXFLAGS += -O2
 # The memset of 1.11 clears byte by byte: no loop of an effect may become a call of it.
-$(OUT)/carter.o $(OUT)/grains.o $(OUT)/vocoder.o: CXXFLAGS += -fno-tree-loop-distribute-patterns
+$(OUT)/carter.o $(OUT)/grains.o $(OUT)/vocoder.o $(OUT)/water.o: CXXFLAGS += -fno-tree-loop-distribute-patterns
 
 # This program runs at another address than it is linked to, in the RAM of a DSP. A call of memset, which newer compilers make
 # of a loop, would lead nowhere. The build ends when anything in it refers to what lies outside.
