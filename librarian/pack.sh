@@ -37,7 +37,7 @@ case $files in
     done
     iconutil -c icns work/icon.iconset -o "$resources/electron.icns"
     plist="$dir/M Librarian.app/Contents/Info.plist"
-    for name in CFBundleName CFBundleDisplayName; do plutil -replace $name -string "M Librarian" "$plist"; done
+    for key in CFBundleName CFBundleDisplayName; do plutil -replace $key -string "M Librarian" "$plist"; done
     plutil -replace CFBundleIdentifier -string io.github.de-pattern.m-librarian "$plist"
     plutil -replace CFBundleShortVersionString -string "$version" "$plist";;
 esac

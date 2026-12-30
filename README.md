@@ -14,10 +14,10 @@ firmware 1.11.
 ![Four screens of the M in Maroon with their dials turning: an envelope, the Wave envelope, Carter and Water](docs/images/screens-moving.gif)
 
 - Envelopes with PUNCH and curves. Hold Shift to bend a stage.
-- Detune of each oscillator as a modulation destination, and MODCTR that starts at MAX.
-- Three new effects: Carter (a grid delay), Grains and Vocoder.
+- Detune of each oscillator as a modulation destination, MODCTR that starts at MAX, and MAX right after Off on every source dial.
+- Four new effects: Carter (a grid delay), Grains, Vocoder and Water.
 - A display in Blue, Wine, Amber or Maroon, which has grain and pixel shadows.
-- A librarian for this firmware, the Tallent Edition and Waldorf 1.11.
+- A librarian for this firmware, the Tallent Edition and Waldorf 1.11, with a backup of everything in one zip file.
 
 [All features](docs/FEATURES.md) · [Changes](CHANGELOG.md) · [Work notes](docs/notes) · [Messages for editors](PROTOCOL.md)
 
