@@ -16,13 +16,13 @@ b.on('warp_param_text',entry)
 P=lambda i:struct.unpack('<h',b.u.mem_read(PR+26+2*i,2))[0]
 def pic():settle(b);b.lcd.end();return tuple(b.lcd.px[42*W:150*W])
 seek(b,4,'WAV1>Wave1 Warp');settle(b);names=[];still=[]
-for want in(17,18,19,20):
+for want in(17,18,19,20,21):
     for _ in range(200):
-        if P(190)>=min(want,19):break
+        if P(190)>=min(want,20):break
         dial(b,12,1,30)
-    if want==20:dial(b,12,3,60)
+    if want==21:dial(b,12,3,60)
     settle(b);names.append(text.get(P(190)))
-    if want in(18,19):
+    if want in(18,19,20):
         dial(b,13,-127);old=pic()
         for a in range(8):
             dial(b,13,16);new=pic()

@@ -45,7 +45,7 @@ def own_flash(o):
     b=[a for a in re.findall(r"\('(0x\w+)'",m[1]) if a!='0x40022000']      # that one sets wait states and caches
     return f'flash controller used: {b}' if b else None
 def warps(o):
-    m=re.search(r'^dearest (\d+) of (\d+)$',o,re.M);a=re.search(r'Modern (-\d+) dB',o);l=re.findall(r'level (\S+) to (\S+) dB',o);c=re.search(r'at 0 the plain wave: (\w+) least change from 16 up: (\S+)',o)
+    m=re.search(r'^dearest (\d+) of (\d+)$',o,re.M);a=re.search(r'Modern (-\d+) dB',o);l=re.findall(r'^(?:Mask|PD) level (\S+) to (\S+) dB',o,re.M);c=re.search(r'at 0 the plain wave: (\w+) least change from 16 up: (\S+)',o)
     if not(m and a and len(l)==2 and c):return 'no result'
     if int(m[1])>int(m[2]):return f'dearer than any warp of 1.3.0: {m[0]}'
     if int(a[1])>-25:return a[0]+' of tones that do not belong'
@@ -68,7 +68,7 @@ C={
 'sound':(['t_sound.py'],sound,'VocKeys: overtones that come and go, cut peaks','other effects, taste'),
 'steady':(['t_vocal.py'],steady,'overtones of VocKeys that tremble','the rest of the chain'),
 'warps':(['t_warp.py'],warps,'Mask, PD and Cloud: cost, false tones, level, faults in random use','the older warps, taste'),
-'warppage':(['t_warppage.py'],has(r"^names \['FM Noise', 'Mask', 'PD', 'PD'\]",r'^amounts that leave the picture as it is: \[\]',r'^dead None'),'a wrong name or picture on the warp page','the real panel'),
+'warppage':(['t_warppage.py'],has(r"^names \['FM Noise', 'Mask', 'PD', 'Cloud', 'Cloud'\]",r'^amounts that leave the picture as it is: \[\]',r'^dead None'),'a wrong name or picture on the warp page','the real panel'),
 'moving':(['t_moving.py'],has(r'^LFO moves True envelope moves True nothing drawn at rest True',r'^no trace of the mark: True',r'no later: True$',r'^warp under an LFO: pictures [1-9]\d* still 0$',r'^ok None'),'moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait','how smooth it looks, exact times of a real M'),
 'power':(['t_power.py'],has(r'^stored by itself once: True',r'^after power off and on: 3 stored 0 dead None'),'a display colour that is lost at power off, stores without an end','a power cut in the very second of the store'),
 'official':(['t_official.py'],has(r'^1\.3\.0 host True dsp True',r'^both patchers give the images of the bench: True True'),'test images that differ from what the patcher makes of the official 1.11','-'),

@@ -27,7 +27,9 @@ for n in reversed(N[1:-1]):
 dial(b,12,4,30);settle(b)
 if P()[1:]!=mine['Water']:bad.append(('Water',P()[1:]))
 print('settings that did not come back:',bad)
+src=[P()[i] for i in range(7,21,2)];amt=[P()[i] for i in range(8,21,2)];print('sources',src,'amounts',amt)
 r=random.Random(4);stale=0
+A=next(v for k,v in b.sym.items() if k=='pictures_still');b.u.mem_write(A,b'\1');b.u.mem_write(0x200023dc+132+8,b'\1')      # moving pictures differ from one moment to the next
 for k in range(16):
     page(('MIX>Effect','MIX>Effect2')[k%2])
     for _ in range(r.randrange(2,10)):dial(b,r.choice([12,13,14]),r.choice([-3,-1,1,3]),r.randrange(1,60))
