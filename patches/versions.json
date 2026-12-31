@@ -1,4 +1,5 @@
 [
+  {"version": "0.9.0", "date": "2026-12-31", "what": "The warps Mask and PD, a display color that stays by itself"},
   {"version": "0.8.0", "date": "2026-12-31", "what": "Effects keep their own settings, an octave below in VocKeys, livelier effect pictures"},
   {"version": "0.7.1", "date": "2026-12-31", "what": "Carter is now Trap, a safer M Librarian"},
   {"version": "0.7.0", "date": "2026-12-30", "what": "VocKeys without scratching, Water with a frequency shifter"},

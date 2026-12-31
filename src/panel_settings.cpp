@@ -13,7 +13,8 @@
 #include "voices.h"
 
 enum { KNOB_MODES = 3, LED_MODES = 2, STANDBY_MINUTES_MAX = 120, FIRST_ROW = 4, ROWS = 4,
-       ENCODER_ROW = 4, ENCODER_ROWS = 3 };
+       ENCODER_ROW = 4, ENCODER_ROWS = 3,
+       COLOR_ROW = 7 };	/* of settings[] */
 
 const char str_mpe_panel[] = "S4 MPE/Panel";
 const char str_tuning_encoders[] = "S6 Tuning/Encoders";
@@ -127,6 +128,16 @@ void panel_settings_store()
 
 	for (const auto &setting : settings)
 		*stored++ = *setting.value;
+}
+
+/* 1.11 keeps a setting only after Store on a System page. Nobody expects that of a colour: it is stored by itself, with the other
+   settings, once the panel has been left alone for a moment. */
+void display_color_keep()
+{
+	if (display_color != (&globals_rec.knobs_single)[COLOR_ROW] && standby_quiet()) {
+		globals_save_with_progress();
+		screen_queue_post_redraw();
+	}
 }
 
 void panel_settings_recall(File *file)

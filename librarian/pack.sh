@@ -20,7 +20,7 @@ case $files in
 esac
 rm -f "$resources/default_app.asar"
 mkdir "$resources/app"
-cp librarian/app/main.js site/index.html "$resources/app/"
+cp librarian/app/main.js site/index.html site/patcher.html "$resources/app/"
 cp web/look/icons/icon-512.png "$resources/app/icon.png"
 mv "$resources/app/index.html" "$resources/app/m-librarian.html"
 sed "s/\"version\":\"[^\"]*\"/\"version\":\"$version\"/" librarian/app/package.json > "$resources/app/package.json"

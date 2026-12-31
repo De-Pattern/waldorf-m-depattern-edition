@@ -9,7 +9,7 @@
 #include "system.h"
 
 /* Time runs in units of 2^20 us. */
-enum { UNIT_SHIFT = 20, UNITS_PER_MINUTE = 57 };
+enum { UNIT_SHIFT = 20, UNITS_PER_MINUTE = 57, QUIET_UNITS = 2 };
 
 FEATURE_RAM uint8_t standby_minutes;
 FEATURE_RAM static bool asleep;
@@ -41,6 +41,11 @@ bool standby_input(uint32_t type, uint32_t value)
 	last_input = now();
 	standby_wake();
 	return only_wakes;
+}
+
+bool standby_quiet()
+{
+	return now() - last_input > QUIET_UNITS;
 }
 
 void standby_check()

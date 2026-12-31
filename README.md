@@ -35,6 +35,13 @@ firmware 1.11.
 - **The pictures tell the truth.** PUNCH and the curves show as you turn them, at the envelope that they bend. A looping Wave or Free
   envelope shows once, with a bar below the part that repeats, and no longer as several copies.
 
+### Warps
+
+The Tallent Edition has 17 warps for the waves of the Classic and Modern engines (WAV>Warp). Two are new:
+
+- **Mask**: a bit mask on the phase. Parts of the cycle change places. Each amount is another mask, from a fine grain to whole quarters, at the same loudness.
+- **PD**: phase distortion. The wave hurries past its zero crossings and rests on its peaks: a sine becomes a square.
+
 ### Modulation
 
 - **Detune is a destination** (OSC>DetuneMod): a source and an amount for each oscillator, up to a semitone each way.
@@ -56,7 +63,7 @@ from an emulator.
 ### Display
 
 - **Maroon**: graphite and maroon, with grain and a shadow of pixels, drawn on the M itself. Or **Wine**, **Amber**, and the **Blue** of 1.11.
-  Display Color is on the System page S6; STORE keeps it.
+  Display Color is on the System page S6; the M keeps it by itself.
 - The version shows on the start screen, on the System pages and in the librarian.
 
 ### M Librarian
@@ -76,7 +83,8 @@ from an emulator.
 
 | Version | New |
 | --- | --- |
-| **0.8.0** | Each effect keeps its own settings. CARRIER of VocKeys brings in an octave below. Every dial shows in the picture |
+| **0.9.0** | The warps Mask and PD. The display color stays without STORE. The installer remembers your file of 1.11 |
+| 0.8.0 | Each effect keeps its own settings. CARRIER of VocKeys brings in an octave below. Every dial shows in the picture |
 | 0.7.1 | Carter is called Trap. The librarian no longer writes to versions with other effects |
 | 0.7.0 | VocKeys without its scratching. Water with a frequency shifter in the place of its bubbles. The drone Vocoder is gone |
 | 0.6.0 | VocKeys. Pictures of the envelopes with their curves. The amplifier moves in every sample with PUNCH or a curve. Less load. Sounds of the Tallent Edition 1.4.0 |

@@ -16,6 +16,7 @@ const OWN_FILE = 'file', BANKS = 16;                // the sounds go into the la
 const versions = JSON.parse(element('firmware-data').textContent);      // the newest first; `patch` of each is packed
 const [version, versionAbout, onM, plan] = ['version', 'version-about', 'on-m', 'plan'].map(element);
 const VERSION_MS = 2500;
+const [stockPick, stockKept, forget] = ['stock-pick', 'stock-kept', 'forget'].map(element);
 let picked = null, files = null, made = '', running = null, access = null, busy = false;
 
 function show(place, text, error = false) {
@@ -30,7 +31,7 @@ function enable() {
   send.textContent = `Install ${version.value} over USB`;
   plan.textContent = !files ? 'Choose your stock file in step 1 first.' : running === `Depattern fw ${made}` ? `${running} is on your M already. You can install it again.` : running ? `${running} → Depattern fw ${made}` : `Depattern fw ${made} is ready to install.`;
   load.disabled = busy || !connected || (choice.value === OWN_FILE && !bankFile.files.length);
-  for (const control of [firmware, version, output, input, choice, bankFile, bank]) control.disabled = busy;
+  for (const control of [firmware, forget, version, output, input, choice, bankFile, bank]) control.disabled = busy;
 }
 
 // Runs `work` with the port of the M, and shows how far it is and how it ended.
@@ -53,6 +54,31 @@ async function withPort(bar, place, work) {
   }
 }
 
+// Waldorf's zip stays in the storage of this browser once it was right, so that nobody has to choose it twice. A browser
+// that keeps nothing (a private window, say) asks again.
+function stored(mode, work) {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open('depattern-patcher', 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore('files');
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const db = opening.result, change = db.transaction('files', mode), request = work(change.objectStore('files'));
+      change.oncomplete = () => { db.close(); resolve(request.result); };
+      change.onabort = change.onerror = () => { db.close(); reject(change.error); };
+    };
+  });
+}
+const STOCK = 'M_FW_1_11.zip';
+const kept = {
+  read: () => stored('readonly', files => files.get(STOCK)).catch(() => null),
+  write: blob => stored('readwrite', files => files.put(blob, STOCK)).then(() => true, () => false),
+  forget: () => stored('readwrite', files => files.delete(STOCK)).catch(() => null),
+};
+function showKept(is) {
+  stockKept.hidden = !is;
+  stockPick.hidden = is;
+}
+
 // The new files of the chosen version, from Waldorf's zip.
 async function prepare() {
   const {version: number, patch} = versions[version.selectedIndex];
@@ -68,7 +94,9 @@ async function prepare() {
     }
     if (picked.size > MAX_PICK_BYTES) throw new Error('Choose M_FW_1_11.zip from Waldorf.');
     const unpacked = JSON.parse(new TextDecoder().decode(await inflate(fromBase64(patch))));
-    files = await patchDownload(new Uint8Array(await picked.arrayBuffer()), unpacked);
+    const zip = await picked.arrayBuffer();
+    files = await patchDownload(new Uint8Array(zip), unpacked);
+    if (stockKept.hidden) showKept(await kept.write(new Blob([zip])));
     made = number;
     for (const [name, link] of Object.entries(links)) {
       link.href = URL.createObjectURL(new Blob([files[name]], {type: 'application/octet-stream'}));
@@ -77,6 +105,8 @@ async function prepare() {
     show(status, `Your files of Depattern fw ${number} are ready.`);
   } catch (error) {
     picked = null;
+    if (!stockKept.hidden) await kept.forget();
+    showKept(false);
     show(status, reason(error), true);
   } finally {
     firmware.value = '';
@@ -88,6 +118,14 @@ firmware.addEventListener('change', () => {
   if (!firmware.files[0]) return;
   picked = firmware.files[0];
   prepare();
+});
+forget.addEventListener('click', async () => {
+  await kept.forget();
+  picked = files = null;
+  downloads.hidden = true;
+  showKept(false);
+  show(status, 'Forgotten. Choose the zip again to install.');
+  enable();
 });
 function about() {
   const {what, date} = versions[version.selectedIndex];
@@ -101,6 +139,12 @@ version.addEventListener('change', () => {
 });
 about();
 enable();
+kept.read().then(zip => {
+  if (!zip || picked) return;
+  picked = zip;
+  showKept(true);
+  prepare();
+});
 
 // What runs on the M: the text of its DSPs, which 1.11 has no version in.
 const named = text => { const [number] = text.split(' '); return /^\d+\.\d+\.\d+-dp/.test(number) ? `Depattern fw ${number.split('-')[0]}` : /^\d+\.\d+\.\d+$/.test(number) ? `Tallent Edition ${number}` : 'Waldorf firmware'; };

@@ -9,15 +9,12 @@ now={n:hashlib.sha256(open(f'/home/claude/m/re/{n}_new.bin','rb').read()).hexdig
 if not gate['passed'] or gate['version']!=v or gate['images']!=now or not gate['clean'] or set(gate['checks'])!=set(__import__('gate').C):sys.exit('NOT PACKED: '+('checks failed' if not gate['passed'] else 'the gate saw other images' if gate['images']!=now else 'the source was not committed' if not gate['clean'] else 'there are newer checks'))
 out=f'out/{v}/';os.makedirs(out,exist_ok=True)
 for n,f in(('host','M_Host_Firmware.dfu'),('dsp','M_DSP_Firmware.dfu')):
-    im,bad,t=apply.build(n);p=json.load(open(f'/home/claude/m/te/build/{n}/{n}.wmpatch'));p=p['images'][n] if 'images' in p else p
+    im,t=apply.build(n)
     assert im==open(f'/home/claude/m/re/{n}_new.bin','rb').read(),'not the tested image '+n
-    lay=json.load(open('/home/claude/m/te/src/patch_layout.json' if n=='host' else '/home/claude/m/te/src/dsp/patch_layout.json'))
-    g=[(int(str(x['address'] if isinstance(x,dict) else x[0]),0),int(str(x.get('bytes',x.get('size')) if isinstance(x,dict) else x[1]),0)) for x in lay['gaps']] if bad else []
-    out_of=[hex(t.base+i) for i in bad if not any(a<=t.base+i<k for a,k in g)]
-    assert not out_of,(out_of,lay['gaps'][:2])
+    r=json.load(open(f'/home/claude/m/te/patches/{v}.wmpatch'))['images'][n].get('result');assert r and r['image_sha256']==now[n],'the patch on the page gives another image '+n
     assert len(im)<=(0x3FFFC-0x8000 if n=="host" else 1<<20)
     d=patcher.dfu_file(im,t.base);assert patcher.dfu_image(d)==im;open(out+f,'wb').write(d)
-    print(f,len(d),hashlib.sha256(d).hexdigest()[:16],'unknown',len(bad),'in unused gaps')
+    print(f,len(d),hashlib.sha256(d).hexdigest()[:16])
 # one zip with the version in its name, for the owner (it holds Waldorf's code: never public)
 import zipfile
 z=f'{out}Depattern-fw-{v}.zip'

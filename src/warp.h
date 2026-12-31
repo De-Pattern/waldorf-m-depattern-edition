@@ -22,8 +22,15 @@ enum WarpMode {
 	WARP_AM,		/* amplitude modulation by the other oscillator */
 	WARP_RM,		/* ring modulation by the other oscillator */
 	WARP_FM_NOISE,		/* phase modulation by noise */
+	WARP_MASK,		/* the parts of the cycle change places: bits of the phase flip */
+	WARP_PD,		/* phase distortion: runs fast between the quarters of the wave and rests on them */
 	WARP_MODES
 };
+
+/* Mask: the amount counts 0 to 127 in Gray code, so that two neighbours differ in one bit. The bits flip those of the
+   phase for 1/256 to 1/4 of the cycle: the parts of the cycle become longer with the amount. */
+static inline unsigned warp_mask(unsigned amount) { return amount ^ amount >> 1; }
+enum { WARP_MASK_BITS = 7, WARP_MASK_MAX = 127, WARP_PD_SLOPE = 32 };
 
 /* The mode's amount, its modulation source and depth are the oscillator's Meta parameters
    (SP_WAVEn_METAPARAM, _MOD_SRC, _MOD_AMOUNT), which only the MVA engine reads in 1.11. The modes work in the

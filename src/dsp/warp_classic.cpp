@@ -140,6 +140,18 @@ struct QuantizePoint {
 	}
 };
 
+struct PdPoint {
+	uint32_t slope, step;
+	PdPoint(const Osc &o) : slope(o.from->slope), step(ramp_points(o.from->slope, o.to->slope)) {}
+	int32_t operator()(const int8_t *w, uint32_t p) { return w[distort_phase(p, slope += step) >> NUMBER_SHIFT] << VALUE_BITS; }
+};
+
+struct MaskPoint {
+	uint32_t flips;
+	MaskPoint(const Osc &o) : flips(o.to->flips) {}
+	int32_t operator()(const int8_t *w, uint32_t p) { return w[(p ^ flips) >> NUMBER_SHIFT] << VALUE_BITS; }
+};
+
 /* The FM index as a factor for a point of the other oscillator. */
 inline int32_t fm_factor(float index) { return (int32_t)(index * (CYCLE / (1 << OTHER_BITS))); }
 
@@ -204,6 +216,10 @@ __attribute__((noinline)) void render_wave(const Line &l)
 	case WARP_FM:
 	case WARP_FM_NOISE:
 		return read_points(l, FmPoint(o, l.other));
+	case WARP_MASK:
+		return read_points(l, MaskPoint(o));
+	case WARP_PD:
+		return read_points(l, PdPoint(o));
 	}
 	read_points(l, PlainPoint());
 }

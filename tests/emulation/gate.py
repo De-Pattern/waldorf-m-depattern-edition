@@ -44,6 +44,14 @@ def own_flash(o):
     if not m or 'stores into program flash []' not in o:return 'writes into its own flash'
     b=[a for a in re.findall(r"\('(0x\w+)'",m[1]) if a!='0x40022000']      # that one sets wait states and caches
     return f'flash controller used: {b}' if b else None
+def warps(o):
+    m=re.search(r'^dearest (\d+) of (\d+)$',o,re.M);a=re.search(r'Modern (-\d+) dB',o);l=re.findall(r'level (\S+) to (\S+) dB',o);c=re.search(r'at 0 the plain wave: (\w+) least change from 16 up: (\S+)',o)
+    if not(m and a and len(l)==2 and c):return 'no result'
+    if int(m[1])>int(m[2]):return f'dearer than any warp of 1.3.0: {m[0]}'
+    if int(a[1])>-25:return a[0]+' of tones that do not belong'
+    if any(float(x)<-3 or float(y)>4 for x,y in l):return f'levels {l}'
+    if c[1]!='True' or float(c[2])<.04:return c[0]
+    return has(r'^random blocks without a fault: 1560$')(o)
 def boots(o):return has(r'^1\.3\.0 .*bad None',r'^dp2 .*bad None')(o)
 def main_loop(o):return boots(o) or has(r'^dp2 .*\n   main loop reached True')(o)
 def steady(o):
@@ -57,6 +65,10 @@ C={
 'cost':(['t_cost.py'],cost,'an effect dearer than Room','the same'),
 'sound':(['t_sound.py'],sound,'VocKeys: overtones that come and go, cut peaks','other effects, taste'),
 'steady':(['t_vocal.py'],steady,'overtones of VocKeys that tremble','the rest of the chain'),
+'warps':(['t_warp.py'],warps,'Mask and PD: cost, false tones, level, faults in random use','the older warps, taste'),
+'warppage':(['t_warppage.py'],has(r"^names \['FM Noise', 'Mask', 'PD', 'PD'\]",r'^amounts that leave the picture as it is: \[\]',r'^dead None'),'a wrong name or picture on the warp page','the real panel'),
+'power':(['t_power.py'],has(r'^stored by itself once: True',r'^after power off and on: 3 stored 0 dead None'),'a display colour that is lost at power off, stores without an end','a power cut in the very second of the store'),
+'official':(['t_official.py'],has(r'^1\.3\.0 host True dsp True',r'^both patchers give the images of the bench: True True'),'test images that differ from what the patcher makes of the official 1.11','-'),
 'fuzz':(['t_fuzz.py'],has(r'^effects: 12 random runs.*no stray write, no bad value'),'effects that write outside their memory, NaN','rare combinations'),
 'envelopes':(['t_efuzz.py'],has(r'^neutral with only detune set: identical True',r'^envelopes: 25 random players'),'levels out of range, a changed neutral curve','the analog VCA'),
 'dspboot':(['dspboot.py','3000000'],main_loop,'a DSP image that does not start','clock, codec and links are answered, not modelled'),
@@ -91,7 +103,7 @@ if __name__=='__main__':
         for f in('/tmp/emit.json','/tmp/emit14.json'):
             if os.path.exists(f):os.remove(f)
         subprocess.run(['node','test/emit.mjs'],cwd=TE+'/librarian',check=True)
-    slow=['install','bit60','load','cost','fuzz'];want.sort(key=lambda n:slow.index(n) if n in slow else 99)
+    slow=['install','bit60','warps','load','cost','fuzz'];want.sort(key=lambda n:slow.index(n) if n in slow else 99)
     with ThreadPoolExecutor(int(os.environ.get('J','2'))) as x:r=dict(x.map(one,want))
     if sums()!=before:sys.exit('FAIL  the images changed during the checks')
     bad=[n for n in r if r[n]];v=open(TE+'/VERSION').read().strip()

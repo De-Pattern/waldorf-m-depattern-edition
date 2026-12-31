@@ -79,6 +79,7 @@ void usb_in_message(uint8_t *frame, uint32_t message)
 void main_loop_end(uint32_t ticks)
 {
 	standby_check();
+	display_color_keep();
 	midi_clock_check();
 	mode_led_update();
 	arp_page_check();

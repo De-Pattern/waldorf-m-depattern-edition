@@ -276,6 +276,13 @@ ITCM_CODE float value_at(const Line &l, const Wave &w, uint32_t p, int sample)
 	case WARP_FM_NOISE:
 		t = p + offset_phase(law.index * l.other[sample]);
 		break;
+	case WARP_MASK:
+		t = p ^ mask_flips(law.flips, l.step);
+		break;
+	case WARP_PD:
+		t = distort_phase(p, pd_slope(law.slope, l.step));
+		shift = warped_shift(l.step, pd_slope(law.slope, l.step), SLOPE_BITS);
+		break;
 	}
 	return level * read_wave(w, t, shift);
 }
@@ -316,6 +323,25 @@ ITCM_CODE void round_flip(const Line &l)
 	each_pass(l, edge_phase(l.osc.from->edge) + drift, round(edge_phase(l.osc.to->edge)), drift);
 }
 
+/* Mask: the jumps between the parts that changed places. The shortest part that does is the grid. */
+__attribute__((noinline)) void round_mask(const Line &l)
+{
+	uint32_t flips = mask_flips(l.osc.to->flips, l.step), grid = flips & (0 - flips), shift = plain_shift(l.step);
+	if (!flips)
+		return;
+	uint32_t before = l.start - l.osc.state->step;
+	float per_phase = 1 / ((float)l.step + 1);
+	for (int i = 0; i < FINE; i++) {
+		uint32_t p = l.work->phase[i], edge = p & (0 - grid), since = p - edge;
+		if (since < l.step && ((p ^ before) & (0 - grid))) {
+			const Wave &w = l.wave[i >= l.split];
+			float from = read_wave(w, (edge - 1) ^ flips, shift), to = read_wave(w, edge ^ flips, shift);
+			round_jump(l.work->out + i, (float)since * per_phase, to - from);
+		}
+		before = p;
+	}
+}
+
 /* The jumps where oscillator 1 restarts oscillator 2. */
 void round_restarts(const Line &l)
 {
@@ -335,6 +361,12 @@ inline bool steps_vanish(const Line &l)
 {
 	return mul_high(l.step, l.osc.to->steps) >= (1u << (STEPS_BITS - 1));
 }
+
+/* The instruction RAM is full: these two run from the flash. */
+template <bool SMOOTH, bool KEEP>
+__attribute__((noinline)) void read_masked(const Line &l) { read_block<SMOOTH, KEEP>(l, MaskKernel(l.osc, l.step)); }
+template <bool SMOOTH, bool KEEP>
+__attribute__((noinline)) void read_distorted(const Line &l) { read_block<SMOOTH, KEEP>(l, PdKernel(l.osc, l.step)); }
 
 /* The wave through its warp, without AM and RM. */
 template <bool SMOOTH, bool KEEP>
@@ -372,6 +404,12 @@ inline __attribute__((always_inline)) void render_warped(Line &l)
 	case WARP_FM_NOISE:
 		read_block<SMOOTH, KEEP>(l, FmKernel(l.osc, l.other));
 		break;
+	case WARP_MASK:
+		read_masked<SMOOTH, KEEP>(l);
+		break;
+	case WARP_PD:
+		read_distorted<SMOOTH, KEEP>(l);
+		break;
 	default:
 		read_block<SMOOTH, KEEP>(l, PlainKernel(plain_shift(l.step)));
 	}
@@ -385,6 +423,8 @@ inline __attribute__((always_inline)) void render_warped(Line &l)
 			round_sync(l);
 		if (mode == WARP_FLIP)
 			round_flip(l);
+		if (mode == WARP_MASK)
+			round_mask(l);
 		if (l.restarts)
 			round_restarts(l);
 	}

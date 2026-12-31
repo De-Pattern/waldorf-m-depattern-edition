@@ -28,7 +28,7 @@ check: all firmware
 	python3 tools/check_patch.py "$(M_FIRMWARE)"
 
 pages: all
-	python3 tools/package_release.py --without-results
+	python3 tools/package_release.py $(if $(M_FIRMWARE),"$(M_FIRMWARE)",--without-results)
 	cd librarian && node build.mjs
 	cp librarian/dist/m-librarian.html site/index.html
 	cp patcher.html site/patcher.html

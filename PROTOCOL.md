@@ -82,7 +82,7 @@ Parameter message (`71`), NRPN and the controllers set them.
 
 | Oscillator 1 | Oscillator 2 | Parameter | Values | Controller |
 | --- | --- | --- | --- | --- |
-| 190 | 191 | Warp, the mode | 0 to 17 | 80, 82 |
+| 190 | 191 | Warp, the mode | 0 to 19 | 80, 82 |
 | 207 | 211 | Amount | 0 to 127 | 81, 83 |
 | 208 | 212 | Mod source | as the other modulation sources | |
 | 209 | 213 | Mod amount | −64 to 63 | |
@@ -97,10 +97,11 @@ In the MVA engine 190 and 191 have no effect, and 206 to 213 are the Meta parame
 | 3 | SyncWin | 9 | Asym- | 15 | AM by the other oscillator |
 | 4 | Bend+ | 10 | Asym+/- | 16 | RM by the other oscillator |
 | 5 | Bend- | 11 | Flip | 17 | FM Noise |
+| 18 | Mask (from 0.9.0) | 19 | PD (from 0.9.0) | | |
 
 The panel shows the amount of modes 6 and 10 as −64 to +63; 64 in a message is 0 there.
 
-A Sound Parameter message, NRPN or a controller with a higher mode sets 17. A higher mode in a sound dump stays in the
+A Sound Parameter message, NRPN or a controller with a higher mode sets 19 (17 before 0.9.0). A higher mode in a sound dump stays in the
 sound and plays as Off.
 
 ## Voice Spread

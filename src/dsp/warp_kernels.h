@@ -12,6 +12,20 @@ namespace warp {
 static inline uint32_t ramp(uint32_t from, uint32_t to) { return (uint32_t)((int32_t)(to - from) / FINE); }
 static inline float ramp(float from, float to) { return (to - from) * (1.0f / FINE); }
 
+/* PD at a high note: the fast way takes at least four samples, or it would alias. */
+static inline uint32_t pd_slope(uint32_t slope, uint32_t step)
+{
+	constexpr uint32_t PLAIN = 1u << SLOPE_BITS;
+	uint32_t most = to_unsigned((float)(HALF_CYCLE / 4) * PLAIN / ((float)step + 1));
+	return slope < most ? slope : most > PLAIN ? most : PLAIN;
+}
+
+/* Mask at a high note: parts shorter than two samples stay in their places. */
+static inline uint32_t mask_flips(uint32_t flips, uint32_t step)
+{
+	return flips & ~((2u << (32 - __builtin_clz(step | 1))) - 1);
+}
+
 struct Pair {
 	uint32_t phase[2], shift[2];
 };
@@ -86,6 +100,25 @@ struct KneeKernel {
 		r.phase[1] = warp(p[1], r.shift[1]);
 		return r;
 	}
+};
+
+struct PdKernel {
+	static constexpr BandFor BAND = BandFor::BLOCK;
+	uint32_t slope, step, shift;
+	PdKernel(const Osc &o, uint32_t inc)
+		: slope(pd_slope(o.from->slope, inc)), step(ramp(slope, pd_slope(o.to->slope, inc))), shift(warped_shift(inc, pd_slope(o.to->slope, inc), SLOPE_BITS)) {}
+	Pair operator()(const uint32_t *p)
+	{
+		uint32_t t0 = distort_phase(p[0], slope += step), t1 = distort_phase(p[1], slope += step);
+		return { { t0, t1 }, { shift, shift } };
+	}
+};
+
+struct MaskKernel {
+	static constexpr BandFor BAND = BandFor::BLOCK;
+	uint32_t flips, shift;
+	MaskKernel(const Osc &o, uint32_t inc) : flips(mask_flips(o.to->flips, inc)), shift(plain_shift(inc)) {}
+	Pair operator()(const uint32_t *p) { return { { p[0] ^ flips, p[1] ^ flips }, { shift, shift } }; }
 };
 
 struct FmKernel {

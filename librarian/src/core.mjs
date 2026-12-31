@@ -31,6 +31,8 @@ export function renamed(s, name) {
 }
 
 export const effectOf = s => s.fx ? TYPES[s.kind][s.fx[0]] ?? '' : '';
+// Its warps that only Depattern fw from 0.9.0 plays; another firmware plays the plain wave.
+const newWarps = s => [190, 191].map(i => (s.base[36 + 2 * i] | s.base[37 + 2 * i] << 7) - BIAS).filter(mode => mode === 18 || mode === 19).map(mode => mode === 18 ? 'the warp Mask' : 'the warp PD');
 export const shaped = s => !!s.fx && s.fx.slice(TALLENT_FX, 28).some(v => v !== 0);
 export const detuned = s => s.kind === 'dp' ? s.fx[29] !== 0 || s.fx[31] !== 0 : tallentDetune(s).some(v => v !== 0);
 
@@ -62,7 +64,7 @@ function newer(s) {
 
 // The sound as another firmware takes it, and what it loses on the way.
 export function converted(s, to) {
-  const lost = [];
+  const lost = to === 'dp' ? [] : [...new Set(newWarps(s))];
   if (to === 'stock') {
     if (effectOf(s)) lost.push(effectOf(s));
     if (shaped(s)) lost.push('envelope curves');

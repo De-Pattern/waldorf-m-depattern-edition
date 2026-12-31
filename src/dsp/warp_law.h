@@ -31,8 +31,9 @@ constexpr int INDEX_BITS = 27;		/* FM offset, up to 16 cycles either way */
 struct Law {
 	union {
 		uint32_t ratio;		/* Sync */
-		uint32_t slope;		/* PWM; Asym and Mirror before the knee */
+		uint32_t slope;		/* PWM; PD; Asym and Mirror before the knee */
 		uint32_t steps;		/* Quantize */
+		uint32_t flips;		/* Mask: the bits of the phase that flip */
 	};
 	union {
 		uint32_t knee;		/* PWM: end of the wave; Asym, Mirror: phase of its middle */
@@ -136,6 +137,12 @@ static inline Law make_law(int mode, float a)
 	case WARP_FM_NOISE:
 		law.index = FM_INDEX_MAX * (a * a) * (a * a);
 		break;
+	case WARP_MASK:
+		law.flips = warp_mask(to_unsigned(a * WARP_MASK_MAX + 0.5f)) << (31 - WARP_MASK_BITS);
+		break;
+	case WARP_PD:
+		law.slope = (uint32_t)((1 << SLOPE_BITS) / (1 - a * (1 - 1.0f / WARP_PD_SLOPE)));
+		break;
 	case WARP_AM:
 		law.base = 1;
 		law.depth = 2 * a;
@@ -183,6 +190,16 @@ static inline uint32_t bend_phase(uint32_t p, float k)
 static inline uint32_t knee_phase(uint32_t x, const Law &law)
 {
 	return x < law.knee ? mul_slope(x, law.slope) : HALF_CYCLE + mul_slope(x - law.knee, law.slope_after);
+}
+
+/* PD: from a quarter before the start or the middle of the wave to a quarter after it, slope times as fast, and at rest
+   on the quarters. */
+static inline uint32_t distort_phase(uint32_t p, uint32_t slope)
+{
+	uint32_t from_quarter = p + QUARTER_CYCLE, middle = from_quarter & HALF_CYCLE;
+	int32_t way = (int32_t)(p - middle), r;
+	__asm__("smmul %0, %1, %2\n\tssat %0, #23, %0" : "=r"(r) : "r"(way), "r"(slope) : "cc");
+	return middle + ((uint32_t)r << (32 - SLOPE_BITS));
 }
 
 /* Mirror runs forward over the first half of the cycle and back over the second. */

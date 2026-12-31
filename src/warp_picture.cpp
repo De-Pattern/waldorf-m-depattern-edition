@@ -140,6 +140,14 @@ static int32_t warped(int mode, int32_t a, uint32_t phase, int32_t noise)
 	case WARP_FM_NOISE:
 		a = part_of(a, a);
 		return sine(phase + part_of(other, part_of(a, a)) * (FM_CYCLES * ONE / SAMPLE_ONE));
+	case WARP_MASK:
+		return sine(phase ^ warp_mask((a * WARP_MASK_MAX + HALF) >> 16) << (15 - WARP_MASK_BITS));
+	case WARP_PD: {
+		int32_t way = (phase + ONE / 4) % HALF - ONE / 4, rest = way < 0 ? -ONE / 4 : ONE / 4;
+		int32_t slow = ONE - part_of(ONE - ONE / WARP_PD_SLOPE, a);
+		way = way * (way < 0 ? -4 : 4) >= slow ? rest : (way << 14) / (slow >> 2);
+		return sine(((phase + ONE / 4) & HALF) + way);
+	}
 	case WARP_AM:
 	case WARP_RM:
 		full = SAMPLE_ONE + (mode == WARP_AM ? a : a / 2);

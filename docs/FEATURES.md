@@ -1,6 +1,6 @@
 # What Depattern fw adds and changes
 
-Version 0.8.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Version 0.9.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
 Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
@@ -57,12 +57,25 @@ instructions than under 1.3.0.
 - Depattern fw up to 0.6.0: a sound with the drone Vocoder loads as VocKeys, on your notes and not on its fixed pitch, without its Noise. A sound with Water loads without its bubbles.
 - VocKeys and Water play on no other firmware. The librarian says so when it converts.
 
+## Warps Mask and PD
+
+On the Warp pages of WAV, after FM Noise, with AMOUNT, MODSRC and MODAMT as the other warps have them. In the Classic and Modern engines.
+
+- **Mask** flips bits of the phase (an exclusive or), so that parts of the cycle change places. AMOUNT 0 is the plain wave. 1 to 127 are
+  different masks, ordered so that two neighbours differ in one bit. Low amounts move parts of 1/256 of the cycle, high ones up to whole
+  quarters. The parts stay the same, only their order changes, so the loudness does too. The Classic engine reads the wave
+  in 128 steps: there the finest bit does nothing, and the edges stay raw. The Modern engine rounds each edge against aliasing, and leaves out parts too short
+  for a high note.
+- **PD** squeezes the way between two quarters of the wave, up to 32 times, and rests on the quarters in between. A sine becomes a
+  square; other waves become steps between their values there. On high notes the Modern engine limits it, so that it stays clean.
+- An older version, and the Tallent Edition, play the plain wave in the place of both. The sound keeps the setting.
+
 ## Display and versions
 
-- **Display Color** (System page S6): Blue as in 1.11, Wine, Amber or Maroon. Press STORE to keep it.
+- **Display Color** (System page S6): Blue as in 1.11, Wine, Amber or Maroon. The M keeps it by itself, two to three seconds after the last touch.
   Maroon draws grain and a shadow of pixels behind boxes, like the pages of this project.
-- **The version** shows on the start screen (`Depattern 0.8.0`) and in the first line of the System pages
-  (`1.11-Depattern-0.8.0`). The librarian shows it when it connects.
+- **The version** shows on the start screen (`Depattern 0.9.0`) and in the first line of the System pages
+  (`1.11-Depattern-0.9.0`). The librarian shows it when it connects.
 
 ## M Librarian
 

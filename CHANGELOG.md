@@ -5,6 +5,30 @@ Minor: features. Patch: fixes.
 
 Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
+## 0.9.0 — 2026-12-31
+
+### Added
+
+- The warp **Mask**: a bit mask on the phase of the wave. Parts of the cycle change places, 127 masks from a fine grain to whole quarters,
+  and the loudness stays. A source on the amount steps through the masks.
+- The warp **PD**: phase distortion. The wave runs faster and faster past its zero crossings and rests on its peaks, so a sine becomes a
+  square. Both work in the Classic and the Modern engine, on each oscillator, and cost less than the warp Bend in Classic.
+
+### Fixed
+
+- **Display Color** is kept without STORE. The M stores it by itself two to three seconds after the last touch. Before, it was gone after power off
+  unless STORE was pressed on that page.
+
+### Checks
+
+- The tests start from Waldorf's own file of 1.11 now. What the page makes carries a checksum, and the page checks its result.
+
+## Installer page and M Librarian 0.9.3 — 2026-12-31
+
+- The page remembers your file of 1.11 in the browser. It is asked for once. **Forget it** removes it.
+- The desktop librarian opens the installer in a window of its own, which remembers the file too and works without a connection.
+- The librarian says when a sound has a warp that the other firmware does not play.
+
 ## Installer page — 2026-12-30
 
 - A choice of the version to install, from 0.3.0 on. The page says which one the M runs and which one it installs.

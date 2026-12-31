@@ -25,6 +25,8 @@ void encoder_setting_rows(void *page, uint32_t row, uint32_t param) LABEL(encode
    it after it was read. */
 void panel_settings_store();
 void panel_settings_recall(File *file) LABEL(panel_settings_recall);
+/* In every round of the main loop: stores a new Display Color. */
+void display_color_keep();
 
 /* ---- standby (standby.cpp): the display and every panel LED go dark after a set time without panel
    input; the next knob, encoder or button wakes them ---- */
@@ -35,3 +37,5 @@ void standby_wake();
 bool standby_input(uint32_t type, uint32_t value);
 /* In every round of the main loop: goes to standby when the time is up. */
 void standby_check();
+/* No panel input for two to three seconds. */
+bool standby_quiet();
