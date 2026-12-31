@@ -1,0 +1,31 @@
+ 0 CAUGHT by bit60: decay of the amplifier 0.001 % faster | ssing: ^sounds 60 different 0$
+ 3 CAUGHT by sound: the limiter comes a block late, VocKeys too loud | gh movement 0.046 0.041 0.061 cut 26
+ 4 CAUGHT by steady: levels of the VocKeys bands tremble | ertones move by 16%
+ 5 CAUGHT by fuzz: Hall forgets to wrap its ring | it code 1: AssertionError: (3, 1837, [('0x20034e2c', '0x80b5d3c'), ('0x20034e2e', '0x80b5d3c'), ('0x20034e30', '0x80b5d3c'
+ 7 CAUGHT by dspboot: the DSP jumps to nowhere at its start | ssing: ^dp2 .*bad None
+ 8 CAUGHT by dspboot: the DSP hangs at its start | ssing: ^dp2 .*\n   main loop reached True
+ 9 CAUGHT by update: the host takes a transfer with a wrong checksum | ssing: M answers \[6, 126, 6\] pages of the running firmware erased 0
+10 CAUGHT by update: the copier starts one page early, in the boot loader | ssing: new firmware in place True boot loader untouched True lowest page erased 0x8008000
+11 CAUGHT by install: the first sector of a DSP is written first, not last | DSP could start with half an image
+15 CAUGHT by fields: an old Vocoder sound keeps its pitch | nversion of old sounds: ['False', 'True', 'True', 'True']
+15 CAUGHT by sysex: an old Vocoder sound keeps its pitch | ssing: ^equal 32 different 0
+16 CAUGHT by host: MAX is missing on the source dials | ssing: ^every source once: True
+17 CAUGHT by maroon: a shadow one pixel too far | ong pixels: [('system', '6'), ('osc', '223'), ('env', '19'), ('punch', '29'), ('modctr', '161'), ('carter', '225')]
+ 6 CAUGHT by link: an interrupt of the DSP that never returns | it code 1: unicorn.unicorn_py3.unicorn.UcError: Invalid memory fetch (UC_ERR_FETCH_UNMAPPED)
+13 CAUGHT by flash: the host writes into its own program flash | ssing: stores into program flash \[\]
+14 CAUGHT by updown: the host crashes at its start | it code 1: board.Fault: ('Invalid memory write (UC_ERR_WRITE_UNMAPPED)', ('bad access', 20, '0x70000000', 'pc', '0x80123d8
+14 CAUGHT by recall: the host crashes at its start | it code 1: board.Fault: ('Invalid memory write (UC_ERR_WRITE_UNMAPPED)', ('bad access', 20, '0x70000000', 'pc', '0x80123d8
+18 CAUGHT by sysex: curves of Tallent sounds are not limited | ssing: ^Tallent 1\.4\.0: equal 40 different 0
+19 CAUGHT by link: the DSP takes a damaged batch | ssing: ^damaged batch answered \['0x15'\] nothing changed: True
+20 CAUGHT by bit: the same, for a single sound | ssing: ^samples equal True gains equal True
+21 CAUGHT by envelopes: a curve that goes over its end | it code 1: AssertionError: (0, 58, [1.0111639499664307, 0.0, 0.25407201051712036, 0.17308372259140015], {21: 127, 22: 0, 2
+22 CAUGHT by dsprun: a fault in the interrupt of the link | ssing: ^dp2 .*bad None
+23 CAUGHT by effectpage: the effect picture writes to nowhere | it code 1: board.Fault: ('Invalid memory write (UC_ERR_WRITE_UNMAPPED)', ('bad access', 20, '0x70000000', 'pc', '0x802b406
+24 CAUGHT by colour0: a wrong colour table stops the screen | it code 1: board.Fault: ('Invalid memory write (UC_ERR_WRITE_UNMAPPED)', ('bad access', 20, '0x70000000', 'pc', '0x8035782
+ 2 CAUGHT by load: a wait of 3000 loops in every effect block | re than 1.3.0 at its worst (504169): {'new Carter, curves': 522265, 'new Hall, curves': 524128, 'new Water, curves': 53271
+ 2 CAUGHT by cost: a wait of 3000 loops in every effect block | er 10150: [('Carter', 17022), ('Grains', 16597), ('Hall', 18411), ('VocKeys', 18778), ('Water', 18027)]
+25 CAUGHT by fuzz: NaN in the state of Hall | it code 1: AssertionError: ('the output stands still', 6, 304, array([819, 819]))
+26 CAUGHT by update: the copier erases only the first page | ssing: new firmware in place True boot loader untouched True lowest page erased 0x8008000 written without an erase 0$
+27 CAUGHT by flash: the running firmware erases a page of itself | ash controller used: ['0x40022008', '0x40022014']
+ 1 CAUGHT by cost: VocKeys with four more bands | er 10150: [('VocKeys', 10393)]
+12 CAUGHT by install: the DSP loader leaves out the last word of a block |  end

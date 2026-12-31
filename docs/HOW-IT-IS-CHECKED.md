@@ -9,31 +9,31 @@ only when all of them passed on exactly these images, by checksum, from committe
 
 | Check | Catches | Cannot see | Shown to fail on |
 | --- | --- | --- | --- |
-| bit | any change of the plain sound against 1.3.0 | sounds that use new features | not shown yet |
+| bit | any change of the plain sound against 1.3.0 | sounds that use new features | the same, for a single sound |
 | bit60 | the same in 60 random sounds | parameters that these 60 miss | decay of the amplifier 0.001 % faster |
-| load | more work for the DSP than 1.3.0 at its worst | real clock cycles: waits for memory and caches | a wait of 200 loops in every effect block |
-| cost | an effect dearer than Room | the same | VocKeys with four more bands; a wait of 200 loops in every effect block |
+| load | more work for the DSP than 1.3.0 at its worst | real clock cycles: waits for memory and caches | a wait of 3000 loops in every effect block |
+| cost | an effect dearer than Room | the same | VocKeys with four more bands; a wait of 3000 loops in every effect block |
 | sound | VocKeys: overtones that come and go, cut peaks | other effects, taste | the limiter comes a block late, VocKeys too loud |
 | steady | overtones of VocKeys that tremble | the rest of the chain | levels of the VocKeys bands tremble |
-| fuzz | effects that write outside their memory, NaN | rare combinations | Hall forgets to wrap its ring |
-| envelopes | levels out of range, a changed neutral curve | the analog VCA | not shown yet |
+| fuzz | effects that write outside their memory, NaN | rare combinations | Hall forgets to wrap its ring; NaN in the state of Hall |
+| envelopes | levels out of range, a changed neutral curve | the analog VCA | a curve that goes over its end |
 | dspboot | a DSP image that does not start | clock, codec and links are answered, not modelled | the DSP jumps to nowhere at its start; the DSP hangs at its start |
-| dsprun | faults in the interrupts | their real timing | not shown yet |
+| dsprun | faults in the interrupts | their real timing | a fault in the interrupt of the link |
 | link | messages from the host that get lost or are taken damaged | noise on the wires, exact timing | an interrupt of the DSP that never returns; the DSP takes a damaged batch |
-| update | an update that touches the boot loader or takes a damaged file | Waldorf's boot loader: we do not have its code | the host takes a transfer with a wrong checksum; the copier starts one page early, in the boot loader |
+| update | an update that touches the boot loader or takes a damaged file | Waldorf's boot loader: we do not have its code | the host takes a transfer with a wrong checksum; the copier starts one page early, in the boot loader; the copier erases only the first page |
 | install | a DSP that cannot be repaired after a power cut | a power cut that damages the chip | the first sector of a DSP is written first, not last; the DSP loader leaves out the last word of a block |
-| flash | firmware that writes to its own flash or the option bytes in use | functions that the run does not reach | the host writes into its own program flash |
+| flash | firmware that writes to its own flash or the option bytes in use | functions that the run does not reach | the host writes into its own program flash; the running firmware erases a page of itself |
 | updown | a start with old or newer storage that hangs | a real, worn flash chip | the host crashes at its start |
 | recall | sounds lost over a restart | the same | the host crashes at its start |
 | sysex | sounds that change on the way from or to the librarian | a slow or broken USB link | an old Vocoder sound keeps its pitch; curves of Tallent sounds are not limited |
 | fields | old Vocoder and Water sounds that are converted wrongly | - | an old Vocoder sound keeps its pitch |
 | host | a modulation source missing on the dials | - | MAX is missing on the source dials |
 | maroon | any wrong pixel on seven pages | the other pages, the look of the real panel | a shadow one pixel too far |
-| colour0 | a crash with the stock colours | - | not shown yet |
-| effectpage | a crash on the effect page | - | not shown yet |
+| colour0 | a crash with the stock colours | - | a wrong colour table stops the screen |
+| effectpage | a crash on the effect page | - | the effect picture writes to nowhere |
 
 The last column is from `broken.py`: it builds the firmware with one fault at a time and runs the check that has to notice. All
-20 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
+28 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
 bands in VocKeys and the link from the host all went by unnoticed until the checks were made sharper.
 
 The baseline is the Tallent Edition 1.3.0. Without new features a sound has to be the same as there, sample for sample. Waldorf's own
@@ -62,6 +62,13 @@ The baseline is the Tallent Edition 1.3.0. Without new features a sound has to b
 | Files are DfuSe files with a checksum | Files of Waldorf and Tallent | Confirmed |
 | Both Bank/Part buttons at the start bring up the boot loader | Waldorf's instructions | Not tried by us |
 | ST's boot loader in the ROM of a DSP can repair it | Manual of ST | Not tried by us on an M |
+
+## Review
+
+A reviewer that did not write the code (a separate AI agent with a read-only task) went through 0.7.0. It found no fault that stops an M
+or takes away the way back. It did find sounds that the librarian stored with another effect on older versions, and four checks that
+passed on faults they should have caught. All of that is fixed in 0.7.1, and those faults are in `broken.py` now. The fixes
+themselves went through the gate, not through a second review.
 
 ## Not in place
 
