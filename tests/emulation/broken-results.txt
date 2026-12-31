@@ -29,3 +29,7 @@
 27 CAUGHT by flash: the running firmware erases a page of itself | ash controller used: ['0x40022008', '0x40022014']
  1 CAUGHT by cost: VocKeys with four more bands | er 10150: [('VocKeys', 10393)]
 12 CAUGHT by install: the DSP loader leaves out the last word of a block |  end
+28 CAUGHT by effects: the settings of one effect stay in the next | ssing: ^settings that did not come back: \[\]
+31 CAUGHT by sysex: another sound finds the old settings | ssing: ^kept settings gone with another sound: True
+29 CAUGHT by effects: a knob without a picture | ssing: ^knobs that leave the picture as it is: \[\]
+30 CAUGHT by effects: the picture is not drawn again | ssing: ^knobs that leave the picture as it is: \[\]

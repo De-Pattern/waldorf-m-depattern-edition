@@ -4,7 +4,7 @@ What stands here is done for each build. What is not done stands here too.
 
 ## The gate
 
-`python3 gate.py` in `tests/emulation` runs 22 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
+`python3 gate.py` in `tests/emulation` runs 23 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
 only when all of them passed on exactly these images, by checksum, from committed source. Its record is `gate-<version>.json`.
 
 | Check | Catches | Cannot see | Shown to fail on |
@@ -25,15 +25,16 @@ only when all of them passed on exactly these images, by checksum, from committe
 | flash | firmware that writes to its own flash or the option bytes in use | functions that the run does not reach | the host writes into its own program flash; the running firmware erases a page of itself |
 | updown | a start with old or newer storage that hangs | a real, worn flash chip | the host crashes at its start |
 | recall | sounds lost over a restart | the same | the host crashes at its start |
-| sysex | sounds that change on the way from or to the librarian | a slow or broken USB link | an old Vocoder sound keeps its pitch; curves of Tallent sounds are not limited |
+| sysex | sounds that change on the way from or to the librarian | a slow or broken USB link | an old Vocoder sound keeps its pitch; curves of Tallent sounds are not limited; another sound finds the old settings |
 | fields | old Vocoder and Water sounds that are converted wrongly | - | an old Vocoder sound keeps its pitch |
 | host | a modulation source missing on the dials | - | MAX is missing on the source dials |
 | maroon | any wrong pixel on seven pages | the other pages, the look of the real panel | a shadow one pixel too far |
 | colour0 | a crash with the stock colours | - | a wrong colour table stops the screen |
+| effects | settings of one effect in another, knobs without a picture, old pictures | the effect pages with the lock or in Multi | the settings of one effect stay in the next; a knob without a picture; the picture is not drawn again |
 | effectpage | a crash on the effect page | - | the effect picture writes to nowhere |
 
 The last column is from `broken.py`: it builds the firmware with one fault at a time and runs the check that has to notice. All
-28 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
+32 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
 bands in VocKeys and the link from the host all went by unnoticed until the checks were made sharper.
 
 The baseline is the Tallent Edition 1.3.0. Without new features a sound has to be the same as there, sample for sample. Waldorf's own
@@ -60,18 +61,17 @@ The baseline is the Tallent Edition 1.3.0. Without new features a sound has to b
 | DSP: STM32F767, Cortex-M7, 1 MB of flash | Registers (manual RM0410), the installer of the Tallent Edition | Confirmed by an installation on a real M |
 | 40 kHz, blocks of 16 samples, 128 in a round of 3.2 ms | DSP firmware | Confirmed |
 | Files are DfuSe files with a checksum | Files of Waldorf and Tallent | Confirmed |
-| Both Bank/Part buttons at the start bring up the boot loader | Waldorf's instructions | Not tried by us |
+| Both Bank/Part buttons at the start bring up the boot loader | Waldorf's instructions | Confirmed on a real M |
 | ST's boot loader in the ROM of a DSP can repair it | Manual of ST | Not tried by us on an M |
 
 ## Review
 
 A reviewer that did not write the code (a separate AI agent with a read-only task) went through 0.7.0. It found no fault that stops an M
 or takes away the way back. It did find sounds that the librarian stored with another effect on older versions, and four checks that
-passed on faults they should have caught. All of that is fixed in 0.7.1, and those faults are in `broken.py` now. The fixes
-themselves went through the gate, not through a second review.
+passed on faults they should have caught. All of that is fixed since 0.7.1, and those faults are in `broken.py` now. Versions after
+0.7.0 went through the gate, not through another review.
 
 ## Not in place
 
 - Nobody has compared a recording of a real M with the emulator yet.
-- The way back over the two buttons has not been tried on our unit.
 - One unit runs this firmware so far.
