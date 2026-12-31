@@ -100,7 +100,7 @@ void panel_setting_text(int param, int value, char text[8])
 		snprintf(text, 8, value ? "Grouped" : "Stock");
 		break;
 	case GLOBAL_PARAM_DISPLAY_COLOR: {
-		static const char colors[DISPLAY_COLORS][8] = {"Blue", "Wine", "Amber", "Maroon", "Teal", "Purple"};
+		static const char colors[DISPLAY_COLORS][8] = {"Blue", "Wine", "Amber", "Maroon", "Teal"};
 
 		snprintf(text, 8, colors[value]);
 		break;

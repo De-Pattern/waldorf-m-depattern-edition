@@ -9,7 +9,7 @@ Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 d
 
 ### Added
 
-- Display Color has **Teal** and **Purple**: the grain and the shadows of Maroon in two more colors. No more work for the M than Maroon, and
+- Display Color has **Teal**: the grain and the shadows of Maroon in a deep pale teal. No more work for the M than Maroon, and
   none for its DSPs, whose firmware is as in 0.9.0 but for its number.
 
 ## 0.9.0 — 2026-12-31

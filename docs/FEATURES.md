@@ -72,8 +72,8 @@ On the Warp pages of WAV, after FM Noise, with AMOUNT, MODSRC and MODAMT as the 
 
 ## Display and versions
 
-- **Display Color** (System page S6): Blue as in 1.11, Wine, Amber, Maroon, Teal or Purple. The M keeps it by itself, two to three seconds after the last touch.
-  Maroon, Teal and Purple draw grain and a shadow of pixels behind boxes. An older version shows Maroon in the place of Teal and Purple.
+- **Display Color** (System page S6): Blue as in 1.11, Wine, Amber, Maroon or Teal. The M keeps it by itself, two to three seconds after the last touch.
+  Maroon and Teal draw grain and a shadow of pixels behind boxes. An older version shows Maroon in the place of Teal.
 - **The version** shows on the start screen (`Depattern 0.10.0`) and in the first line of the System pages
   (`1.11-Depattern-0.10.0`). The librarian shows it when it connects.
 

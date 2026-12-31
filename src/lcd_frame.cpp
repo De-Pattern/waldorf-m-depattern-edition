@@ -98,8 +98,6 @@ static constexpr GrainColors grain_colors[DISPLAY_COLORS - DISPLAY_MAROON] = {
 		lcd_rgb(112, 40, 52), lcd_rgb(24, 20, 24), lcd_rgb(144, 60, 76), lcd_rgb(48, 40, 48)},
 	/* Teal */ {lcd_rgb(40, 92, 96), lcd_rgb(24, 32, 32), lcd_rgb(184, 220, 216), lcd_rgb(96, 208, 200), lcd_rgb(16, 48, 48), lcd_rgb(112, 124, 124),
 		lcd_rgb(32, 80, 80), lcd_rgb(16, 24, 24), lcd_rgb(56, 108, 112), lcd_rgb(40, 48, 48)},
-	/* Purple */ {lcd_rgb(88, 52, 120), lcd_rgb(32, 28, 40), lcd_rgb(208, 192, 228), lcd_rgb(184, 120, 240), lcd_rgb(48, 24, 64), lcd_rgb(120, 116, 128),
-		lcd_rgb(80, 44, 104), lcd_rgb(24, 20, 24), lcd_rgb(104, 68, 136), lcd_rgb(48, 40, 56)},
 };
 
 static bool grained_display()

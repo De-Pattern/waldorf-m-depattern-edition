@@ -32,7 +32,7 @@ dial(b,12,6,30);dial(b,13,C,120);b.run(5000);sn('system')      # a new colour is
 press(b,25,500);b.run(400);sn('osc')
 seek(b,ENV,'VCA ENV>General');dial(b,12,30);dial(b,13,40);dial(b,14,-40);dial(b,15,30);b.run(3500);sn('env')
 if C>=3:
-    r,g,l={3:(128,44,60),4:(40,92,96),5:(88,52,120)}[C];n=b.lcd.px.count(l>>3<<11|g>>2<<5|r>>3);print('the colour asked for is on the screen',n>1000)
+    r,g,l={3:(128,44,60),4:(40,92,96)}[C];n=b.lcd.px.count(l>>3<<11|g>>2<<5|r>>3);print('the colour asked for is on the screen',n>1000)
 seek(b,ENV,'ENV>Punch')
 for e,v in((12,45),(13,20),(14,38)):dial(b,e,v)
 b.run(3500);sn('punch')
