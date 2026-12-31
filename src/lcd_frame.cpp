@@ -17,7 +17,7 @@ enum {
 	TILES_Y = FRAME_HEIGHT / TILE,
 	WORD_PIXELS = 4,		/* in a word of the frame */
 	PALETTE_SIZE = 160,
-	/* The last ones are for what Maroon adds as it sends: the shadow, and the grain of the background, areas and cells. */
+	/* The last ones are for what the displays with grain add as they send: the shadow, and the grain of the background, areas and cells. */
 	COLORS_MAX = PALETTE_SIZE - 4,
 	STYLE_SHADOW = COLORS_MAX, STYLE_GROUND, STYLE_AREA, STYLE_CELL,
 	SHADOW_NEAR = 2, SHADOW_FAR = 4,	/* pixels to the right and down */
@@ -51,7 +51,7 @@ FEATURE_RAM static struct {
 	volatile uint8_t blank_y, blank_height;		/* rows of the value bar; height 0: none */
 	uint16_t palette[PALETTE_SIZE];
 	uint16_t shown[PALETTE_SIZE];	/* in the colour of the display */
-	uint8_t grained[PALETTE_SIZE];	/* in Maroon the index of the grain on this colour, for an area or a cell: these cast shadows */
+	uint8_t grained[PALETTE_SIZE];	/* with grain the index of the grain on this colour, for an area or a cell: these cast shadows */
 	volatile bool recolor_wanted;	/* for the Screen Task */
 	/* Tiles drawn by the Screen Task and by other tasks: a word for a row of tiles, bit n is tile n. */
 	uint32_t dirty_screen[TILES_Y];
@@ -87,27 +87,51 @@ static constexpr uint16_t lcd_rgb(unsigned red, unsigned green, unsigned blue)
 	return blue >> 3 << 11 | green >> 2 << 5 | red >> 3;
 }
 
-static constexpr uint16_t MAROON_GROUND = lcd_rgb(8, 8, 8), MAROON_AREA = lcd_rgb(128, 44, 60), MAROON_CELL = lcd_rgb(32, 28, 32);
+/* The displays with grain and a shadow of pixels: Maroon, and the same in other colours. */
+struct GrainColors {
+	uint16_t area, cell, text, bright, dark, inactive;
+	uint16_t shadow, ground_grain, area_grain, cell_grain;	/* in the order of the STYLE_ numbers */
+};
+static constexpr uint16_t GRAIN_GROUND = lcd_rgb(8, 8, 8);
+static constexpr GrainColors grain_colors[DISPLAY_COLORS - DISPLAY_MAROON] = {
+	/* Maroon */ {lcd_rgb(128, 44, 60), lcd_rgb(32, 28, 32), lcd_rgb(224, 184, 188), lcd_rgb(232, 88, 104), lcd_rgb(72, 24, 32), lcd_rgb(128, 116, 120),
+		lcd_rgb(112, 40, 52), lcd_rgb(24, 20, 24), lcd_rgb(144, 60, 76), lcd_rgb(48, 40, 48)},
+	/* Teal */ {lcd_rgb(40, 92, 96), lcd_rgb(24, 32, 32), lcd_rgb(184, 220, 216), lcd_rgb(96, 208, 200), lcd_rgb(16, 48, 48), lcd_rgb(112, 124, 124),
+		lcd_rgb(32, 80, 80), lcd_rgb(16, 24, 24), lcd_rgb(56, 108, 112), lcd_rgb(40, 48, 48)},
+	/* Purple */ {lcd_rgb(88, 52, 120), lcd_rgb(32, 28, 40), lcd_rgb(208, 192, 228), lcd_rgb(184, 120, 240), lcd_rgb(48, 24, 64), lcd_rgb(120, 116, 128),
+		lcd_rgb(80, 44, 104), lcd_rgb(24, 20, 24), lcd_rgb(104, 68, 136), lcd_rgb(48, 40, 56)},
+};
+
+static bool grained_display()
+{
+	return display_color >= DISPLAY_MAROON;
+}
+
+static const GrainColors &grain_set()
+{
+	return grain_colors[display_color - DISPLAY_MAROON];
+}
 
 /* A colour of 1.11 as the LCD gets it. Grey, white and red stay, and what is more blue than red turns into the colour of
-   the display: Amber keeps the shades, Wine has one for the text and lines, one for the areas and one for the cells. Maroon has
-   its own ground and cells, too. */
+   the display: Amber keeps the shades, Wine has one for the text and lines, one for the areas and one for the cells. Those with
+   grain have their own ground and cells, too, and no red. */
 static uint16_t in_display_color(uint32_t c)
 {
 	enum { BLUE_SHIFT = 11, GREEN_SHIFT = 5, FIVE_BITS = 31, SIX_BITS = 63, GREY = 2, LIGHT = 40, AREA = 18 };
 	const uint32_t blue = c >> BLUE_SHIFT, green = c >> GREEN_SHIFT & SIX_BITS, red = c & FIVE_BITS;
 
-	if (display_color == DISPLAY_MAROON) {
+	if (grained_display()) {
+		const GrainColors &set = grain_set();
 		enum { DARK_RED = 9, RED_AREA = 14, BRIGHT_RED = 28 };
 
 		if (c == COLOR_BLACK)
-			return MAROON_GROUND;
+			return GRAIN_GROUND;
 		if (c == COLOR_INACTIVE)
-			return lcd_rgb(128, 116, 120);
+			return set.inactive;
 		if (blue > red + GREY)
-			return green >= LIGHT ? lcd_rgb(224, 184, 188) : blue >= AREA ? MAROON_AREA : MAROON_CELL;
+			return green >= LIGHT ? set.text : blue >= AREA ? set.area : set.cell;
 		if (red > blue + DARK_RED && green < DARK_RED)
-			return red >= BRIGHT_RED ? lcd_rgb(232, 88, 104) : red < RED_AREA ? lcd_rgb(72, 24, 32) : MAROON_AREA;
+			return red >= BRIGHT_RED ? set.bright : red < RED_AREA ? set.dark : set.area;
 		return c;
 	}
 	if (display_color == DISPLAY_WINE && c == COLOR_INACTIVE)
@@ -130,7 +154,7 @@ static void color_show(unsigned i)
 	const uint16_t c = in_display_color(frame.palette[i]);
 
 	frame.shown[i] = c;
-	frame.grained[i] = display_color != DISPLAY_MAROON ? 0 : c == MAROON_AREA ? STYLE_AREA : c == MAROON_CELL ? STYLE_CELL : 0;
+	frame.grained[i] = !grained_display() ? 0 : c == grain_set().area ? STYLE_AREA : c == grain_set().cell ? STYLE_CELL : 0;
 }
 
 /* The palette index of an RGB565 colour, added on first use. The UI uses a few dozen colours; past 156
@@ -182,7 +206,7 @@ static void mark(const Clip &r)
 	if (r.empty())
 		return;
 	/* A shadow can lie in the next tile. */
-	const int more = display_color == DISPLAY_MAROON ? SHADOW_FAR : 0;
+	const int more = grained_display() ? SHADOW_FAR : 0;
 	const int right = r.x1 + more < FRAME_WIDTH ? r.x1 + more : FRAME_WIDTH;
 	const int below = r.y1 + more < FRAME_HEIGHT ? r.y1 + more : FRAME_HEIGHT;
 	uint32_t tiles = (2u << (right - 1) / TILE) - (1u << r.x0 / TILE);
@@ -456,10 +480,8 @@ void screen_task_run()
 			frame.recolor_wanted = false;
 			for (unsigned i = 0; i <= frame.palette_count; i++)
 				color_show(i);
-			frame.shown[STYLE_SHADOW] = lcd_rgb(112, 40, 52);
-			frame.shown[STYLE_GROUND] = lcd_rgb(24, 20, 24);
-			frame.shown[STYLE_AREA] = lcd_rgb(144, 60, 76);
-			frame.shown[STYLE_CELL] = lcd_rgb(48, 40, 48);
+			if (grained_display())
+				memcpy(&frame.shown[STYLE_SHADOW], &grain_set().shadow, (PALETTE_SIZE - STYLE_SHADOW) * sizeof(uint16_t));
 			memset(frame.sent, 0, sizeof frame.sent);
 			mark(Clip(0, 0, FRAME_WIDTH, FRAME_HEIGHT));
 		}
@@ -502,8 +524,8 @@ void screen_task_run()
 static bool tile_changed(int ty, int tx)
 {
 	uint32_t hash = HASH_START;
-	/* In Maroon a tile also shows the shadow of what lies above and to the left of it. */
-	const int margin = display_color == DISPLAY_MAROON ? SHADOW_FAR : 0, y = ty * TILE;
+	/* With grain a tile also shows the shadow of what lies above and to the left of it. */
+	const int margin = grained_display() ? SHADOW_FAR : 0, y = ty * TILE;
 	const int x = tx != 0 ? tx * TILE - margin : 0, end = (tx + 1) * TILE;
 
 	for (int row = ty != 0 ? y - margin : 0; row < y + TILE; row++) {
@@ -573,7 +595,7 @@ static void take_bus(bool screen)
 	frame.bus_wanted = false;
 }
 
-/* 16 pixels as Maroon shows them: grain on the ground, the areas and the cells, and a shadow of pixels behind areas and cells:
+/* 16 pixels as the displays with grain show them: grain on the ground, the areas and the cells, and a shadow of pixels behind areas and cells:
    every second pixel close by, every fourth further out. The grain hangs on the place, so it stays still. Four pixels at a
    time where they are alike, which most are. */
 static void style_row(int x, int y, uint8_t *out)
@@ -634,7 +656,7 @@ static void send_tiles(int ty, int first, int count, bool screen)
 	const uint8_t *p = frame_row(y) + x;
 
 	for (int row = 0; row < TILE; row++, p += FRAME_WIDTH) {
-		if (display_color != DISPLAY_MAROON) {
+		if (!grained_display()) {
 			pixels_send(p, p + width);
 			continue;
 		}

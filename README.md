@@ -62,7 +62,7 @@ from an emulator.
 
 ### Display
 
-- **Maroon**: graphite and maroon, with grain and a shadow of pixels, drawn on the M itself. Or **Wine**, **Amber**, and the **Blue** of 1.11.
+- **Maroon**: graphite and maroon, with grain and a shadow of pixels, drawn on the M itself. **Teal** and **Purple** are the same in other colors. Or **Wine**, **Amber**, and the **Blue** of 1.11.
   Display Color is on the System page S6; the M keeps it by itself.
 - The version shows on the start screen, on the System pages and in the librarian.
 
@@ -83,7 +83,8 @@ from an emulator.
 
 | Version | New |
 | --- | --- |
-| **0.9.0** | The warps Mask and PD. The display color stays without STORE. The installer remembers your file of 1.11 |
+| **0.10.0** | The displays Teal and Purple |
+| 0.9.0 | The warps Mask and PD. The display color stays without STORE. The installer remembers your file of 1.11 |
 | 0.8.0 | Each effect keeps its own settings. CARRIER of VocKeys brings in an octave below. Every dial shows in the picture |
 | 0.7.1 | Carter is called Trap. The librarian no longer writes to versions with other effects |
 | 0.7.0 | VocKeys without its scratching. Water with a frequency shifter in the place of its bubbles. The drone Vocoder is gone |

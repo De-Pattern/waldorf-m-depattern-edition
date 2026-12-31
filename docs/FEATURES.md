@@ -1,6 +1,6 @@
 # What Depattern fw adds and changes
 
-Version 0.9.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Version 0.10.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
 Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
@@ -72,10 +72,10 @@ On the Warp pages of WAV, after FM Noise, with AMOUNT, MODSRC and MODAMT as the 
 
 ## Display and versions
 
-- **Display Color** (System page S6): Blue as in 1.11, Wine, Amber or Maroon. The M keeps it by itself, two to three seconds after the last touch.
-  Maroon draws grain and a shadow of pixels behind boxes, like the pages of this project.
-- **The version** shows on the start screen (`Depattern 0.9.0`) and in the first line of the System pages
-  (`1.11-Depattern-0.9.0`). The librarian shows it when it connects.
+- **Display Color** (System page S6): Blue as in 1.11, Wine, Amber, Maroon, Teal or Purple. The M keeps it by itself, two to three seconds after the last touch.
+  Maroon, Teal and Purple draw grain and a shadow of pixels behind boxes. An older version shows Maroon in the place of Teal and Purple.
+- **The version** shows on the start screen (`Depattern 0.10.0`) and in the first line of the System pages
+  (`1.11-Depattern-0.10.0`). The librarian shows it when it connects.
 
 ## M Librarian
 

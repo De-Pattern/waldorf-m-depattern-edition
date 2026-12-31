@@ -45,6 +45,8 @@ F=[ # what is broken, file, old, new, checks that have to fail
 ('the name of a warp is missing','src/warp_page.cpp','"FM Noise\\0" "Mask\\0" "PD"','"FM Noise\\0" "PD\\0" "PD"',['warppage']),
 ('PD without a picture','src/warp_picture.cpp','		return sine(((phase + ONE / 4) & HALF) + way);','		return plain;',['warppage']),
 ('the page patches a byte wrong','web/patcher.mjs',"const FORMAT = 'wmpatch 2';","const FORMAT = 'wmpatch 2', copyBytes = Uint8Array.prototype.set;\nUint8Array.prototype.set = function (from, at) { copyBytes.call(this, from, at); if (this.length > 200000 && this.length < 240000) this[5000] = 0x5a; };",['official']),
+('Teal without its grain','src/lcd_frame.cpp','		if (!grained_display()) {','		if (display_color != DISPLAY_MAROON) {',['teal']),
+('Purple comes out as Teal','src/lcd_frame.cpp','	return grain_colors[display_color - DISPLAY_MAROON];','	return grain_colors[display_color > DISPLAY_MAROON];',['purple']),
 ]
 def tree():
     shutil.rmtree(B,ignore_errors=True);os.makedirs(B)

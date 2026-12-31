@@ -24,7 +24,7 @@ def expect():
     return out
 def sn(n):
     b.run(900);settle(b)
-    if C==3:
+    if C>=3:
         e=expect();b.lcd.end();bad=[i for i in range(W*H) if e[i]!=b.lcd.px[i]];print(n,'wrong pixels',len(bad),[(i%W,i//W) for i in bad[:3]],flush=True)
     b.run(1);ims.append((n,b.lcd.image()));ims[-1][1].save(f'lcd_{C}_{n}.png')
 for _ in range(5):turn(b,PAGE,1,200)
@@ -36,6 +36,8 @@ for e,v in((12,45),(13,20),(14,38)):dial(b,e,v)
 b.run(3500);sn('punch')
 seek(b,OSC,'OSC1>Mod1');dial(b,14,20);b.run(3500);sn('modctr')
 seek(b,MIX,'MIX>Effect');dial(b,12,1,80);dial(b,13,20);b.run(3500);sn('carter')
+if C>=3:
+    r,g,l={3:(128,44,60),4:(40,92,96),5:(88,52,120)}[C];n=b.lcd.px.count(l>>3<<11|g>>2<<5|r>>3);print('the colour asked for is on the screen',n>1000)
 press(b,13,300);b.run(600);sn('store')
 # what is on the LCD has to be what a full redraw would send
 before=b.lcd.image();b.u.mem_write(b.sym['frame'] if 'frame' in b.sym else layout()['_ZL5frame'][0],b'') if 0 else None

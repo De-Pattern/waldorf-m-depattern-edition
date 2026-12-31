@@ -24,7 +24,7 @@ def maroon(o):
     r=re.findall(r'^(\S+) wrong pixels (\d+)',o,re.M)
     if len(r)!=7:return f'{len(r)} pages compared, not 7'
     b=[x for x in r if x[1]!='0']
-    return f'wrong pixels: {b}' if b else has(r'^ok None$')(o)
+    return f'wrong pixels: {b}' if b else has(r'^the colour asked for is on the screen True',r'^ok None$')(o)
 def fields(o):
     r=re.findall(r'^0\.6\.0 type \d.*as wanted (\w+)$',o,re.M)
     if 'is kept as [3, 6, 7, 6, 7]' not in o:return 'a retired effect number stays in a sound'
@@ -83,6 +83,8 @@ C={
 'fields':(['t_page.py'],fields,'old Vocoder and Water sounds that are converted wrongly','-'),
 'host':(['t_host.py'],has(r'^every source once: True'),'a modulation source missing on the dials','-'),
 'maroon':(['t_maroon.py','3'],maroon,'any wrong pixel on seven pages','the other pages, the look of the real panel'),
+'teal':(['t_maroon.py','4'],maroon,'the same in Teal','the same'),
+'purple':(['t_maroon.py','5'],maroon,'the same in Purple','the same'),
 'colour0':(['t_maroon.py','0'],has(r'^ok None$'),'a crash with the stock colours','-'),
 'effects':(['t_effects.py'],has(r'^knobs that leave the picture as it is: \[\]',r'^modulation in a new effect: \[\] first settings differ from the last effect: True',r'^settings that did not come back: \[\]',r'^old pictures after quick turns: 0 dead None'),'settings of one effect in another, knobs without a picture, old pictures','the effect pages with the lock or in Multi'),
 'effectpage':(['t_water.py'],has(r'^effect page dead None'),'a crash on the effect page','-'),
