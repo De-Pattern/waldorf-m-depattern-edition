@@ -4,7 +4,7 @@ What stands here is done for each build. What is not done stands here too.
 
 ## The gate
 
-`python3 gate.py` in `tests/emulation` runs 27 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
+`python3 gate.py` in `tests/emulation` runs 28 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
 only when all of them passed on exactly these images, by checksum, from committed source. Its record is `gate-<version>.json`.
 
 | Check | Catches | Cannot see | Shown to fail on |
@@ -33,12 +33,13 @@ only when all of them passed on exactly these images, by checksum, from committe
 | fields | old Vocoder and Water sounds that are converted wrongly | - | an old Vocoder sound keeps its pitch |
 | host | a modulation source missing on the dials | - | MAX is missing on the source dials |
 | maroon | any wrong pixel on seven pages | the other pages, the look of the real panel | a shadow one pixel too far |
+| teal | the same in Teal | the same | Teal without its grain; Teal comes out as Maroon |
 | colour0 | a crash with the stock colours | - | a wrong colour table stops the screen |
 | effects | settings of one effect in another, knobs without a picture, old pictures | the effect pages with the lock or in Multi | the settings of one effect stay in the next; a knob without a picture; the picture is not drawn again |
 | effectpage | a crash on the effect page | - | the effect picture writes to nowhere |
 
 The last column is from `broken.py`: it builds the firmware with one fault at a time and runs the check that has to notice. All
-41 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
+43 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
 bands in VocKeys and the link from the host all went by unnoticed until the checks were made sharper.
 
 The baseline is the Tallent Edition 1.3.0. Without new features a sound has to be the same as there, sample for sample. The images

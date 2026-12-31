@@ -42,3 +42,5 @@
 39 CAUGHT by warppage: PD without a picture | ssing: ^amounts that leave the picture as it is: \[\]
 40 CAUGHT by official: the page patches a byte wrong | ssing: ^both patchers give the images of the bench: True True
 35 CAUGHT by warps: Mask that sets bits and does not flip them | dern -10 dB of tones that do not belong
+41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '17098'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
+42 CAUGHT by teal: Teal comes out as Maroon | ssing: ^the colour asked for is on the screen True
