@@ -21,9 +21,9 @@ constexpr float HIGHEST = 6000, LOWEST_PLAYED = 40;
    follows peaks trembles. */
 constexpr float MEAN = 0.15f, RISE = 0.35f;
 constexpr float FALL_FIRST = 0.12f, FALL_OCTAVES = 9.0f / 127;	/* 3 ms to 1.7 s */
-constexpr float LEVEL = 2.4f, NOISE_LEVEL = 1.6f;
+constexpr float LEVEL = 2.4f;
 constexpr float WEIGHT_GLIDE = 0.15f, UNHEARD = 0.004f, QUIET = 1e-5f,
-	STEP_MOST = 0.2f;	/* a saw above that has nothing in the bands */
+	STEP_MOST = 0.12f;	/* a saw above that has nothing in the bands */
 constexpr float WAVE = 4294967296.0f;
 constexpr uint32_t JUMP = 1u << 31;		/* the phase where a saw falls */
 constexpr float OWN_LEVEL = 0.3f, OWN_MOST = 12, AIR = 0.18f;
@@ -77,7 +77,14 @@ inline float corner(float at)
 /* A saw for each voice that sounds, all together as loud as one. No second one beside it: two that drift apart take each other's
    harmonics out and in again, some 13 times a second in the high bands, and it scratches. After the last note its pitch
    stays, for what still rings. */
-static void play_keys(State &s, const Keys &keys, float bend, float saws, float *wide)
+/* a * b / 2^32: b is 0 to 1 as 0 to 2^31, so half of it comes out. */
+inline int32_t part_of(int32_t a, int32_t b)
+{
+	return (int32_t)((int64_t)a * b >> 32);
+}
+
+template<bool BELOW>
+static void play_keys(State &s, const Keys &keys, float bend, float saws, float below, float *wide)
 {
 	float sum = QUIET;
 
@@ -94,20 +101,34 @@ static void play_keys(State &s, const Keys &keys, float bend, float saws, float 
 		if ((to < UNHEARD && from < UNHEARD) || step >= STEP_MOST || step <= 0)
 			continue;
 		/* Two samples for each one of the carrier: at half the rate the overtones of a saw fold back and beat with it. */
-		const uint32_t by = (uint32_t)(step * WAVE), near = by + JUMP;
-		const float steps = 1 / (step * WAVE), more = (to - from) * saws * (2 / WAVE * 4 / BLOCK);
-		uint32_t phase = s.phase[v];	/* as a signed number it is the saw */
-		float level = from * saws * (2 / WAVE);
+		const uint32_t half = (uint32_t)(step * (WAVE / 2)), by = 2 * half;
+		const float steps = 1 / (step * WAVE), scale = saws * (2 / WAVE), more = (to - from) * scale * (4.0f / BLOCK);
+		const float one = BELOW ? WAVE / 4 : WAVE / 2, both = one * (1 + below);
+		const int32_t low = (int32_t)(below * 2147483520.0f);
+		uint32_t phase = s.phase[v];
+		float level = from * scale;
 
 		/* The level goes in steps of four samples: it moves little in a block. */
 		for (int i = 0; i < BLOCK; i += 4) {
 			level += more;
+
 			_Pragma("GCC unroll 4")
 			for (int n = i; n < i + 4; n++) {
-				phase += by;
-				wide[n] += (float)(int32_t)phase * level;
-				if (__builtin_expect(phase + near < 2 * by, 0))
-					wide[n] -= corner((float)(int32_t)(phase + JUMP) * steps) * level * (WAVE / 2);
+				phase += half;
+				/* As a signed number a phase is a saw. Both fall where the phase below is JUMP; the upper one at 0 as well. */
+				const uint32_t upper = 2 * phase;
+
+				/* Both together as whole numbers: that is less work than two of them. */
+				int32_t saw = (int32_t)(upper + JUMP);
+
+				if (BELOW)
+					saw = (saw >> 1) + part_of((int32_t)phase, low);
+				wide[n] += (float)saw * level;
+				if (__builtin_expect(upper + by < 2 * by, 0)) {
+					const float round = corner((float)(int32_t)upper * steps) * level;
+
+					wide[n] -= round * (BELOW && phase + JUMP / 2 >= JUMP ? both : one);
+				}
 			}
 		}
 		s.phase[v] = phase;
@@ -117,7 +138,6 @@ static void play_keys(State &s, const Keys &keys, float bend, float saws, float 
 void clear(State &s)
 {
 	memset(&s, 0, sizeof s);
-	s.random.state = RANDOM_SEED;
 	s.loud = 1;
 	float hz = LOWEST;
 
@@ -129,7 +149,7 @@ void clear(State &s)
 
 void run(State &s, const float *in, shared::Sides out, const Settings &to, const Keys &keys)
 {
-	const float saws = 1 - to.own - to.noise, hiss = to.noise * NOISE_LEVEL;
+	const float saws = 1 - to.own;
 	const float fall = FALL_FIRST * fastpow2(-to.decay * FALL_OCTAVES);
 	const float narrow = 1 - to.spread * (1 / STEPS);
 	float carrier[HALF], heard[HALF], bands[2][HALF];
@@ -151,16 +171,19 @@ void run(State &s, const float *in, shared::Sides out, const Settings &to, const
 	_Pragma("GCC unroll 8")
 	for (int i = 0; i < HALF; i++) {
 		bands[0][i] = bands[1][i] = 0;
-		carrier[i] = s.random.sides() * hiss;
 	}
-	float power = 0, made = 0, wide[BLOCK] = {}, saw[HALF];
+	float power = 0, made = 0, wide[BLOCK] = {};
 
 	_Pragma("GCC unroll 8")
 	for (int i = 0; i < HALF; i++)
 		power += heard[i] * heard[i];
-	if (saws > 0)
-		play_keys(s, keys, fastpow2(to.pitch * (1.0f / 12)), saws, wide);
-	halved(s.saw_before, wide, saw);
+	const float bend = fastpow2(to.pitch * (1.0f / 12));
+
+	if (to.below > 0)
+		play_keys<true>(s, keys, bend, 2 - to.below, to.below, wide);
+	else if (saws > 0)
+		play_keys<false>(s, keys, bend, saws, 0, wide);
+	halved(s.saw_before, wide, carrier);
 	if (to.own > 0) {
 		const float own = to.own * fminf(OWN_LEVEL / sqrtf(s.power * (1.0f / HALF) + QUIET), OWN_MOST);
 
@@ -168,9 +191,6 @@ void run(State &s, const float *in, shared::Sides out, const Settings &to, const
 		for (int i = 0; i < HALF; i++)
 			carrier[i] += heard[i] * own;
 	}
-	_Pragma("GCC unroll 8")
-	for (int i = 0; i < HALF; i++)
-		carrier[i] += saw[i];
 	for (int n = 0; n < BANDS; n++) {
 		Band &h = s.heard[n], &p = s.played[n];
 		float *const add = bands[n % 2];

@@ -16,15 +16,16 @@ FilterSettings filter_settings(float hz, float resonance)
 	return {part, fmaxf(resonance, 0) * (1 - part) * (1 - part)};
 }
 
+/* The poles hold the numbers of the converter, from its middle: the level brings them to 1. */
 void add(Filter &f, const FilterSettings &to, const uint16_t *block, float *input, float from_level, float to_level)
 {
 	float a = f.pole[0], b = f.pole[1], c = f.pole[2], d = f.pole[3];
-	const float part = to.part, resonance = to.resonance, step = (to_level - from_level) * (1.0f / BLOCK);
-	float level = from_level;
+	const float part = to.part, resonance = to.resonance, step = (to_level - from_level) * (1 / SAMPLE_SCALE / BLOCK);
+	float level = from_level * (1 / SAMPLE_SCALE);
 
 	_Pragma("GCC unroll 4")
 	for (int i = 0; i < BLOCK; i++) {
-		const float x = sample_value(block[i]) - resonance * d;
+		const float x = (float)(block[i] - (int)SAMPLE_CENTRE) - resonance * d;
 		d += part * (c - d);
 		c += part * (b - c);
 		b += part * (a - b);

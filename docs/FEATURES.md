@@ -1,6 +1,6 @@
 # What Depattern fw adds and changes
 
-Version 0.7.1, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Version 0.8.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
 Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
@@ -40,7 +40,10 @@ Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except
 | **Water** | new | Your sound opens eight narrow bands of itself, after WATER of FASCIA in RIFT. SHIFT moves what they play by up to 1 kHz down or up: a few steps from the middle it drifts, further out it rings like a bell | DEPTH, SHIFT, BEND, SIZE, SPREAD |
 
 Each has MIX too, and modulation for every dial. CARRIER of VocKeys has saws in the middle, your own sound to the left, which makes a
-filter that talks, and noise to the right.
+filter that talks, and to the right a saw an octave below joins each note.
+
+Each effect keeps its own settings while you go through them on the dial, with the modulation, until another sound comes. One that you have
+not used in the sound yet starts with settings of its own. Every dial of an effect shows in its picture.
 
 By an estimate from an emulator, none of them costs more processor time than the Room of the Tallent Edition. The oscillators of the
 Modern engine take less than in 1.11, also from the Tallent Edition 1.4.0: with eight voices the whole DSP does some 15 % fewer
@@ -51,16 +54,15 @@ instructions than under 1.3.0.
 - Tallent Edition: Spiral loads as Trap, Crystal as Grains, Room as Hall. From 1.4.0 the two envelope curves and the modulation of
   Detune come along too. Its curves follow another law, so they sound close to it and not the same.
 - Waldorf 1.11: as they are.
-- Depattern fw up to 0.6.0: a sound with the drone Vocoder loads as VocKeys, on your notes and not on its fixed pitch, with its Noise as
-  the right half of CARRIER. A sound with Water loads without its bubbles.
+- Depattern fw up to 0.6.0: a sound with the drone Vocoder loads as VocKeys, on your notes and not on its fixed pitch, without its Noise. A sound with Water loads without its bubbles.
 - VocKeys and Water play on no other firmware. The librarian says so when it converts.
 
 ## Display and versions
 
 - **Display Color** (System page S6): Blue as in 1.11, Wine, Amber or Maroon. Press STORE to keep it.
   Maroon draws grain and a shadow of pixels behind boxes, like the pages of this project.
-- **The version** shows on the start screen (`Depattern 0.7.1`) and in the first line of the System pages
-  (`1.11-Depattern-0.7.1`). The librarian shows it when it connects.
+- **The version** shows on the start screen (`Depattern 0.8.0`) and in the first line of the System pages
+  (`1.11-Depattern-0.8.0`). The librarian shows it when it connects.
 
 ## M Librarian
 
@@ -81,5 +83,5 @@ instructions than under 1.3.0.
 ## Known limits
 
 - One curve for each of the Wave and Free envelopes, not one for each stage: the sound has no room left for more.
-- 0.6.0 runs on one real M so far, 0.7.0 and 0.7.1 have run in emulators only.
+- 0.6.0 runs on one real M so far, later ones have run in emulators only.
 - Settings of the envelopes that are very short still move in the steps of 1.11. See [SAFETY-AND-RESCUE.md](SAFETY-AND-RESCUE.md).

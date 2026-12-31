@@ -10,6 +10,21 @@ Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 d
 - A choice of the version to install, from 0.3.0 on. The page says which one the M runs and which one it installs.
 - This list of every change.
 
+## 0.8.0 — 2026-12-31
+
+### Changed
+
+- **Effects keep their own settings.** Another effect on the dial used to take over the values of the last one. Now each has its own, with
+  its modulation, until another sound comes. One that is new in the sound starts with settings that suit it.
+- **CARRIER** of VocKeys: to the right a saw an octave below joins each note, in the place of noise.
+- **The picture of the effect** shows every dial. WALK, DAMPING, SPREAD, SCATTER, SIZE, TONE, LOWCUT, PITCH, DECAY, CARRIER and DEPTH did
+  nothing to it before.
+- All effects need a little less of the DSP.
+
+### Sounds
+
+- VocKeys sounds with CARRIER right of the middle play the octave now, not noise. An old Vocoder sound loads with CARRIER in the middle.
+
 ## 0.7.1 — 2026-12-31
 
 ### Changed

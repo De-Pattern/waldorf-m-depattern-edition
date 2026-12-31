@@ -1,7 +1,7 @@
 /* VocKeys: twelve bands take the levels of what the voices play and give them to a carrier, which plays the same notes: a saw
    for each voice, or the sound of the voices itself, or noise. The highs of the voices come through. */
 #pragma once
-#include "random.h"
+#include <stdint.h>
 #include "shared_effect.h"
 
 namespace vocoder {
@@ -12,7 +12,7 @@ struct Settings {
 	float pitch;		/* of the carrier, in semitones from the notes */
 	float decay;		/* 0 to 127 */
 	float formant;		/* -64 to 63: the bands of the carrier lie so far from those of the voices */
-	float own, noise;	/* 0 to 1: how much of the carrier is the sound itself, or noise */
+	float own, below;	/* 0 to 1: how much of the carrier is the sound itself; how loud the saws an octave below are */
 	float spread;		/* 0 to 127: the odd bands to the left, the even ones to the right */
 };
 
@@ -29,7 +29,7 @@ struct Band {
 struct State {
 	Band heard[BANDS], played[BANDS];
 	float mean[BANDS], level[BANDS], gain[BANDS];
-	uint32_t phase[VOICES];
+	uint32_t phase[VOICES];	/* of the saw an octave below; the other one has two waves in it */
 	float weight[VOICES];
 	float power, made;	/* of the sound and of what comes out */
 	float loud;		/* what makes them the same */
@@ -37,7 +37,6 @@ struct State {
 	float last[2];		/* of the sides at half the sample rate */
 	bool begun;
 	uint8_t next;		/* the band that moves in this block */
-	Random random;
 };
 
 void clear(State &s);

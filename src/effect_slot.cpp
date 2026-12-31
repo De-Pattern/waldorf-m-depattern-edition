@@ -128,7 +128,7 @@ void effect_from_tallent(EffectValues &effect, const int16_t *params, int attack
 	v[crystal ? EFFECT_DAMPING_MOD : EFFECT_SHIFT_MOD] = 0;
 }
 
-/* The Vocoder: its pitch was that of a note, now it lies on the notes; its Noise is the right half of Carrier. Water had the
+/* The Vocoder: its pitch was that of a note, now it lies on the notes. Water had the
    number of its bubbles where it has Shift. */
 void effect_from_before(EffectValues &effect)
 {
@@ -137,7 +137,7 @@ void effect_from_before(EffectValues &effect)
 	if (v[EFFECT_TYPE] == EFFECT_OLD_VOCODER) {
 		v[EFFECT_TYPE] = EFFECT_VOCKEYS;
 		v[EFFECT_TIME] = EFFECT_CENTRE;
-		v[EFFECT_DAMPING] = EFFECT_CENTRE + v[EFFECT_DAMPING] / 2;
+		v[EFFECT_DAMPING] = EFFECT_CENTRE;
 	} else if (v[EFFECT_TYPE] == EFFECT_OLD_WATER) {
 		v[EFFECT_TYPE] = EFFECT_WATER;
 		v[EFFECT_FEEDBACK] = EFFECT_CENTRE;
@@ -230,6 +230,8 @@ void effect_edited(const PartRecord &part)
 /* The type goes last: the DSPs then start an effect with its values. */
 void effect_apply(PartRecord *part, const EffectValues &effect, int first)
 {
+	if (first == 0)
+		effect_settings_forget();
 	for (int i = EFFECT_PARAMS - 1; i >= first; i--)
 		sound_set_param(part, SP_EFFECT + i, effect.v[i]);
 }

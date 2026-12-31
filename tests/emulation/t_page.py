@@ -46,7 +46,7 @@ for ty in(4,5,6,7):
     v=[ty,50,30,90,70,81,60]+[7,9]*7+[50,20,-30,5,6,-64,63,30,25,38,-7]
     u.mem_write(eff,struct.pack('<32b',*v));call('effect_write(SoundSlot&, short const*, EffectValues const&)',slot,par,eff);r=rd()
     w=list(v)
-    if ty==4:w[0],w[1],w[5]=6,64,104
+    if ty==4:w[0],w[1],w[5]=6,64,64
     if ty==5:w[0],w[2],w[12]=7,64,0
     print('0.6.0 type',ty,'->',r[:7],'as wanted',r==w)
 kept=[]

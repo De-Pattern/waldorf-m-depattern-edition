@@ -21,6 +21,7 @@ enum {
 	EFFECT_GROUP = 3,
 	NAME_SIZE = 8,
 	TEXT_SIZE = 10,
+	MOD_NAMES = 7,
 };
 
 static int current_type()
@@ -66,7 +67,7 @@ bool effect_param_name(int param, const char **name)
 		{TIME, FEEDBACK, MIX, PITCH, SCATTER, SIZE},
 		{SIZE, FEEDBACK, MIX, SHIMMER, TONE, LOW_CUT}, {PITCH, DECAY, MIX, FORMANT, CARRIER, SPREAD},
 		{DEPTH, SHIFT, MIX, BEND, SIZE, SPREAD}};
-	FEATURE_RAM static char mod_names[EFFECT_SLOT_PARAMS - EFFECT_KNOBS][NAME_SIZE];
+	FEATURE_RAM static char mod_names[MOD_NAMES][NAME_SIZE];	/* those of a page, and of the one before it */
 	const uint8_t *row = used[effect_place(current_type())];
 	int n = param - SP_EFFECT, mod = n - EFFECT_KNOBS, pair = mod / 2;
 
@@ -80,7 +81,7 @@ bool effect_param_name(int param, const char **name)
 		*name = names[row[n - EFFECT_TIME]];
 	} else {
 		/* SIZMOD1, SIZAMT1, SIZMOD2, SIZAMT2, FEEMODS, FEEMODA */
-		char *text = mod_names[mod];
+		char *text = mod_names[mod % MOD_NAMES];
 
 		memcpy(text, names[row[pair < 2 ? 0 : pair - 1]], 3);
 		memcpy(text + 3, pair >= 2 || mod % 2 == 0 ? "MODS" : "AMT\0", 5);
@@ -162,14 +163,42 @@ bool effect_page_set_subpage(SectionPage *page, unsigned subpage)
 	return true;
 }
 
-void effect_settings_rest(PartRecord *part, int old_type)
-{
-	for (int i = EFFECT_TIME; i < EFFECT_KNOBS; i++) {
-		const int param = SP_EFFECT + i, before = default_of(old_type, i), now = default_of(part->params[SP_EFFECT], i);
+/* What each effect was set to, so that going through them on the dial leaves none with the settings of another. For the part whose
+   effect was changed last, until another sound comes. Time is kept as ~Time, so 0 there says that nothing is. */
+FEATURE_RAM static struct {
+	int8_t settings[EFFECT_PLACES - 1][EFFECT_SLOT_PARAMS - EFFECT_TIME];
+	uint8_t part;
+} kept;
 
-		if (now != before && part->params[param] == before) {
-			sound_set_param(part, param, now);
-			midi_sound_param_out(param, now);
+void effect_settings_forget()
+{
+	for (int8_t *settings : {kept.settings[0], kept.settings[1], kept.settings[2], kept.settings[3], kept.settings[4]})
+		settings[0] = 0;
+}
+
+void effect_settings_change(PartRecord *part, int old_type)
+{
+	const int type = part->params[SP_EFFECT], from = effect_place(old_type), to = effect_place(type);
+
+	if (from == to)
+		return;
+	if (kept.part != part->index) {
+		effect_settings_forget();
+		kept.part = part->index;
+	}
+	for (int i = 0; i < EFFECT_SLOT_PARAMS - EFFECT_TIME; i++) {
+		const int param = SP_EFFECT + EFFECT_TIME + i, flip = i == 0 ? -1 : 0;
+
+		if (from != 0)
+			kept.settings[from - 1][i] = part->params[param] ^ flip;
+		if (to == 0)
+			continue;
+		const int8_t *settings = kept.settings[to - 1];
+		const int value = settings[0] < 0 ? settings[i] ^ flip : default_of(type, EFFECT_TIME + i);
+
+		if (part->params[param] != value) {
+			sound_set_param(part, param, value);
+			midi_sound_param_out(param, value);
 		}
 	}
 }

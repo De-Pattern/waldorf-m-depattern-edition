@@ -168,7 +168,7 @@ void shared_settings(const Part &p, int voice)
 		setting(p, voice, EFFECT_SPREAD, EFFECT_SPREAD_MOD)};
 }
 
-/* Carrier: at its middle saws at the pitch of each voice, to the left the sound itself, to the right noise. */
+/* Carrier: at its middle saws at the pitch of each voice, to the left the sound itself, to the right with saws an octave below. */
 void vocoder_keys(const float *input, float (*out)[BLOCK])
 {
 	const auto &set = ram.set;

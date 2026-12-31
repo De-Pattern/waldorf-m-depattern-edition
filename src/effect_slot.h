@@ -82,7 +82,8 @@ int panel_param(int param);
 /* Before the value bar draws. */
 void effect_bar_scale(BarWidget *bar);
 bool effect_picture_draw(MainView *view, int kind);
-/* The panel has changed the type: settings 4 to 6 that stood where they do nothing do so again. */
-void effect_settings_rest(PartRecord *part, int old_type);
+/* After a change of the effect on the panel: the settings that it had, or its first ones. And: another sound came. */
+void effect_settings_change(PartRecord *part, int old_type);
+void effect_settings_forget();
 /* The value that a push of the dial gives. */
 int effect_param_default(int param);

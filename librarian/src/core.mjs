@@ -55,7 +55,7 @@ function added(s) {
 // A sound of up to 0.6.0 as 0.7.0 takes it: effect_from_before() of the firmware.
 function newer(s) {
   const fx = s.fx?.slice();
-  if (fx?.[0] === 4) { fx[0] = 6; fx[1] = CENTRE; fx[DAMPING] = CENTRE + Math.trunc(fx[DAMPING] / 2); return {sound: {...s, fx}, lost: ['The Vocoder becomes VocKeys']}; }
+  if (fx?.[0] === 4) { fx[0] = 6; fx[1] = CENTRE; fx[DAMPING] = CENTRE; return {sound: {...s, fx}, lost: ['The Vocoder becomes VocKeys']}; }
   if (fx?.[0] === 5) { fx[0] = 7; fx[2] = CENTRE; fx[12] = 0; return {sound: {...s, fx}, lost: ['the bubbles of Water']}; }
   return {sound: s, lost: []};
 }

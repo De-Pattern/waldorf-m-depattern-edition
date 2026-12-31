@@ -53,7 +53,7 @@ static void panel_edit(int param, int value)
 
 	sound_edit_apply(&part, param, value);
 	if (param == SP_EFFECT)
-		effect_settings_rest(&part, old_effect);
+		effect_settings_change(&part, old_effect);
 	event_post(param, part.params[param], UI_EVT_KNOB);
 }
 

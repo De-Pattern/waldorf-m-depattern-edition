@@ -23,6 +23,8 @@ enum {
 	BANDS_SHOWN = 12,
 	BAND_STEP = 22,
 	PIECE_STEP = 4,
+	SPREAD_PART = 12,
+	WIDE_PART = 24,
 	SEMITONE_CLIMB = 3,
 	TAIL_STEP = 2,			/* columns of the tail drawn */
 	TAIL_START = 6,
@@ -53,56 +55,83 @@ static void echo(const MainView *view, int x, int32_t level, int width, int colo
 }
 
 /* An echo that has climbed is cut at the edges of the picture. */
-static void climbing_echo(const MainView *view, int x, int32_t level, int climb, int color)
+static void climbing_echo(const MainView *view, int x, int32_t level, int climb, int color, int width = 2)
 {
 	int height = HEIGHT * level >> LEVEL_BITS, top = -climb - height, bottom = -climb + height;
 
 	top = top < -HEIGHT ? -HEIGHT : top;
 	bottom = least(bottom, HEIGHT);
-	if (top <= bottom && x < COLUMNS)
-		lcd_fill_rect(view->display, view->x + LEFT + x, view->y + MIDDLE + top, 2, bottom - top + 1, color);
+	if (top <= bottom && x >= 0 && x < COLUMNS)
+		lcd_fill_rect(view->display, view->x + LEFT + x, view->y + MIDDLE + top, width, bottom - top + 1, color);
 }
 
+/* Spread: every other one up, the ones between down. */
+static int apart(const int16_t *effect, int n)
+{
+	return n & 1 ? effect[EFFECT_SPREAD] / SPREAD_PART : -effect[EFFECT_SPREAD] / SPREAD_PART;
+}
+
+/* Trap: Walk moves the taps between two echoes, Damping makes all lower with time. Grains: Scatter throws the pieces about, Size
+   makes them wide. */
 static void climb_draw(const MainView *view, const int16_t *effect, int32_t wet, int step)
 {
 	int32_t gain = effect[EFFECT_FEEDBACK] * (LEVEL_ONE / KNOB_ONE);
 	int climb = 0, by = 0, pieces = 1;
+	const int walk = effect[EFFECT_SHIFT], other = effect[EFFECT_DAMPING];
+	uint32_t random = 1;
 
 	if (effect[EFFECT_TYPE] == EFFECT_GRAINS) {
 		pieces = PIECES;
-		by = (effect[EFFECT_SHIFT] - EFFECT_CENTRE) * SEMITONE_CLIMB;
+		by = (walk - EFFECT_CENTRE) * SEMITONE_CLIMB;
+	} else {
+		gain -= gain * other / (2 * KNOB_ONE);
 	}
 	for (int x = step; x < COLUMNS && wet != 0; x += step) {
 		climb += by;
-		for (int i = 0; i < pieces; i++)
-			climbing_echo(view, x + i * PIECE_STEP, wet / 2 >> i, climb >> CLIMB_BITS, i == 0 ? COLOR_YELLOW : COLOR_GOLD);
+		for (int i = 0; i < pieces; i++) {
+			random = random * RANDOM_FACTOR + RANDOM_ADD;
+			climbing_echo(view, x + i * PIECE_STEP + (pieces == 1 ? 0 : static_cast<int>((random >> 24) * other) >> 10), wet / 2 >> i,
+				      climb >> CLIMB_BITS, i == 0 ? COLOR_YELLOW : COLOR_GOLD,
+				      pieces == 1 ? 2 : 1 + effect[EFFECT_SPREAD] / WIDE_PART);
+		}
 		/* Taps between the echoes of the last one. */
 		for (int tap = 1; pieces == 1 && tap < TAPS_SHOWN; tap++)
-			climbing_echo(view, x - step * tap / TAPS_SHOWN - (tap & 1) * 2, wet / 3, 0, COLOR_GOLD);
+			climbing_echo(view, x - (step * tap + (step * (tap & 1) * walk >> 7)) / TAPS_SHOWN - (tap & 1) * (2 + walk / 16), wet / 3, apart(effect, tap),
+				      COLOR_GOLD);
 		wet = times(wet, gain);
 	}
 }
 
-/* The bands, moved by Formant. Of Water those that play are moved by Bend, and what Shift makes lies beside them. */
+/* The bands, moved by Formant. Pitch and Carrier make some of them lower, Decay makes them wide. Of Water those that play are moved by
+   Bend, and what Shift makes lies beside them; Size makes them wide, and below Depth the sound stays dry. */
 static void bands_draw(const MainView *view, const int16_t *effect, int32_t wet)
 {
+	const bool water = effect[EFFECT_TYPE] == EFFECT_WATER;
+	const int wide = 1 + effect[water ? EFFECT_DAMPING : EFFECT_FEEDBACK] / WIDE_PART;
+
 	for (int band = 0; band < BANDS_SHOWN; band++) {
 		int x = band * BAND_STEP + effect[EFFECT_SHIFT] - EFFECT_CENTRE + BAND_STEP;
 
-		int32_t level = times(wet, LEVEL_ONE - (band * 7 & 15) * (LEVEL_ONE / 20));
+		const int uneven = water ? EFFECT_CENTRE : effect[EFFECT_DAMPING], pitch = water ? 0 : effect[EFFECT_TIME] - EFFECT_CENTRE;
+		int32_t level = times(wet, LEVEL_ONE - ((band * 7 + pitch) & 15) * uneven * (LEVEL_ONE / 2560));
 
-		if (effect[EFFECT_TYPE] == EFFECT_WATER) {
+		if (water && band * 10 + 5 < effect[EFFECT_TIME] / 2) {
+			climbing_echo(view, band * BAND_STEP + BAND_STEP, wet / 2, 0, COLOR_WHITE);
+			continue;
+		}
+		if (water) {
 			const int shift = effect[EFFECT_FEEDBACK] - EFFECT_CENTRE, beside = x + shift / 2;
 
-			if (shift != 0 && beside >= 0)
+			if (shift != 0)
 				climbing_echo(view, beside, level / 2, 0, COLOR_WHITE);
 			if ((band & 1) == 0)
 				x = band * BAND_STEP + BAND_STEP;
 		}
-		climbing_echo(view, x < 0 ? COLUMNS : x, level, 0, band & 1 ? COLOR_GOLD : COLOR_YELLOW);
+		climbing_echo(view, x, level, apart(effect, band), band & 1 ? COLOR_GOLD : COLOR_YELLOW, wide);
 	}
 }
 
+/* Its lower half are the lows, which Low Cut takes away. The upper half are the highs, which Tone takes down or up. */
 static void tail_draw(const MainView *view, const int16_t *effect, int32_t wet)
 {
 	uint32_t random = 1;
@@ -119,8 +148,8 @@ static void tail_draw(const MainView *view, const int16_t *effect, int32_t wet)
 		int32_t level = times(times(wet, swell), static_cast<int32_t>(random >> 17) / 2 + LEVEL_ONE / 2);
 		bool high = static_cast<int32_t>(random >> 8 & 127) < shimmer;
 
-		echo(view, x, level, 1, high ? COLOR_WHITE : COLOR_YELLOW);
-		echo(view, x, -level, 1, COLOR_GOLD);
+		echo(view, x, level * (32 + effect[EFFECT_DAMPING] * 3 / 4) / KNOB_ONE, 1, high ? COLOR_WHITE : COLOR_YELLOW);
+		echo(view, x, -level * (KNOB_ONE + 16 - effect[EFFECT_SPREAD]) / (KNOB_ONE + 16), 1, COLOR_GOLD);
 		wet -= times(wet, loss);
 	}
 }

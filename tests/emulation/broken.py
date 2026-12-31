@@ -32,6 +32,10 @@ F=[ # what is broken, file, old, new, checks that have to fail
 ('NaN in the state of Hall','src/dsp/effects.cpp','	ram.held_peak = peak;\n','	static int age;\n	if (++age == 300)\n		reinterpret_cast<volatile uint32_t *>(&ram.shared)[40] = 0x7fc00000;\n	ram.held_peak = peak;\n',['fuzz']),
 ('the copier erases only the first page','src/host_update.cpp','	"	bhi	1b\\n"','	"	bhi	2b\\n"',['update']),
 ('the running firmware erases a page of itself','src/start.cpp','	post_system_event(code, value, type);','	*reinterpret_cast<volatile uint32_t *>(0x40022008) = 0x45670123;\n	*reinterpret_cast<volatile uint32_t *>(0x40022014) = 2 | 100 << 3 | 1 << 16;\n	post_system_event(code, value, type);',['flash']),
+('the settings of one effect stay in the next','src/effect_page.cpp','		if (to == 0)\n			continue;','		if (to == 0 || i < 3)\n			continue;',['effects']),
+('a knob without a picture','src/effect_picture.cpp','32 + effect[EFFECT_DAMPING] * 3 / 4','KNOB_ONE',['effects']),
+('the picture is not drawn again','src/effect_page.cpp','		if (is_effect_param(param))\n			view->drawn = 0;','		if (param == SP_EFFECT)\n			view->drawn = 0;',['effects']),
+('another sound finds the old settings','src/effect_slot.cpp','	if (first == 0)\n		effect_settings_forget();\n','',['sysex']),
 ]
 def tree():
     shutil.rmtree(B,ignore_errors=True);os.makedirs(B)

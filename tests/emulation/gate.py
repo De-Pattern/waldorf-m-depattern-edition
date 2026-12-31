@@ -67,11 +67,12 @@ C={
 'flash':(['t_flash.py'],own_flash,'firmware that writes to its own flash or the option bytes in use','functions that the run does not reach'),
 'updown':(['t_updown.py'],has(r'1\.3\.0 first start faults None',r'^upgrade: .*dead None',r'^downgrade dead None',r'^after a restart dead None'),'a start with old or newer storage that hangs','a real, worn flash chip'),
 'recall':(['t_recall3.py'],has(r"^bank kept b'Init Random RAM",r'^recall dead None'),'sounds lost over a restart','the same'),
-'sysex':(['t_sysex.py'],has(r'^equal 32 different 0',r'^Tallent 1\.4\.0: equal 40 different 0'),'sounds that change on the way from or to the librarian','a slow or broken USB link'),
+'sysex':(['t_sysex.py'],has(r'^equal 32 different 0',r'^Tallent 1\.4\.0: equal 40 different 0',r'^kept settings gone with another sound: True'),'sounds that change on the way from or to the librarian','a slow or broken USB link'),
 'fields':(['t_page.py'],fields,'old Vocoder and Water sounds that are converted wrongly','-'),
 'host':(['t_host.py'],has(r'^every source once: True'),'a modulation source missing on the dials','-'),
 'maroon':(['t_maroon.py','3'],maroon,'any wrong pixel on seven pages','the other pages, the look of the real panel'),
 'colour0':(['t_maroon.py','0'],has(r'^ok None$'),'a crash with the stock colours','-'),
+'effects':(['t_effects.py'],has(r'^knobs that leave the picture as it is: \[\]',r'^modulation in a new effect: \[\] first settings differ from the last effect: True',r'^settings that did not come back: \[\]',r'^old pictures after quick turns: 0 dead None'),'settings of one effect in another, knobs without a picture, old pictures','the effect pages with the lock or in Multi'),
 'effectpage':(['t_water.py'],has(r'^effect page dead None'),'a crash on the effect page','-'),
 }
 def one(n):

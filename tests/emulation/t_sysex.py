@@ -42,3 +42,6 @@ for i,e in enumerate(json.load(open('/tmp/emit14.json'))):
     if len(r)==len(w) and not d:ok+=1
     else:bad.append((i,len(e['raw']),len(r),len(w),d[:6]))
 print('Tallent 1.4.0: equal',ok,'different',len(bad),bad[:6])
+
+# another sound: the settings kept for the effects of the one before are gone
+k=sym['kept'];u.mem_write(k,b'\x9c'*100);send(json.load(open('/tmp/emit.json'))[0]['dp']);print('kept settings gone with another sound:',[u.mem_read(k+20*i,1)[0] for i in range(5)]==[0]*5)
