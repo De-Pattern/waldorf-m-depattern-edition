@@ -95,7 +95,7 @@ bool effect_param_name(int param, const char **name)
 
 bool effect_param_text(int param, int value, char *out)
 {
-	static const char types[EFFECT_PLACES][NAME_SIZE] = {"Off", "Carter", "Grains", "Hall", "VocKeys", "Water"};
+	static const char types[EFFECT_PLACES][NAME_SIZE] = {"Off", "Trap", "Grains", "Hall", "VocKeys", "Water"};
 	int like = param_like(param);
 
 	if (!is_effect_param(param))

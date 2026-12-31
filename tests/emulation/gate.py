@@ -1,0 +1,100 @@
+"""The gate: every check has a hard verdict. A build is packed (package.py) only when all pass on the very same images.
+    python3 gate.py            all checks        python3 gate.py bit load   some of them (never enough to pack)
+Writes gate-<version>.json: verdicts, checksums of both images and the commit."""
+import sys,os,re,subprocess,hashlib,json,time,datetime
+from concurrent.futures import ThreadPoolExecutor
+H=os.path.dirname(os.path.abspath(__file__));TE=os.path.join(os.path.dirname(H),'te')
+ROOM=10150                  # weighted instructions of the dearest effect of Tallent 1.3.0, Room, worst block of this same test (REF=1 T=4)
+def has(*pats):
+    def f(o):
+        for p in pats:
+            if not re.search(p,o,re.M):return 'missing: '+p
+    return f
+def cost(o):
+    r=re.findall(r'^(\S+)\s+instructions.*weighted mean \d+ worst (\d+)',o,re.M)
+    if len(r)!=5:return f'{len(r)} effects measured, not 5'
+    b=[(n,int(w)) for n,w in r if int(w)>ROOM]
+    if b:return f'over {ROOM}: {b}'
+def load(o):
+    r={k.strip():int(v) for k,v in re.findall(r'^(.{26})(\d+)$',o,re.M)};a=[v for k,v in r.items() if k.startswith('1.3.0')];b={k:v for k,v in r.items() if k.startswith('new')}
+    if len(a)!=4 or len(b)!=7:return f'{len(a)}+{len(b)} runs, not 4+7'
+    w={k:v for k,v in b.items() if v>max(a)}
+    if w:return f'more than 1.3.0 at its worst ({max(a)}): {w}'
+def maroon(o):
+    r=re.findall(r'^(\S+) wrong pixels (\d+)',o,re.M)
+    if len(r)!=7:return f'{len(r)} pages compared, not 7'
+    b=[x for x in r if x[1]!='0']
+    return f'wrong pixels: {b}' if b else has(r'^ok None$')(o)
+def fields(o):
+    r=re.findall(r'^0\.6\.0 type \d.*as wanted (\w+)$',o,re.M)
+    if 'is kept as [3, 6, 7, 6, 7]' not in o:return 'a retired effect number stays in a sound'
+    return None if r==['True']*4 else f'conversion of old sounds: {r}'
+def install(o):
+    m=re.search(r'power cuts: (\d+) installs.*?(\d+) end right; (\d+) cuts left',o)
+    if not m:return 'no result'
+    if m[1]!=m[2] or m[3]!='0' or int(m[1])<40:return m[0]
+    if len(re.findall('first word too early:? 0$',o,re.M))!=3:return 'a DSP could start with half an image'
+    return None if len(re.findall(r"done flash right True .*'outside': 0\}",o))==2 else 'a plain install went wrong'
+def sound(o):
+    m=re.search(r'^high movement (\S+) (\S+) (\S+) cut (\d+)',o,re.M)
+    if not m:return 'no result'
+    if max(map(float,m.groups()[:3]))>0.10 or int(m[4])>12:return m[0]
+def own_flash(o):
+    m=re.search(r'flash registers \[(.*?)\] option key \[\]',o)
+    if not m or 'stores into program flash []' not in o:return 'writes into its own flash'
+    b=[a for a in re.findall(r"\('(0x\w+)'",m[1]) if a!='0x40022000']      # that one sets wait states and caches
+    return f'flash controller used: {b}' if b else None
+def boots(o):return has(r'^1\.3\.0 .*bad None',r'^dp2 .*bad None')(o)
+def main_loop(o):return boots(o) or has(r'^dp2 .*\n   main loop reached True')(o)
+def steady(o):
+    m=re.search(r'worst movement (\S+)',o)
+    return 'no result' if not m else f'overtones move by {float(m[1]):.0%}' if float(m[1])>.08 else None
+#   name: command, verdict, what it catches, what it cannot see
+C={
+'bit':(['t_bit.py'],has(r'^samples equal True gains equal True'),'any change of the plain sound against 1.3.0','sounds that use new features'),
+'bit60':(['t_bit2.py','60'],has(r'^sounds 60 different 0$'),'the same in 60 random sounds','parameters that these 60 miss'),
+'load':(['t_load.py'],load,'more work for the DSP than 1.3.0 at its worst','real clock cycles: waits for memory and caches'),
+'cost':(['t_cost.py'],cost,'an effect dearer than Room','the same'),
+'sound':(['t_sound.py'],sound,'VocKeys: overtones that come and go, cut peaks','other effects, taste'),
+'steady':(['t_vocal.py'],steady,'overtones of VocKeys that tremble','the rest of the chain'),
+'fuzz':(['t_fuzz.py'],has(r'^effects: 12 random runs.*no stray write, no bad value'),'effects that write outside their memory, NaN','rare combinations'),
+'envelopes':(['t_efuzz.py'],has(r'^neutral with only detune set: identical True',r'^envelopes: 25 random players'),'levels out of range, a changed neutral curve','the analog VCA'),
+'dspboot':(['dspboot.py','3000000'],main_loop,'a DSP image that does not start','clock, codec and links are answered, not modelled'),
+'dsprun':(['dsprun.py','200'],lambda o:boots(o) or has(r'^dp2 rounds 200 .*no return \{\}')(o),'faults in the interrupts','their real timing'),
+'link':(['t_link.py'],has(r'^single frames through the interrupt equal: True',r"^batch answered \['0x6'\] equal: True",r"^damaged batch answered \['0x15'\] nothing changed: True",r"^sent again \['0x6'\] equal: True"),'messages from the host that get lost or are taken damaged','noise on the wires, exact timing'),
+'update':(['t_hostupdate.py'],has(r'\[6, 126, 2\]',r'new firmware in place True boot loader untouched True lowest page erased 0x8008000 written without an erase 0$',r'M answers \[6, 126, 6\] pages of the running firmware erased 0'),'an update that touches the boot loader or takes a damaged file','Waldorf\'s boot loader: we do not have its code'),
+'install':(['t_install.py','host_new.bin','../te/build/host/patch.elf','40'],install,'a DSP that cannot be repaired after a power cut','a power cut that damages the chip'),
+'flash':(['t_flash.py'],own_flash,'firmware that writes to its own flash or the option bytes in use','functions that the run does not reach'),
+'updown':(['t_updown.py'],has(r'1\.3\.0 first start faults None',r'^upgrade: .*dead None',r'^downgrade dead None',r'^after a restart dead None'),'a start with old or newer storage that hangs','a real, worn flash chip'),
+'recall':(['t_recall3.py'],has(r"^bank kept b'Init Random RAM",r'^recall dead None'),'sounds lost over a restart','the same'),
+'sysex':(['t_sysex.py'],has(r'^equal 32 different 0',r'^Tallent 1\.4\.0: equal 40 different 0'),'sounds that change on the way from or to the librarian','a slow or broken USB link'),
+'fields':(['t_page.py'],fields,'old Vocoder and Water sounds that are converted wrongly','-'),
+'host':(['t_host.py'],has(r'^every source once: True'),'a modulation source missing on the dials','-'),
+'maroon':(['t_maroon.py','3'],maroon,'any wrong pixel on seven pages','the other pages, the look of the real panel'),
+'colour0':(['t_maroon.py','0'],has(r'^ok None$'),'a crash with the stock colours','-'),
+'effectpage':(['t_water.py'],has(r'^effect page dead None'),'a crash on the effect page','-'),
+}
+def one(n):
+    cmd,ok,_,_=C[n];t=time.time()
+    try:p=subprocess.run([sys.executable,*cmd],cwd=H,capture_output=True,text=True,timeout=int(os.environ.get('LIMIT','2400')),env={**os.environ,'T':'1,2,3,6,7'});o=p.stdout+p.stderr;why=f'exit code {p.returncode}: '+o.strip().splitlines()[-1][:160] if p.returncode else ok(o)
+    except subprocess.TimeoutExpired as e:o=str(e.stdout);why='no end'
+    open(f'{H}/g_{n}.txt','w').write(o);print(f'{"FAIL" if why else "pass"}  {n:11s}{time.time()-t:5.0f} s  {why or ""}',flush=True);return n,why
+def sums():return {n:hashlib.sha256(open(f'{H}/{n}_new.bin','rb').read()).hexdigest() for n in('host','dsp')}
+if __name__=='__main__':
+    want=[a for a in sys.argv[1:]] or list(C);before=sums()
+    # the images have to be what the build directory holds
+    sys.path.insert(0,H);sys.argv=['x'];import apply
+    for n in('host','dsp'):
+        if apply.build(n)[0]!=open(f'{H}/{n}_new.bin','rb').read():sys.exit(f'FAIL  {n}_new.bin is not the image of the build')
+    if 'sysex' in want:
+        for f in('/tmp/emit.json','/tmp/emit14.json'):
+            if os.path.exists(f):os.remove(f)
+        subprocess.run(['node','test/emit.mjs'],cwd=TE+'/librarian',check=True)
+    slow=['install','bit60','load','cost','fuzz'];want.sort(key=lambda n:slow.index(n) if n in slow else 99)
+    with ThreadPoolExecutor(int(os.environ.get('J','2'))) as x:r=dict(x.map(one,want))
+    if sums()!=before:sys.exit('FAIL  the images changed during the checks')
+    bad=[n for n in r if r[n]];v=open(TE+'/VERSION').read().strip()
+    git=lambda *a:subprocess.run(['git',*a],cwd=TE,capture_output=True,text=True).stdout.strip()
+    if set(r)==set(C):
+        json.dump({'version':v,'date':datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),'commit':git('rev-parse','HEAD'),'clean':not git('status','--porcelain','--','src','include','lib','image.mk','Makefile','tools'),'passed':not bad,'images':before,'checks':{n:r[n] or 'pass' for n in C}},open(f'{H}/gate-{v}.json','w'),indent=1)
+    print('GATE CLOSED: '+', '.join(bad) if bad else f'{len(r)} of {len(C)} checks passed'+(' — GATE OPEN for '+v if set(r)==set(C) else ''));sys.exit(bool(bad))

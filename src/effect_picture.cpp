@@ -1,4 +1,4 @@
-/* The picture of the effect: what a click becomes, over 1.2 seconds. Carter shows its taps, the echoes of
+/* The picture of the effect: what a click becomes, over 1.2 seconds. Trap shows its taps, the echoes of
    Grains climb or fall in pieces, a Hall gives a tail that swells and fades, and VocKeys and Water have bands. Whole numbers: levels count 32768 for 1. The code of the host has no floating point. */
 #include "effect_slot.h"
 #include "host_constants.h"

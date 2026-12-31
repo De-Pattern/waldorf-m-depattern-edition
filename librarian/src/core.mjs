@@ -7,7 +7,7 @@ const DETUNE = 192, DETUNES = 4;       // parameters of 1.11 where Tallent 1.4.0
 export const SLOTS = 128, BANKS = 16;
 const LENGTHS = {[PLAIN]: 0, [PLAIN + 2 * TALLENT_FX]: TALLENT_FX, [PLAIN + 2 * CURVED_FX]: CURVED_FX, [PLAIN + 2 * DP_FX]: DP_FX};
 export const FIRMWARE = {stock: 'Waldorf 1.11', tallent: 'Tallent Edition', dp: 'Depattern fw'};
-const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Carter', 'Grains', 'Hall', 'VocKeys', 'Water', 'VocKeys', 'Water']};    // 4 and 5: a Vocoder and a Water of up to 0.6.0
+const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Trap', 'Grains', 'Hall', 'VocKeys', 'Water', 'VocKeys', 'Water']};    // 4 and 5: a Vocoder and a Water of up to 0.6.0
 const HALL = 3, CARTER = 1, GRAINS = 2, FOURTH = 4, SHIFT = 4, DAMPING = 5, SHIFT_MOD = 15, DAMPING_MOD = 17, CENTRE = 64;
 
 export const isDump = b => HEAD.every((x, i) => b[i] === x) && b[4] === DUMP && b.length in LENGTHS && b[b.length - 1] === EOX;
@@ -80,7 +80,7 @@ export function converted(s, to) {
     fx[type === GRAINS ? DAMPING_MOD : SHIFT_MOD] = 0;
     return {sound: {...s, kind: to, fx: [...fx, ...added(s)], base: emptied(s).base}, lost};
   }
-  if (type === CARTER) { fx[SHIFT] = CENTRE; fx[SHIFT_MOD] = fx[SHIFT_MOD + 1] = 0; lost.push('Carter becomes Spiral'); }
+  if (type === CARTER) { fx[SHIFT] = CENTRE; fx[SHIFT_MOD] = fx[SHIFT_MOD + 1] = 0; lost.push('Trap becomes Spiral'); }
   if (type === GRAINS) { fx[DAMPING] = 0; fx[DAMPING_MOD] = fx[DAMPING_MOD + 1] = 0; lost.push('Grains becomes Crystal'); }
   if (type >= FOURTH) { fx[0] = 0; lost.push(TYPES.dp[type]); }
   if (shaped(s)) lost.push('envelope curves');

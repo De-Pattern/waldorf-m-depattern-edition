@@ -32,7 +32,9 @@ int param_type(int param)
 
 void sound_set_param_clamped(SoundRecord *sound, int32_t param, int32_t value)
 {
-	sound->params[param] = param_limited(param, value);
+	value = param_limited(param, value);
+	/* The numbers of effects that are gone stay out of a sound: stored, they would be converted. */
+	sound->params[param] = param == SP_EFFECT ? effect_at_place(effect_place(value)) : value;
 }
 
 int param_limited(int param, int value)

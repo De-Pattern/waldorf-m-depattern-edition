@@ -33,6 +33,8 @@ void sound_edit_apply(PartRecord *part, int param, int value)
 	if (param >= SP_ARP_MODE)
 		sound_param_apply_arp_lfo(param, value);	/* it limits the value itself, and knows a turn below "off" */
 	value = param_limited(param, value);
+	if (param == SP_EFFECT)
+		value = effect_at_place(effect_place(value));
 	/* The first samples go before the parameter: the DSPs play the file as soon as they have that. */
 	if (chooses_file(param)) {
 		sound_set_param_clamped(part, param, value);

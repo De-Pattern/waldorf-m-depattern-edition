@@ -10,6 +10,23 @@ Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 d
 - A choice of the version to install, from 0.3.0 on. The page says which one the M runs and which one it installs.
 - This list of every change.
 
+## 0.7.1 — 2026-12-31
+
+### Changed
+
+- The delay **Carter** is called **Trap**. It sounds the same, and sounds with it load as before.
+
+### Fixed
+
+- An effect that MIDI set by one of the retired numbers (4 or 5) was converted as an old sound when stored and loaded again.
+- M Librarian 0.9.1 no longer writes sounds to an M with Depattern fw 0.6.0 or older. The effects have other numbers there, so Water was
+  stored as VocKeys. It asks for an update of the M first. Reading and the full backup work with every version.
+
+### Checks
+
+- One gate with a hard verdict for each check, on exactly the images that are released. See
+  [HOW-IT-IS-CHECKED.md](docs/HOW-IT-IS-CHECKED.md).
+
 ## 0.7.0 — 2026-12-30
 
 ### Changed

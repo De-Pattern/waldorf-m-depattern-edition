@@ -1,6 +1,6 @@
 # Safety and rescue
 
-**Version 0.6.0 runs on one real M so far, 0.7.0 has run in emulators only.** You install it at your own risk.
+**Version 0.6.0 runs on one real M so far, 0.7.0 and 0.7.1 have run in emulators only.** You install it at your own risk.
 
 ## What an installation changes
 
@@ -50,7 +50,9 @@ If the two buttons bring up nothing at all, the fault is outside of what this fi
   up to three times each, at random moments: all 120 were repaired by installing again.
 - The DSP firmware starts from reset and reaches its main loop as release 1.3.0 of the Tallent Edition does.
 
-**Not checked:** the real load of the processors, and Waldorf's boot loader itself, whose code we do not have.
+**Not checked:** the real load of the processors, and Waldorf's boot loader itself, whose code we do not have. **The rescue with the two
+Bank/Part buttons is from Waldorf's instructions. We have not had to use it, and have not tried it with this firmware.** Nor have we
+tried the repair of a DSP by ST's boot loader. What each check can and cannot see is in [HOW-IT-IS-CHECKED.md](HOW-IT-IS-CHECKED.md).
 
 ## A fault we found this way
 

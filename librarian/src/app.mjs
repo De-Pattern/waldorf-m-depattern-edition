@@ -1,5 +1,5 @@
 import {BANKS, FIRMWARE, SLOTS, converted, detuned, effectOf, nameOf, placed, readSyx, renamed, same, shaped, toSlot} from './core.mjs';
-import {audition, identify, readBank, writeSlot} from './device.mjs';
+import {audition, identify, readBank, tooOld, writeSlot} from './device.mjs';
 import {BANK_FILE, M_FILES, crc32, kindOf, lookFile, readBankFile, readFile, writeFile} from './files.mjs';
 import {ZipWriter, openZip} from './zip.mjs';
 const $ = id => document.getElementById(id);
@@ -314,6 +314,7 @@ $('write').onclick = async () => {
   await withM(async (port, progress) => {
     const id = await identify(port); if (!id) throw new Error('The M does not answer. Nothing was changed.');
     if (id.multi) throw new Error('The M is in Multi mode. Switch it to Single and try again.');
+    if (tooOld(id)) throw new Error(`Depattern fw ${id.version.replace('-dp', '')} has other effects. Update the M to 0.7.0 or newer first, then write. Nothing was changed.`);
     if (id.firmware !== firmware) { device = id; throw new Error('The M runs another firmware now. Look at the bank again, then write.'); }
     // The bank as it is now, so that the backup is what is really replaced.
     say(`Reading bank ${n} for a backup.`); $('stop').hidden = false; const before = await readBank(port, n, x => progress(x / 2), () => stopped); $('stop').hidden = true;
@@ -331,6 +332,7 @@ $('write').onclick = async () => {
 $('play').onclick = () => withM(async port => {
   const [x] = chosen(); if (!x) return;
   if (device.firmware === 'stock') throw new Error('Play needs Depattern fw or the Tallent Edition.');
+  if (tooOld(device)) return say('Update the M to Depattern fw 0.7.0 or newer to play sounds from here: older versions have other effects.', true);
   audition(port, device.firmware, x.sound); await port.receive(120);
   port.send([0x90, 48, 100]); await new Promise(resolve => setTimeout(resolve, 900)); port.send([0x80, 48, 0]); say(`${nameOf(x.sound)} is in the edit buffer. Nothing is stored.`);
 });

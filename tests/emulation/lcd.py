@@ -12,16 +12,25 @@ class Lcd:
             old(u,off,size,v,base)
         b.pw=pw
     def window(s,m):
-        s.end();r=[m.u.reg_read(x) for x in(UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3)];r.append(struct.unpack('<I',m.u.mem_read(m.u.reg_read(UC_ARM_REG_SP),4))[0]);s.win=r;s.by.clear()
+        s.end();s.win=None;r=[m.u.reg_read(x) for x in(UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3)];r.append(struct.unpack('<I',m.u.mem_read(m.u.reg_read(UC_ARM_REG_SP),4))[0]);s.win=r;s.by.clear()
     def end(s):
         if not s.win:return
         x,y,x1,y1=s.win;w=x1-x+1;n=w*(y1-y+1)
+        if len(s.by)<2*n+1:return          # still on its way: do not lose it
         d=s.by[-2*n:]
-        if len(d)==2*n and len(s.by)>=2*n+1:
+        if 1:
             for i in range(n):s.px[(y+i//w)*W+x+i%w]=d[2*i]<<8|d[2*i+1]
         s.win=None
     def image(s):
         s.end();im=Image.new('RGB',(W,H));im.putdata([((p&31)*255//31,(p>>5&63)*255//63,(p>>11)*255//31) for p in s.px]);return im
+def settle(b,quiet=400,most=20000):
+    """Runs until nothing has gone to the LCD for a while. The main processor is slower here than in the M."""
+    t0=b.ms();n=-1;q=b.ms()
+    while b.ms()-t0<most:
+        b.run(100);k=(len(b.lcd.by),tuple(b.lcd.win or()))
+        if k!=n:n=k;q=b.ms()
+        elif b.ms()-q>=quiet:return
+    raise AssertionError('the screen never comes to rest')
 def make2():
     import board
     b=None

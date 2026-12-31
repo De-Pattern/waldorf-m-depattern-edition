@@ -59,7 +59,7 @@ Tallent builds the host with GCC 7-2018-q2; this fork uses 14.2 for both images.
 (see [SAFETY-AND-RESCUE.md](../SAFETY-AND-RESCUE.md)): code that runs at another address than it is linked to must call nothing.
 
 ## Open
-- The first installation on a real M. Listen for dropouts with all voices, the Modern engine, warps and each new effect.
+- Listen on a real M for dropouts with all voices, the Modern engine, warps and each new effect.
 - A picture of the envelope that shows punch and curves.
 - A curve for each stage.
 - A vocoder that takes one part of a Multi as its voice.

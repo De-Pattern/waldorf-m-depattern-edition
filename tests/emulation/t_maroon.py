@@ -23,7 +23,7 @@ def expect():
                     out.append(sh[p])
     return out
 def sn(n):
-    b.run(900)
+    b.run(900);settle(b)
     if C==3:
         e=expect();b.lcd.end();bad=[i for i in range(W*H) if e[i]!=b.lcd.px[i]];print(n,'wrong pixels',len(bad),[(i%W,i//W) for i in bad[:3]],flush=True)
     b.run(1);ims.append((n,b.lcd.image()));ims[-1][1].save(f'lcd_{C}_{n}.png')

@@ -29,12 +29,15 @@ class Dsp:
     def tick(s):
         s.ops+=1
         if s.cut is not None and s.ops>=s.cut:s.dead=True;s.u.emu_stop()
-    dead=False
+    dead=False;early=0
     def fw(s,u,acc,a,n,v,x):
         if s.dead:return
         c=s.r.get(0x40023C10,0)
         if c>>31 or not c&1 or n!=4:s.bad=('program without unlock',hex(a),hex(c),n);u.emu_stop();return
-        s.flash[a-0x08000000:a-0x08000000+4]=bytes(x&y for x,y in zip(s.flash[a-0x08000000:a-0x08000000+4],struct.pack('<I',v)));s.stat['programmed']+=1;s.tick()
+        s.flash[a-0x08000000:a-0x08000000+4]=bytes(x&y for x,y in zip(s.flash[a-0x08000000:a-0x08000000+4],struct.pack('<I',v)));s.stat['programmed']+=1
+        # the first word makes a DSP start: nothing else may be missing when it is written
+        if a==0x08000000 and bytes(s.flash[:len(s.im)])!=s.im:s.early+=1
+        s.tick()
     def rd(s,u,o,sz,x):
         a=0x40000000+o;v=s.r.get(a,0)
         if a in(0x4001101C,0x40023C0C,0x40023000):s.idle=0
@@ -113,9 +116,9 @@ if __name__=='__main__':
     old=open('dsp.bin','rb').read();new=open('dsp_new.bin','rb').read()
     code,entry=loader(sys.argv[1],sys.argv[2]);print('loader',len(code),'bytes')
     for n,a,b in(('1.3.0 -> dp',old,new),('dp -> 1.3.0',new,old)):
-        d=Dsp(a);d.start(code,entry,b);r=d.install();print(n,r,'flash right',bytes(d.flash[:len(b)])==b,d.stat,flush=True)
+        d=Dsp(a);d.start(code,entry,b);r=d.install();print(n,r,'flash right',bytes(d.flash[:len(b)])==b,d.stat,'first word too early',d.early,flush=True)
         if r!='done':sys.exit(1)
-    N=int(sys.argv[3]);total=d.ops;rnd=random.Random(5);ok=0;starts=0
+    first=0;N=int(sys.argv[3]);total=d.ops;rnd=random.Random(5);ok=0;starts=0
     for k in range(N):
         d=Dsp(old);d.start(code,entry,new,cut=rnd.randrange(1,total));cuts=0
         while True:
@@ -124,5 +127,5 @@ if __name__=='__main__':
                 cuts+=1;f=bytes(d.flash);
                 if f[:4]==b'\0\0\x08\x20':starts+=f[:len(new)]!=new and f[:len(old)]!=old   # would start with half an image
                 d.dead=False;d.start(code,entry,new,cut=rnd.randrange(1,total) if cuts<3 else None)
-        ok+=r=='done' and bytes(d.flash[:len(new)])==new
-    print('power cuts: %d installs, each cut up to 3 times, %d end right; %d cuts left a half image that looks startable'%(N,ok,starts))
+        first+=d.early;ok+=r=='done' and bytes(d.flash[:len(new)])==new
+    print('power cuts: %d installs, each cut up to 3 times, %d end right; %d cuts left a half image that looks startable; first word too early: %d'%(N,ok,starts,first))

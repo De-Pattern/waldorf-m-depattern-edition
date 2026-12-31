@@ -53,5 +53,6 @@ if __name__=='__main__':
     for n,(i,e) in {'1.3.0':('dsp.bin','/home/claude/m/ref/build/dsp/patch.elf'),'dp2':('dsp_new.bin','/home/claude/m/te/build/dsp/patch.elf')}.items():
         t=time.time();u,st,tr,hot,near,reg,done=boot(i,e,int(sys.argv[1]))
         print(n,'ran',done,'bad',st['bad'],'flash writes',len(st['fl']),st['fl'][:4],'irqs',st['en'][:8],'time',round(time.time()-t))
+        print('   main loop reached',any(near(p)=='stock_0800b6a4' for p in tr[-60:]))
         print('   where',[(hex(a),near(a),c) for a,c in hot.most_common(6)],'sp',hex(u.reg_read(UC_ARM_REG_SP)),'primask',u.reg_read(UC_ARM_REG_PRIMASK))
         print('   polls',[(hex(k[0]),hex(k[1]),c) for k,c in st['poll'].most_common(6)])

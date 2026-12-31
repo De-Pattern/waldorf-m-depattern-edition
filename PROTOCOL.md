@@ -123,8 +123,8 @@ source and amount for the Detune of oscillator 1 and 2. A dump that has them is 
 238 to 269 in order; it is sent when there is an effect or one of them is not 0. The dump with 42 bytes more, below, is
 still taken, and its effect is converted. So is that of
 the Tallent Edition 1.4.0 with 46 bytes more, whose two curves and Detune modulation (192 to 195) are converted too. Effect types:
-1 Carter, 2 Grains, 3 Hall, 6 VocKeys, 7 Water. Up to 0.6.0, 4 was a Vocoder and 5 a Water with bubbles. A dump with one of them is
-converted to 6 or 7. As a single parameter 4 plays VocKeys and 5 plays Water.
+1 Trap (Carter up to 0.7.0), 2 Grains, 3 Hall, 6 VocKeys, 7 Water. Up to 0.6.0, 4 was a Vocoder and 5 a Water with bubbles. A dump with one of them is
+converted to 6 or 7. As a single parameter 4 is taken as 6 and 5 as 7.
 
 A sound has one effect. Parameters 238 to 258 set it. They come from a Sound Parameter message (`71`) or NRPN.
 

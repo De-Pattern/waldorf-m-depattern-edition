@@ -3,7 +3,7 @@
    plays through the converters of the last two voices, so a DSP with an effect has six voices for notes. */
 #pragma once
 
-/* Values of EFFECT_TYPE. Up to 0.6.0 there were a Vocoder with a pitch of its own, 4, and a Water with bubbles, 5: sounds with
+/* Values of EFFECT_TYPE. EFFECT_CARTER shows as Trap since 0.7.1. Up to 0.6.0 there were a Vocoder with a pitch of its own, 4, and a Water with bubbles, 5: sounds with
    them are converted (effect_slot.cpp), and where one of the numbers comes otherwise it plays what took its place. */
 enum EffectType { EFFECT_OFF, EFFECT_CARTER, EFFECT_GRAINS, EFFECT_HALL, EFFECT_OLD_VOCODER, EFFECT_OLD_WATER, EFFECT_VOCKEYS, EFFECT_WATER,
 	EFFECT_TYPES };
@@ -19,9 +19,9 @@ enum EffectParam {
 	EFFECT_TIME,		/* Hall: Size. Water: Depth. VocKeys: Pitch, from the middle */
 	EFFECT_FEEDBACK,	/* VocKeys: Decay. Water: Shift, from the middle */
 	EFFECT_MIX,
-	EFFECT_SHIFT,		/* Carter: Walk. Grains: Pitch, from the middle. Hall: Shimmer. VocKeys: Formant, Water: Bend, from the middle */
-	EFFECT_DAMPING,		/* Carter. Grains: Scatter. Hall: Tone, from the middle. Water: Size. VocKeys: Carrier, from the middle */
-	EFFECT_SPREAD,		/* Carter, Water, VocKeys. Grains: Size, from the middle. Hall: Low Cut */
+	EFFECT_SHIFT,		/* Trap: Walk. Grains: Pitch, from the middle. Hall: Shimmer. VocKeys: Formant, Water: Bend, from the middle */
+	EFFECT_DAMPING,		/* Trap. Grains: Scatter. Hall: Tone, from the middle. Water: Size. VocKeys: Carrier, from the middle */
+	EFFECT_SPREAD,		/* Trap, Water, VocKeys. Grains: Size, from the middle. Hall: Low Cut */
 	EFFECT_KNOBS,
 	/* A source and an amount each: */
 	EFFECT_TIME_MOD1 = EFFECT_KNOBS,

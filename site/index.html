@@ -77,14 +77,14 @@ dialog.box{background:none;border:0;padding:0}dialog .in{display:block;padding:1
 @media(max-width:900px){html,body{height:auto}body{display:flex;flex-direction:column}main{display:flex;flex-direction:column}#list{max-height:38vh}#grid{overflow:visible}.push{display:none}#status-box{position:sticky;bottom:0;z-index:5;margin:0 -10px -10px 0;border-color:var(--maroon)}#status-box::before,#status-box::after{display:none}button,select,input{height:38px}}
 @media(max-width:520px){#grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="box"><h1><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#98404f" d="M0 0h14v1h-14zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 11h1v1h-1zM0 12h1v1h-1zM0 13h1v1h-1z"/><path fill="#7f2f3e" d="M1 1h13v1h-13zM1 2h13v1h-13zM1 3h1v1h-1zM7 3h1v1h-1zM9 3h5v1h-5zM1 4h1v1h-1zM8 4h1v1h-1zM10 4h4v1h-4zM1 5h1v1h-1zM4 5h2v1h-2zM9 5h1v1h-1zM11 5h3v1h-3zM1 6h1v1h-1zM4 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM1 7h1v1h-1zM4 7h3v1h-3zM9 7h1v1h-1zM11 7h3v1h-3zM1 8h1v1h-1zM4 8h2v1h-2zM10 8h4v1h-4zM1 9h1v1h-1zM8 9h1v1h-1zM10 9h4v1h-4zM1 10h1v1h-1zM7 10h1v1h-1zM9 10h5v1h-5zM1 11h13v1h-13zM1 12h13v1h-13zM1 13h13v1h-13z"/><path fill="#642834" d="M15 1h1v1h-1zM14 2h1v1h-1zM15 3h1v1h-1zM14 4h1v1h-1zM15 5h1v1h-1zM14 6h1v1h-1zM15 7h1v1h-1zM14 8h1v1h-1zM15 9h1v1h-1zM14 10h1v1h-1zM15 11h1v1h-1zM14 12h1v1h-1zM15 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1z"/><path fill="#f4eeee" d="M2 3h5v1h-5zM2 4h6v1h-6zM2 5h2v1h-2zM6 5h3v1h-3zM2 6h2v1h-2zM7 6h2v1h-2zM2 7h2v1h-2zM7 7h2v1h-2zM2 8h2v1h-2zM6 8h3v1h-3zM2 9h6v1h-6zM2 10h5v1h-5z"/><path fill="#d3a6ab" d="M8 3h1v1h-1zM9 4h1v1h-1zM10 5h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 8h1v1h-1zM9 9h1v1h-1zM8 10h1v1h-1z"/></svg>M Librarian<small>0.9.0</small></h1><button id="connect" class="main">Connect the M</button>
+<header class="box"><h1><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#98404f" d="M0 0h14v1h-14zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 11h1v1h-1zM0 12h1v1h-1zM0 13h1v1h-1z"/><path fill="#7f2f3e" d="M1 1h13v1h-13zM1 2h13v1h-13zM1 3h1v1h-1zM7 3h1v1h-1zM9 3h5v1h-5zM1 4h1v1h-1zM8 4h1v1h-1zM10 4h4v1h-4zM1 5h1v1h-1zM4 5h2v1h-2zM9 5h1v1h-1zM11 5h3v1h-3zM1 6h1v1h-1zM4 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM1 7h1v1h-1zM4 7h3v1h-3zM9 7h1v1h-1zM11 7h3v1h-3zM1 8h1v1h-1zM4 8h2v1h-2zM10 8h4v1h-4zM1 9h1v1h-1zM8 9h1v1h-1zM10 9h4v1h-4zM1 10h1v1h-1zM7 10h1v1h-1zM9 10h5v1h-5zM1 11h13v1h-13zM1 12h13v1h-13zM1 13h13v1h-13z"/><path fill="#642834" d="M15 1h1v1h-1zM14 2h1v1h-1zM15 3h1v1h-1zM14 4h1v1h-1zM15 5h1v1h-1zM14 6h1v1h-1zM15 7h1v1h-1zM14 8h1v1h-1zM15 9h1v1h-1zM14 10h1v1h-1zM15 11h1v1h-1zM14 12h1v1h-1zM15 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1z"/><path fill="#f4eeee" d="M2 3h5v1h-5zM2 4h6v1h-6zM2 5h2v1h-2zM6 5h3v1h-3zM2 6h2v1h-2zM7 6h2v1h-2zM2 7h2v1h-2zM7 7h2v1h-2zM2 8h2v1h-2zM6 8h3v1h-3zM2 9h6v1h-6zM2 10h5v1h-5z"/><path fill="#d3a6ab" d="M8 3h1v1h-1zM9 4h1v1h-1zM10 5h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 8h1v1h-1zM9 9h1v1h-1zM8 10h1v1h-1z"/></svg>M Librarian<small>0.9.1</small></h1><button id="connect" class="main">Connect the M</button>
 <select id="out" aria-label="MIDI output" hidden></select><select id="in" aria-label="MIDI input" hidden></select><span id="device">Not connected</span><button id="backup">Back up everything…</button><button id="restore" hidden>Restore to the M…</button>
 <span class="push"></span><nav id="links"><a href="patcher.html">Install the firmware</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest">Download the desktop app</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition">GitHub</a></nav></header>
 <div id="tools"><div class="group box"><select id="banks" aria-label="Bank"></select><button id="read">Read from the M</button><button id="write" class="main">Write changes to the M</button></div>
 <div class="group box"><button id="play" title="Space">Play</button><button id="rename" title="F2">Rename</button><button id="keep">Copy to library</button><button id="revert">Revert</button></div>
 <div class="group box"><button id="savebank">Save bank…</button><button id="savesel">Save selected…</button><label>for <select id="target"><option value="dp">Depattern fw</option><option value="tallent">Tallent Edition</option><option value="stock">Waldorf 1.11</option></select></label></div></div>
 <main><section id="lib" class="box" aria-label="Library"><div class="head"><h2>Library</h2><span id="count"></span></div><div class="finder"><input id="find" type="search" placeholder="Search names" aria-label="Search names">
-<div class="row"><select id="filter" aria-label="Filter"><option value="">All sounds</option><option>Carter</option><option>Grains</option><option>Hall</option><option>VocKeys</option><option>Water</option><option>Spiral</option><option>Crystal</option><option>Room</option><option value="none">No effect</option><option value="shape">Envelope curves</option></select>
+<div class="row"><select id="filter" aria-label="Filter"><option value="">All sounds</option><option>Trap</option><option>Grains</option><option>Hall</option><option>VocKeys</option><option>Water</option><option>Spiral</option><option>Crystal</option><option>Room</option><option value="none">No effect</option><option value="shape">Envelope curves</option></select>
 <button id="open">Open file…</button></div><div class="row"><button id="fill">Put into bank</button><button id="remove">Remove</button></div></div><div id="list" tabindex="0" role="listbox" aria-label="Library sounds" aria-multiselectable="true"></div></section>
 <section id="bank" class="box" aria-label="Bank"><div class="head"><h2 id="bankname">Bank 1</h2><span id="bankinfo"></span><i></i><button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button></div><p class="empty" id="blank">This bank is empty here. Read it from the M, or open a backup or a .syx bank.</p><div id="grid" tabindex="0" role="listbox" aria-label="Bank sounds" aria-multiselectable="true"></div></section></main>
 <footer id="status-box" class="box"><span id="status" role="status"></span><progress id="bar" max="1" value="0" hidden></progress><button id="stop" hidden>Stop</button></footer>
@@ -100,7 +100,7 @@ const DETUNE = 192, DETUNES = 4;       // parameters of 1.11 where Tallent 1.4.0
 const SLOTS = 128, BANKS = 16;
 const LENGTHS = {[PLAIN]: 0, [PLAIN + 2 * TALLENT_FX]: TALLENT_FX, [PLAIN + 2 * CURVED_FX]: CURVED_FX, [PLAIN + 2 * DP_FX]: DP_FX};
 const FIRMWARE = {stock: 'Waldorf 1.11', tallent: 'Tallent Edition', dp: 'Depattern fw'};
-const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Carter', 'Grains', 'Hall', 'VocKeys', 'Water', 'VocKeys', 'Water']};    // 4 and 5: a Vocoder and a Water of up to 0.6.0
+const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Trap', 'Grains', 'Hall', 'VocKeys', 'Water', 'VocKeys', 'Water']};    // 4 and 5: a Vocoder and a Water of up to 0.6.0
 const HALL = 3, CARTER = 1, GRAINS = 2, FOURTH = 4, SHIFT = 4, DAMPING = 5, SHIFT_MOD = 15, DAMPING_MOD = 17, CENTRE = 64;
 
 const isDump = b => HEAD.every((x, i) => b[i] === x) && b[4] === DUMP && b.length in LENGTHS && b[b.length - 1] === EOX;
@@ -173,7 +173,7 @@ function converted(s, to) {
     fx[type === GRAINS ? DAMPING_MOD : SHIFT_MOD] = 0;
     return {sound: {...s, kind: to, fx: [...fx, ...added(s)], base: emptied(s).base}, lost};
   }
-  if (type === CARTER) { fx[SHIFT] = CENTRE; fx[SHIFT_MOD] = fx[SHIFT_MOD + 1] = 0; lost.push('Carter becomes Spiral'); }
+  if (type === CARTER) { fx[SHIFT] = CENTRE; fx[SHIFT_MOD] = fx[SHIFT_MOD + 1] = 0; lost.push('Trap becomes Spiral'); }
   if (type === GRAINS) { fx[DAMPING] = 0; fx[DAMPING_MOD] = fx[DAMPING_MOD + 1] = 0; lost.push('Grains becomes Crystal'); }
   if (type >= FOURTH) { fx[0] = 0; lost.push(TYPES.dp[type]); }
   if (shaped(s)) lost.push('envelope curves');
@@ -223,7 +223,7 @@ function placed(list) {
 
 return {HEAD, EOX, DUMP, SLOTS, BANKS, FIRMWARE, isDump, parse, nameOf, renamed, effectOf, shaped, detuned, converted, toSlot, toEdit, key, same, readSyx, placed};
 })();
-const {identify, readSlot, readBank, writeSlot, audition} = (() => {
+const {identify, readSlot, readBank, tooOld, writeSlot, audition} = (() => {
 // The Waldorf M over USB MIDI. A port has send(bytes), receive(ms) for the next SysEx message or null, and now().
 // The way of asking and of checking what was stored follows sounds.mjs of the Tallent Edition (MIT, Brandon Tallent).
 
@@ -270,6 +270,12 @@ async function readBank(port, bank, progress = () => {}, stop = () => false) {
   return sounds;
 }
 
+// Up to 0.6.0 the effects had other numbers: the M would store another effect than the one shown, without a word.
+function tooOld(id) {
+  const v = /^(\d+)\.(\d+)\.(\d+)-dp/.exec(id?.version ?? '');
+  return !!v && +v[1] === 0 && +v[2] < 7;
+}
+
 // Stores one sound and reads it back. The M limits a value that is out of range: then it comes back the same each time,
 // with the name that was sent.
 async function writeSlot(port, firmware, sound, bank, slot) {
@@ -285,7 +291,7 @@ async function writeSlot(port, firmware, sound, bank, slot) {
 }
 const audition = (port, firmware, sound) => port.send(toEdit(converted(sound, firmware).sound));
 
-return {identify, readSlot, readBank, writeSlot, audition};
+return {identify, readSlot, readBank, tooOld, writeSlot, audition};
 })();
 const {BANK_FILE, crc32, lookFile, readFile, writeFile, M_FILES, kindOf, readBankFile} = (() => {
 // Files of the M over USB (commands 15 to 1A of PROTOCOL.md), and its sound banks as they lie in a file.
@@ -764,6 +770,7 @@ $('write').onclick = async () => {
   await withM(async (port, progress) => {
     const id = await identify(port); if (!id) throw new Error('The M does not answer. Nothing was changed.');
     if (id.multi) throw new Error('The M is in Multi mode. Switch it to Single and try again.');
+    if (tooOld(id)) throw new Error(`Depattern fw ${id.version.replace('-dp', '')} has other effects. Update the M to 0.7.0 or newer first, then write. Nothing was changed.`);
     if (id.firmware !== firmware) { device = id; throw new Error('The M runs another firmware now. Look at the bank again, then write.'); }
     // The bank as it is now, so that the backup is what is really replaced.
     say(`Reading bank ${n} for a backup.`); $('stop').hidden = false; const before = await readBank(port, n, x => progress(x / 2), () => stopped); $('stop').hidden = true;
@@ -781,6 +788,7 @@ $('write').onclick = async () => {
 $('play').onclick = () => withM(async port => {
   const [x] = chosen(); if (!x) return;
   if (device.firmware === 'stock') throw new Error('Play needs Depattern fw or the Tallent Edition.');
+  if (tooOld(device)) return say('Update the M to Depattern fw 0.7.0 or newer to play sounds from here: older versions have other effects.', true);
   audition(port, device.firmware, x.sound); await port.receive(120);
   port.send([0x90, 48, 100]); await new Promise(resolve => setTimeout(resolve, 900)); port.send([0x80, 48, 0]); say(`${nameOf(x.sound)} is in the edit buffer. Nothing is stored.`);
 });

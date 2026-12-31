@@ -8,10 +8,10 @@ firmware 1.11.
 **[Install the firmware](https://de-pattern.github.io/waldorf-m-depattern-edition/patcher.html)** ·
 **[Download the desktop librarian](https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest)**
 
-> **Test version.** 0.6.0 runs on one real M so far, 0.7.0 has run in emulators only. Read
+> **Test version.** 0.6.0 runs on one real M so far, 0.7.0 and 0.7.1 have run in emulators only. Read
 > [Safety and rescue](docs/SAFETY-AND-RESCUE.md) before you install it.
 
-![Four screens of the M in Maroon with their dials turning: an envelope, the Wave envelope, Carter and Water](docs/images/screens-moving.gif)
+![Four screens of the M in Maroon with their dials turning: an envelope, the Wave envelope, Trap and Water](docs/images/screens-moving.gif)
 
 [Features in detail](docs/FEATURES.md) · [Changes](CHANGELOG.md) · [Work notes](docs/notes) · [Messages for editors](PROTOCOL.md)
 
@@ -44,7 +44,7 @@ firmware 1.11.
 
 | Effect | Takes the place of | What it does | Its dials |
 | --- | --- | --- | --- |
-| **Carter** | Spiral | A delay with 12 taps on a grid of 3 by 4 | TIME, FEEDBCK, WALK through the grid, DAMPING, SPREAD |
+| **Trap** | Spiral | A delay with 12 taps on a grid of 3 by 4 (called Carter up to 0.7.0) | TIME, FEEDBCK, WALK through the grid, DAMPING, SPREAD |
 | **Grains** | Crystal | A granular delay, three grains at a time | TIME, FEEDBCK, PITCH, SCATTER, SIZE |
 | **Hall** | as before | The Hall of the Tallent Edition | SIZE, FEEDBCK, SHIMMER, TONE, LOWCUT |
 | **VocKeys** | Room | The vocoder on your keys: each held note plays its own saw, with its bends and glides, so chords work. The highs of your sound come through | PITCH up or down in semitones, DECAY, FORMANT, CARRIER, SPREAD |
@@ -76,7 +76,8 @@ from an emulator.
 
 | Version | New |
 | --- | --- |
-| **0.7.0** | VocKeys without its scratching. Water with a frequency shifter in the place of its bubbles. The drone Vocoder is gone |
+| **0.7.1** | Carter is called Trap. The librarian no longer writes to versions with other effects |
+| 0.7.0 | VocKeys without its scratching. Water with a frequency shifter in the place of its bubbles. The drone Vocoder is gone |
 | 0.6.0 | VocKeys. Pictures of the envelopes with their curves. The amplifier moves in every sample with PUNCH or a curve. Less load. Sounds of the Tallent Edition 1.4.0 |
 | 0.5.0 | Water. MAX right after Off on every source dial |
 | 0.4.0 | The name, the Maroon display, the mark, a new installer page |

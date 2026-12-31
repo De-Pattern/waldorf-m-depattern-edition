@@ -36,3 +36,4 @@ console.log('all passed');
   assert.deepEqual(d.fx.slice(21), [0, -30, -15, -30, -15, -15, -15, 38, 46, 3, -23]);
   assert.deepEqual(C.converted({...t, kind: 'stock', fx: null}, 'dp').sound.fx.slice(28), [38, 46, 3, -23]);
   console.log('Tallent 1.4.0 passed'); }
+{const {tooOld}=await import('../src/device.mjs');for(const [v,w] of [['0.3.0-dp',true],['0.6.0-dp',true],['0.7.0-dp',false],['0.10.2-dp',false],['1.0.0-dp',false],['1.4.0',false],['',false]])assert.equal(tooOld({version:v}),w,v);assert.equal(tooOld(null),false);console.log('versions that take sounds: right');}

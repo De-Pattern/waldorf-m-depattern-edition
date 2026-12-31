@@ -49,3 +49,8 @@ for ty in(4,5,6,7):
     if ty==4:w[0],w[1],w[5]=6,64,104
     if ty==5:w[0],w[2],w[12]=7,64,0
     print('0.6.0 type',ty,'->',r[:7],'as wanted',r==w)
+kept=[]
+for v in(3,4,5,6,7):
+    call('sound_set_param_clamped(SoundRecord*, long, long)' if 'sound_set_param_clamped(SoundRecord*, long, long)' in sym else next(k for k in sym if k.startswith('sound_set_param_clamped')),0x20024000,238,v)
+    kept.append(struct.unpack('<h',u.mem_read(0x20024000+26+2*238,2))[0])
+print('effect set to 3 4 5 6 7 is kept as',kept)

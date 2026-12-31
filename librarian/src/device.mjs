@@ -44,6 +44,12 @@ export async function readBank(port, bank, progress = () => {}, stop = () => fal
   return sounds;
 }
 
+// Up to 0.6.0 the effects had other numbers: the M would store another effect than the one shown, without a word.
+export function tooOld(id) {
+  const v = /^(\d+)\.(\d+)\.(\d+)-dp/.exec(id?.version ?? '');
+  return !!v && +v[1] === 0 && +v[2] < 7;
+}
+
 // Stores one sound and reads it back. The M limits a value that is out of range: then it comes back the same each time,
 // with the name that was sent.
 export async function writeSlot(port, firmware, sound, bank, slot) {

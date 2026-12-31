@@ -22,6 +22,8 @@ def w(uc,acc,a,n,v,x):
         p=0x08000000+(v>>3&0xff)*2048;ev['erase'].append(p);uc.mem_write(p,b'\xff'*2048)
     if a in(0x4002200C,0x40022020):raise SystemExit('option bytes!')
     if 0x08000000<=a<0x08008000:ev['low']+=1
+    if 0x08000000<=a<0x08080000:
+        if bytes(uc.mem_read(a,n))!=b'\xff'*n:ev['dirty']=ev.get('dirty',0)+1
     if a==0xE000ED0C and v==0x05FA0004:ev['reset']+=1;uc.emu_stop()
 u.hook_add(UC_HOOK_MEM_WRITE,w);u.hook_add(UC_HOOK_MEM_READ,lambda uc,acc,a,n,v,x:uc.mem_write(0xE000ED28,b'\0'*4),begin=0xE000ED28,end=0xE000ED2B);u.hook_add(UC_HOOK_MEM_READ,lambda uc,acc,a,n,v,x:uc.mem_write(0x40022010,b'\0'*4),begin=0x40022010,end=0x40022013);u.ctl_flush_tb()
 D=lambda v,n:[v>>7*(n-1-i)&127 for i in range(n)]
@@ -43,7 +45,7 @@ for i in range(N):
     if not r or r[2] not in(1,2):print('block',i+1,r);break
 print('last block says',r,'(2 = checked and right)')
 send(0x14);app=bytes(u.mem_read(0x08008000,len(target)))
-print('restart asked',ev['reset'],'new firmware in place',app==target,'boot loader untouched',bytes(u.mem_read(0x08000000,0x8000))==boot and not ev['low'],'lowest page erased',hex(min(ev['erase'])))
+print('restart asked',ev['reset'],'new firmware in place',app==target,'boot loader untouched',bytes(u.mem_read(0x08000000,0x8000))==boot and not ev['low'],'lowest page erased',hex(min(ev['erase'])),'written without an erase',ev.get('dirty',0))
 # a damaged transfer
 ev['erase'].clear();u.mem_write(0x08008000,open('host_new.bin','rb').read());u.mem_write(0x20000000,bytes(b.u.mem_read(0x20000000,0x28000)))
 send(0x10,*D(len(img),4),*D(zlib.crc32(img)^1,5))

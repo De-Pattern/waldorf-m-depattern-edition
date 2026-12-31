@@ -1,0 +1,70 @@
+# How a build is checked
+
+What stands here is done for each build. What is not done stands here too.
+
+## The gate
+
+`python3 gate.py` in `tests/emulation` runs 22 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
+only when all of them passed on exactly these images, by checksum, from committed source. Its record is `gate-<version>.json`.
+
+| Check | Catches | Cannot see | Shown to fail on |
+| --- | --- | --- | --- |
+| bit | any change of the plain sound against 1.3.0 | sounds that use new features | not shown yet |
+| bit60 | the same in 60 random sounds | parameters that these 60 miss | decay of the amplifier 0.001 % faster |
+| load | more work for the DSP than 1.3.0 at its worst | real clock cycles: waits for memory and caches | a wait of 200 loops in every effect block |
+| cost | an effect dearer than Room | the same | VocKeys with four more bands; a wait of 200 loops in every effect block |
+| sound | VocKeys: overtones that come and go, cut peaks | other effects, taste | the limiter comes a block late, VocKeys too loud |
+| steady | overtones of VocKeys that tremble | the rest of the chain | levels of the VocKeys bands tremble |
+| fuzz | effects that write outside their memory, NaN | rare combinations | Hall forgets to wrap its ring |
+| envelopes | levels out of range, a changed neutral curve | the analog VCA | not shown yet |
+| dspboot | a DSP image that does not start | clock, codec and links are answered, not modelled | the DSP jumps to nowhere at its start; the DSP hangs at its start |
+| dsprun | faults in the interrupts | their real timing | not shown yet |
+| link | messages from the host that get lost or are taken damaged | noise on the wires, exact timing | an interrupt of the DSP that never returns; the DSP takes a damaged batch |
+| update | an update that touches the boot loader or takes a damaged file | Waldorf's boot loader: we do not have its code | the host takes a transfer with a wrong checksum; the copier starts one page early, in the boot loader |
+| install | a DSP that cannot be repaired after a power cut | a power cut that damages the chip | the first sector of a DSP is written first, not last; the DSP loader leaves out the last word of a block |
+| flash | firmware that writes to its own flash or the option bytes in use | functions that the run does not reach | the host writes into its own program flash |
+| updown | a start with old or newer storage that hangs | a real, worn flash chip | the host crashes at its start |
+| recall | sounds lost over a restart | the same | the host crashes at its start |
+| sysex | sounds that change on the way from or to the librarian | a slow or broken USB link | an old Vocoder sound keeps its pitch; curves of Tallent sounds are not limited |
+| fields | old Vocoder and Water sounds that are converted wrongly | - | an old Vocoder sound keeps its pitch |
+| host | a modulation source missing on the dials | - | MAX is missing on the source dials |
+| maroon | any wrong pixel on seven pages | the other pages, the look of the real panel | a shadow one pixel too far |
+| colour0 | a crash with the stock colours | - | not shown yet |
+| effectpage | a crash on the effect page | - | not shown yet |
+
+The last column is from `broken.py`: it builds the firmware with one fault at a time and runs the check that has to notice. All
+20 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
+bands in VocKeys and the link from the host all went by unnoticed until the checks were made sharper.
+
+The baseline is the Tallent Edition 1.3.0. Without new features a sound has to be the same as there, sample for sample. Waldorf's own
+1.11 is not run as a whole: we have no original file of it, only what 1.3.0 leaves of it.
+
+## The emulators and the real M
+
+| | In the emulators | In the M |
+| --- | --- | --- |
+| Processors | The machine code runs, one instruction after another (Unicorn) | The same code, with caches, waits for memory and real cycles |
+| Load | Counted instructions, divisions weighted, against 1.3.0 | Not measured. Fewer instructions than 1.3.0 make dropouts unlikely, not impossible |
+| Speed of the main processor | About a seventh of the real one: screens take longer | |
+| Sound | The numbers that go to the converters | Converters, analog filters and amplifiers come after them |
+| Other hardware | Clocks, codec, USB and panel give the answers the firmware waits for | Real parts, noise and wear |
+| Serial flash | Reads, writes and erases, with cuts of the power | Also wear and slow blocks |
+| Boot loader | Not run: we do not have Waldorf's code | It starts the main firmware |
+
+## Hardware facts
+
+| Fact | Where from | |
+| --- | --- | --- |
+| Main processor: STM32L4, Cortex-M4 | Registers that the firmware uses, headers of the Tallent Edition | Confirmed by code that runs, not by a look at the board |
+| Firmware of the main processor starts at 0x08008000, the 32 KB before it are the boot loader | Start of Waldorf's file, code of the update | Confirmed |
+| DSP: STM32F767, Cortex-M7, 1 MB of flash | Registers (manual RM0410), the installer of the Tallent Edition | Confirmed by an installation on a real M |
+| 40 kHz, blocks of 16 samples, 128 in a round of 3.2 ms | DSP firmware | Confirmed |
+| Files are DfuSe files with a checksum | Files of Waldorf and Tallent | Confirmed |
+| Both Bank/Part buttons at the start bring up the boot loader | Waldorf's instructions | Not tried by us |
+| ST's boot loader in the ROM of a DSP can repair it | Manual of ST | Not tried by us on an M |
+
+## Not in place
+
+- Nobody has compared a recording of a real M with the emulator yet.
+- The way back over the two buttons has not been tried on our unit.
+- One unit runs this firmware so far.
