@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include "panel_settings.h"
 #include "lcd_frame.h"
+#include "moving.h"
 #include "mode_led.h"
 #include "panel_encoders.h"
 #include "screens.h"
@@ -13,7 +14,7 @@
 #include "voices.h"
 
 enum { KNOB_MODES = 3, LED_MODES = 2, STANDBY_MINUTES_MAX = 120, FIRST_ROW = 4, ROWS = 4,
-       ENCODER_ROW = 4, ENCODER_ROWS = 3,
+       ENCODER_ROW = 4, ENCODER_ROWS = 4,
        COLOR_ROW = 7 };	/* of settings[] */
 
 const char str_mpe_panel[] = "S4 MPE/Panel";
@@ -27,6 +28,7 @@ const char str_program_change[] = "Program Change    ";
 const char str_main_encoders[] = "Main Encoders     ";
 const char str_envelope_dials[] = "Envelope Dials    ";
 const char str_display_color[] = "Display Color     ";
+const char str_pictures[] = "Animations        ";
 
 /* In the order of the bytes in the settings file, and the first four in that of the rows on page S4. Then one on S5
    and two on S6. */
@@ -42,6 +44,7 @@ static const struct {
 	{GLOBAL_PARAM_MAIN_ENCODERS, 1, &main_encoders_swapped},
 	{GLOBAL_PARAM_ENVELOPE_DIALS, 1, &envelope_dials_grouped},
 	{GLOBAL_PARAM_DISPLAY_COLOR, DISPLAY_COLORS - 1, &display_color},
+	{GLOBAL_PARAM_PICTURES, 1, &pictures_still},
 };
 
 bool panel_setting_set(int param, int value)
@@ -105,6 +108,9 @@ void panel_setting_text(int param, int value, char text[8])
 		snprintf(text, 8, colors[value]);
 		break;
 	}
+	case GLOBAL_PARAM_PICTURES:
+		snprintf(text, 8, value ? "Off" : "On");
+		break;
 	}
 }
 
@@ -130,11 +136,13 @@ void panel_settings_store()
 		*stored++ = *setting.value;
 }
 
-/* 1.11 keeps a setting only after Store on a System page. Nobody expects that of a colour: it is stored by itself, with the other
-   settings, once the panel has been left alone for a moment. */
+/* 1.11 keeps a setting only after Store on a System page. Nobody expects that of a colour: it and the setting of the pictures are
+   stored by themselves, with the other settings, once the panel has been left alone for a moment. */
 void display_color_keep()
 {
-	if (display_color != (&globals_rec.knobs_single)[COLOR_ROW] && standby_quiet()) {
+	const uint8_t *stored = &globals_rec.knobs_single + COLOR_ROW;
+
+	if ((display_color != stored[0] || pictures_still != stored[1]) && standby_quiet()) {
 		globals_save_with_progress();
 		screen_queue_post_redraw();
 	}

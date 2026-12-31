@@ -8,7 +8,7 @@ extern const char fmt_firmware_version[];	/* first line of the System pages: 1, 
 extern const char str_mpe_panel[];	/* title of settings page S4 */
 extern const char str_tuning_encoders[];	/* title of settings page S6 */
 extern const char str_knobs_single[], str_knobs_multi[], str_standby[], str_multi_led[], str_program_change[],
-	str_main_encoders[], str_envelope_dials[], str_display_color[];
+	str_main_encoders[], str_envelope_dials[], str_display_color[], str_pictures[];
 
 /* ---- Global parameters 57 to 61 and 86 to 88 (panel_settings.cpp) ---- */
 /* Sees every Global parameter set; true for these seven. */

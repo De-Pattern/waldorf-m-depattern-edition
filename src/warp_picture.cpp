@@ -6,6 +6,7 @@
 #include "host_constants.h"
 #include "screens.h"
 #include "sound.h"
+#include "moving.h"
 #include "warp.h"
 #include "warp_page.h"
 
@@ -148,6 +149,12 @@ static int32_t warped(int mode, int32_t a, uint32_t phase, int32_t noise)
 		way = way * (way < 0 ? -4 : 4) >= slow ? rest : (way << 14) / (slow >> 2);
 		return sine(((phase + ONE / 4) & HALF) + way);
 	}
+	case WARP_CLOUD: {
+		/* Eight grains: each falls on its way, and some play higher. */
+		enum { GRAIN_BITS = 13, HIGHER = 0x6d39 };
+		const int32_t way = phase & ((1 << GRAIN_BITS) - 1), higher = HIGHER >> (phase >> GRAIN_BITS) * 2 & 3;
+		return sine(phase * (1 + ((higher * a + HALF) >> 16))) * (SAMPLE_ONE - part_of(way * 4, a)) >> SAMPLE_BITS;
+	}
 	case WARP_AM:
 	case WARP_RM:
 		full = SAMPLE_ONE + (mode == WARP_AM ? a : a / 2);
@@ -189,7 +196,7 @@ bool warp_picture_draw(MainView *view, int kind)
 	int oscillator = kind - GRAPH_WARP1;
 	const int16_t *params = part_records[part_state[k::SEL_PART]].params;
 	int mode = params[SP_WAVE1_WARP + oscillator];
-	int amount = params[oscillator ? SP_WAVE2_METAPARAM : SP_WAVE1_METAPARAM];
+	int amount = moved_value(params, SP_WAVE1_METAPARAM + oscillator * (SP_WAVE2_METAPARAM - SP_WAVE1_METAPARAM), SP_WAVE1_METAPARAM + 1 + oscillator * (SP_WAVE2_METAPARAM - SP_WAVE1_METAPARAM));
 	int32_t a = law_amount(mode, amount);
 	int middle = view->y + MIDDLE, last = 0, last_plain = 0;
 	uint32_t random = 1;

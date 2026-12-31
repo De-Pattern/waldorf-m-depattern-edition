@@ -37,10 +37,11 @@ firmware 1.11.
 
 ### Warps
 
-The Tallent Edition has 17 warps for the waves of the Classic and Modern engines (WAV>Warp). Two are new:
+The Tallent Edition has 17 warps for the waves of the Classic and Modern engines (WAV>Warp). Three are new:
 
 - **Mask**: a bit mask on the phase. Parts of the cycle change places. Each amount is another mask, from a fine grain to whole quarters, at the same loudness.
 - **PD**: phase distortion. The wave hurries past its zero crossings and rests on its peaks: a sine becomes a square.
+- **Cloud**: overlapping grains, with waves from around the position in the wavetable and leaps by octaves and fifths, in tune with the note.
 
 ### Modulation
 
@@ -64,6 +65,7 @@ from an emulator.
 
 - **Maroon**: graphite and maroon, with grain and a shadow of pixels, drawn on the M itself. **Teal** is the same in a deep pale teal. Or **Wine**, **Amber**, and the **Blue** of 1.11.
   Display Color is on the System page S6; the M keeps it by itself.
+- **The pictures move**: a mark runs along the LFOs and envelopes, and the pictures of warps and effects follow their modulation. System page S6 turns that off.
 - The version shows on the start screen, on the System pages and in the librarian.
 
 ### M Librarian
@@ -83,7 +85,8 @@ from an emulator.
 
 | Version | New |
 | --- | --- |
-| **0.10.0** | The display Teal |
+| **0.11.0** | The granular warp Cloud. Pictures that move with the LFOs and envelopes |
+| 0.10.0 | The display Teal |
 | 0.9.0 | The warps Mask and PD. The display color stays without STORE. The installer remembers your file of 1.11 |
 | 0.8.0 | Each effect keeps its own settings. CARRIER of VocKeys brings in an octave below. Every dial shows in the picture |
 | 0.7.1 | Carter is called Trap. The librarian no longer writes to versions with other effects |

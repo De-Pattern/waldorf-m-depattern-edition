@@ -24,6 +24,7 @@ enum WarpMode {
 	WARP_FM_NOISE,		/* phase modulation by noise */
 	WARP_MASK,		/* the parts of the cycle change places: bits of the phase flip */
 	WARP_PD,		/* phase distortion: runs fast between the quarters of the wave and rests on them */
+	WARP_CLOUD,		/* overlapping grains of the wave and of its neighbours in the wavetable */
 	WARP_MODES
 };
 

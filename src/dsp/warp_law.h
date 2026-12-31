@@ -143,6 +143,9 @@ static inline Law make_law(int mode, float a)
 	case WARP_PD:
 		law.slope = (uint32_t)((1 << SLOPE_BITS) / (1 - a * (1 - 1.0f / WARP_PD_SLOPE)));
 		break;
+	case WARP_CLOUD:
+		law.index = a;
+		break;
 	case WARP_AM:
 		law.base = 1;
 		law.depth = 2 * a;

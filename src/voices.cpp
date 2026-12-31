@@ -1,6 +1,7 @@
 /* The voices of the DSPs: which part plays each one, and the notes of the parts. 1.11 has one list of held notes
    and one pedal for all four parts, keeps its busy voices after the DSPs reset theirs, plays the note of a part
    without voices on the voice of another part, and goes back to a held note with the release velocity. */
+#include "moving.h"
 #include "voices.h"
 #include "dsp_files.h"
 #include "dsp_send.h"
@@ -56,6 +57,8 @@ static void voice_send(unsigned voice, unsigned message, unsigned low, unsigned 
 		static_cast<uint8_t>(low), static_cast<uint8_t>(high)};
 
 	dsp_link_send(&frame, object.dsp_port);
+	if (message == DSP_MSG_NOTE_OFF)
+		picture_note_off(voice);
 }
 
 static void voice_send_on(const PartRecord &part, unsigned voice, unsigned note, unsigned velocity, unsigned channel)
@@ -66,6 +69,8 @@ static void voice_send_on(const PartRecord &part, unsigned voice, unsigned note,
 	next = next + 1 < SPREAD_PLACES ? next + 1 : 0;
 	note_on_toggle ^= 1;
 	voice_send(voice, DSP_MSG_NOTE_ON, note | note_on_toggle << TOGGLE_SHIFT, velocity, channel);
+	if (part.index == part_state[k::SEL_PART])
+		picture_note_on(voice);
 }
 
 static void mono_reset(PartRecord &part)

@@ -29,7 +29,7 @@ def split(x,f):
     """Level, and the part of the energy that is not a multiple of f."""
     x=x-x.mean();n=len(x);X=np.abs(np.fft.rfft(x*np.blackman(n)))**2;k=np.arange(len(X))*40000/n;d=abs(k/f-np.round(k/f))*f;use=k>f/2
     return np.sqrt((x**2).mean()),10*np.log10(X[use&(d>4*40000/n)].sum()/X[use].sum()+1e-12)
-MASK,PD=18,19
+MASK,PD,CLOUD=18,19,20
 DEAREST=7127        # Bend in the Classic engine of 1.3.0, the same way measured (python3 t_warp.py ref)
 def fuzz(e,seed,blocks=260):
     """Random warps, amounts, notes, hard sync, FM, sources: no fault, no bad value, never stuck."""
@@ -37,7 +37,7 @@ def fuzz(e,seed,blocks=260):
     r=random.Random(seed);w=W(NEW,e);s=w.s;s.send(bytes([11,0,W.LEVEL2,100]));still=0;n=0
     for b in range(blocks):
         k=r.randrange(8)
-        if k<2:s.send(bytes([10,0,110+k,r.choice((MASK,PD,MASK,PD,r.randrange(24)))]))
+        if k<2:s.send(bytes([10,0,110+k,r.choice((MASK,PD,CLOUD,CLOUD,r.randrange(26)))]))
         elif k==2:s.send(bytes([11,0,r.choice((1,W.A2)),r.randrange(128)]))
         elif k==3:s.send(bytes([10,0,r.choice((2,4)),r.randrange(39)]),bytes([11,0,r.choice((2,4)),r.randrange(128)]))
         elif k==4:
@@ -62,7 +62,7 @@ if __name__=='__main__':
         w=W(NEW,e)
         for note in(40,76,100):
             w.play(note)
-            for m,A in((MASK,(3,33,90,96,127)),(PD,(100,127))):
+            for m,A in((MASK,(3,33,90,96,127)),(PD,(100,127)),(CLOUD,(20,64,127))):
                 for a in A:w.set(m,a,m,a);w.blocks(8);top=max(top,w.cost())
         for note in(45,57,81,93):
             w.play(note);w.set(0,0);w.blocks(12);x=w.blocks(100);n=1<<20;X=np.abs(np.fft.rfft((x-x.mean())*np.blackman(len(x)),n));f=X.argmax()*40000/n
@@ -79,4 +79,12 @@ if __name__=='__main__':
     print('dearest',top,'of',DEAREST);print('not harmonic: Classic %.0f dB, Modern %.0f dB'%tuple(alias))
     for m,n in((MASK,'Mask'),(PD,'PD')):l=[x for k,x in lev if k==m];print(n,'level %.1f to %.1f dB'%(min(l),max(l)))
     print('at 0 the plain wave:',same,'least change from 16 up: %.2f'%min(far))
+    # Cloud on the whole wavetable
+    import full
+    for e in(1,0):
+        w=W(NEW,e);full.fill(w,45,most=400 if e else 5);w.set(0,0);w.blocks(20);r0=w.blocks(80).std();r=[]
+        for a in(16,64,127):
+            w.set(CLOUD,a);w.blocks(20);x=w.blocks(300);r.append(20*np.log10(x.std()/r0))
+            q=np.array([x[i:i+400].std() for i in range(0,len(x)-399,400)]);jump=float(abs(np.diff(x)).max()/x.std())
+        print('Cloud',('Classic','Modern')[e],'level %.1f to %.1f dB'%(min(r),max(r)),'silent stretches',int((q<.02*x.std()).sum()))
     print('random blocks without a fault:',sum(fuzz(e,k) for e in(0,1) for k in range(3)))

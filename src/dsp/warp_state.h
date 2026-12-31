@@ -33,11 +33,24 @@ struct Decimator {
 	AllpassPair a, b;
 };
 
+/* Cloud: two grains take turns. */
+struct Cloud {
+	uint32_t clock;		/* once around: both grains */
+	struct Grain {
+		uint32_t shift;		/* in the wave */
+		int8_t waves;		/* away from the position in the wavetable */
+		uint8_t ratio;		/* so many times as high as the note */
+	} grain[2];
+};
+
 struct VoiceState {
 	OscState osc[2];
 	uint32_t noise;		/* the state of its generator */
 	Decimator decimator;
-	float osc2[FINE];	/* oscillator 2 of the last block, for FM both ways at once */
+	union {
+		float osc2[FINE];	/* oscillator 2 of the last block, for FM both ways at once: then a Cloud of oscillator 2 is off */
+		Cloud cloud[2];		/* of each oscillator */
+	};
 	float late[MIX_DELAY];	/* oscillator 2 for the FM filters */
 };
 
@@ -47,6 +60,8 @@ struct Work {
 	float before;		/* the last sample of the block before */
 	float out[FINE];
 };
+
+static_assert(sizeof(Cloud) * 2 <= sizeof(float) * FINE, "Cloud");
 
 struct Ram {
 	uint32_t weights[WEIGHTS];	/* weights of two neighbouring samples, one in each half, by the fraction */

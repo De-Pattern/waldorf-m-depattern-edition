@@ -5,6 +5,8 @@
  * the jumps of Sync, Flip, Quantize and the hard sync are rounded over the two samples around them (polyBLEP),
  * and the mix, ring modulation included, goes through a half-band filter. */
 #include "warp_kernels.h"
+#include "warp_cloud.h"
+#include "wave_build.h"
 #include "filter.h"
 #include "ram.h"
 #include "part_float_params.h"
@@ -35,6 +37,10 @@ struct Line {
 	Wave wave[2];		/* before and after the start of the cycle in this block */
 	int split;		/* the first sample of the second, even */
 	const float *other;	/* the modulating oscillator */
+	Cloud *cloud;
+	uint32_t *generator;
+	const int16_t *table;	/* the wavetable, and where in it */
+	int wave_number, number;	/* of the wave; of the oscillator */
 	bool straight;		/* the phase runs on without restarts or FM */
 	int restarts;
 	Restart restart[MAX_RESTARTS];
@@ -362,11 +368,45 @@ inline bool steps_vanish(const Line &l)
 	return mul_high(l.step, l.osc.to->steps) >= (1u << (STEPS_BITS - 1));
 }
 
-/* The instruction RAM is full: these two run from the flash. */
+/* The instruction RAM is full: these run from the flash. */
 template <bool SMOOTH, bool KEEP>
 __attribute__((noinline)) void read_masked(const Line &l) { read_block<SMOOTH, KEEP>(l, MaskKernel(l.osc, l.step)); }
 template <bool SMOOTH, bool KEEP>
 __attribute__((noinline)) void read_distorted(const Line &l) { read_block<SMOOTH, KEEP>(l, PdKernel(l.osc, l.step)); }
+
+inline Wave wave_at(const int16_t *table, int wave, int next, float fraction, bool smooth, int resolution);
+
+__attribute__((noinline)) void render_cloud(const Line &l)
+{
+	Cloud &c = *l.cloud;
+	float a = l.osc.to->index;
+	uint32_t step = cloud_step(c, l.step, FINE, l.osc.state->step == 0, a, *l.generator), clock = c.clock;
+	const Wave &here = l.wave[1];
+	int resolution = __builtin_ctz(here.keep | 1u << 15);
+	Wave w[2];
+	uint32_t shift[2];
+	for (int n = 0; n < 2; n++) {
+		int wave = near_wave(l.wave_number, c.grain[n].waves);
+		w[n] = wave == l.wave_number || !wave_there(l.number, wave) ? here : wave_at(l.table, wave, wave, 0, here.smooth, resolution);
+		shift[n] = warped_shift(l.step, c.grain[n].ratio, 0);
+	}
+	const uint32_t after = clock + FINE * step;
+	float level0 = grain_level(clock, a), slope0 = (grain_level(after, a) - level0) * (1.0f / FINE);
+	float level1 = grain_level(clock + HALF_CYCLE, a), slope1 = (grain_level(after + HALF_CYCLE, a) - level1) * (1.0f / FINE);
+	const Cloud::Grain g0 = c.grain[0], g1 = c.grain[1];
+	const Band b0(w[0], shift[0]), b1(w[1], shift[1]);
+	for (int i = 0; i < FINE; i++) {
+		uint32_t p = l.work->phase[i];
+		float x = float_register(read_sample<true, true>(b0, w[0], p * g0.ratio + g0.shift));
+		float y = float_register(read_sample<true, true>(b1, w[1], p * g1.ratio + g1.shift));
+		x = from_fixed<SAMPLE_BITS>(x);
+		y = from_fixed<SAMPLE_BITS>(y);
+		l.work->out[i] = level0 * x + level1 * y;
+		level0 += slope0;
+		level1 += slope1;
+	}
+	c.clock = clock + FINE * step;
+}
 
 /* The wave through its warp, without AM and RM. */
 template <bool SMOOTH, bool KEEP>
@@ -410,6 +450,9 @@ inline __attribute__((always_inline)) void render_warped(Line &l)
 	case WARP_PD:
 		read_distorted<SMOOTH, KEEP>(l);
 		break;
+	case WARP_CLOUD:
+		render_cloud(l);
+		break;
 	default:
 		read_block<SMOOTH, KEEP>(l, PlainKernel(plain_shift(l.step)));
 	}
@@ -425,7 +468,7 @@ inline __attribute__((always_inline)) void render_warped(Line &l)
 			round_flip(l);
 		if (mode == WARP_MASK)
 			round_mask(l);
-		if (l.restarts)
+		if (l.restarts && mode != WARP_CLOUD)
 			round_restarts(l);
 	}
 	if (mode != WARP_QUANTIZE)
@@ -540,6 +583,9 @@ inline void begin_line(Line &l, const Fields &f, int n, bool start, bool smooth,
 	if (start)
 		take_position(f);
 	l.work = &ram.work[n];
+	l.table = f.table;
+	l.wave_number = f.wave;
+	l.number = n;
 	l.work->before = l.osc.state->last;
 	l.start = f.phase;
 	l.inc = f.inc;
@@ -755,6 +801,8 @@ ITCM_CODE void render_modern(int voice, int part, MDualOsc *o, uint16_t *out, fl
 	const int16_t *waves = (const int16_t *)capture_buf;
 	bool start = o->wave_pos_changed, smooth = pp.smooth_scan_wt != 0, fm = pp.fm_enable_mm == 1;
 	int resolution = o->resolution_shift;
+	if (fm && mode1 == WARP_FM && mode2 == WARP_CLOUD)
+		mode2 = WARP_OFF;	/* its memory is taken */
 	if (start) {
 		o->wave_pos_changed = 0;
 		vs.decimator = {};
@@ -767,6 +815,10 @@ ITCM_CODE void render_modern(int voice, int part, MDualOsc *o, uint16_t *out, fl
 	begin_osc(l2.osc, voice, part, 1, mode2, start);
 	begin_line(l1, f1, 0, start, smooth, resolution);
 	begin_line(l2, f2, 1, start, smooth, resolution);
+
+	l1.cloud = &vs.cloud[0];
+	l2.cloud = &vs.cloud[1];
+	l1.generator = l2.generator = &vs.noise;
 
 	/* Cycles of oscillator 1: a waiting wave, and the restart of oscillator 2. */
 	fill_straight(l1);

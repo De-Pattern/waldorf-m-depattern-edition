@@ -5,6 +5,7 @@
 #include "display.h"
 #include "event_ring.h"
 #include "micros.h"
+#include "moving.h"
 #include "panel.h"
 #include "system.h"
 
@@ -39,6 +40,7 @@ bool standby_input(uint32_t type, uint32_t value)
 	bool only_wakes = asleep && (type == UI_EVT_ENCODER || (type == UI_EVT_BUTTON && value == 1));
 
 	last_input = now();
+	picture_hands_on();
 	standby_wake();
 	return only_wakes;
 }

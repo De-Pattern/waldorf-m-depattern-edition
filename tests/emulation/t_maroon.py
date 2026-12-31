@@ -4,7 +4,7 @@ C=int(sys.argv[1])
 b=make2();watch(b);b.run(2500);b.starting=False;post(b,10,0,0);b.run(60);ims=[]
 def expect():
     f=layout()['_ZL5frame'][0];top=layout()['_ZL9frame_top'][0];bot=struct.unpack('<I',b.u.mem_read(f,4))[0]
-    st=bytes(b.u.mem_read(f,1200));sh=struct.unpack('<160H',st[PAL+320:PAL+640]);gr=st[PAL+640:PAL+800]
+    st=bytes(b.u.mem_read(f,1200));sh=struct.unpack('<156H',st[PAL+312:PAL+624]);gr=st[PAL+624:PAL+780]
     d=bytes(b.u.mem_read(top,192*W))+bytes(b.u.mem_read(bot,48*W));M=0xffffffff
     hw=lambda h,w:((w^((h>>17|h<<15)&M))*0x9e3779b1)&M
     out=[]
@@ -16,9 +16,9 @@ def expect():
                 for k in range(4):
                     x=x0+i+k;p=d[y*W+x];q=g>>8*k&1
                     if p==0:
-                        if (k+y)%2==0 and y>=2 and x>=2 and gr[d[(y-2)*W+x-2]]:p=156
-                        elif k%2 and y%2 and y>=4 and x>=4 and gr[d[(y-4)*W+x-4]]:p=156
-                        elif q:p=157
+                        if (k+y)%2==0 and y>=2 and x>=2 and gr[d[(y-2)*W+x-2]]:p=152
+                        elif k%2 and y%2 and y>=4 and x>=4 and gr[d[(y-4)*W+x-4]]:p=152
+                        elif q:p=153
                     elif q and gr[p]:p=gr[p]
                     out.append(sh[p])
     return out

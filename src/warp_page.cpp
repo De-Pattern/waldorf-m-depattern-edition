@@ -28,7 +28,7 @@ enum WarpSlot { SLOT_MODE, SLOT_AMOUNT, SLOT_SOURCE, SLOT_DEPTH, SLOTS, SLOT_NON
 
 /* In the order of WarpMode. FM, AM and RM get the direction from warp_param_text. */
 static const char mode_names[] = "Off\0" "Sync\0" "SyncHalf\0" "SyncWin\0" "Bend+\0" "Bend-\0" "Bend+/-\0" "PWM\0"
-	"Asym+\0" "Asym-\0" "Asym+/-\0" "Flip\0" "Mirror\0" "Quantize\0" "FM\0" "AM\0" "RM\0" "FM Noise\0" "Mask\0" "PD";
+	"Asym+\0" "Asym-\0" "Asym+/-\0" "Flip\0" "Mirror\0" "Quantize\0" "FM\0" "AM\0" "RM\0" "FM Noise\0" "Mask\0" "PD\0" "Cloud";
 
 static PartRecord &current_part()
 {

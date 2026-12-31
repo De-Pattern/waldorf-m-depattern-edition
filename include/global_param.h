@@ -41,6 +41,7 @@ enum GlobalParam {
 	GLOBAL_PARAM_MAIN_ENCODERS = 59,	/* 0 Stock, 1 Swapped (panel_encoders.h) */
 	GLOBAL_PARAM_ENVELOPE_DIALS = 60,	/* 0 Stock, 1 Grouped */
 	GLOBAL_PARAM_DISPLAY_COLOR = 61,	/* 0 Blue, as in 1.11, 1 Wine, 2 Amber (lcd_frame.h) */
+	GLOBAL_PARAM_PICTURES = 62,	/* Animations: 0 On, 1 Off (moving.h) */
 	GLOBAL_PARAM_LFO_LEDS_BRIGHTNESS = 80,
 	GLOBAL_PARAM_GLOBAL_PC_FILTER = 81,
 	GLOBAL_PARAM_MPE_ENABLED = 82,

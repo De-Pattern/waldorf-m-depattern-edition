@@ -1,6 +1,6 @@
 # What Depattern fw adds and changes
 
-Version 0.10.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Version 0.11.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
 Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
@@ -57,7 +57,7 @@ instructions than under 1.3.0.
 - Depattern fw up to 0.6.0: a sound with the drone Vocoder loads as VocKeys, on your notes and not on its fixed pitch, without its Noise. A sound with Water loads without its bubbles.
 - VocKeys and Water play on no other firmware. The librarian says so when it converts.
 
-## Warps Mask and PD
+## Warps Mask, PD and Cloud
 
 On the Warp pages of WAV, after FM Noise, with AMOUNT, MODSRC and MODAMT as the other warps have them. In the Classic and Modern engines.
 
@@ -68,14 +68,25 @@ On the Warp pages of WAV, after FM Noise, with AMOUNT, MODSRC and MODAMT as the 
   for a high note.
 - **PD** squeezes the way between two quarters of the wave, up to 32 times, and rests on the quarters in between. A sine becomes a
   square; other waves become steps between their values there. On high notes the Modern engine limits it, so that it stays clean.
-- An older version, and the Tallent Edition, play the plain wave in the place of both. The sound keeps the setting.
+- **Cloud** plays the wave as grains. One begins every 35 to 70 ms, rises in 2 to 4 ms and falls in a slightly bent line while the next one
+  plays. AMOUNT sends them apart: up to 20 waves away in the wavetable, up to 0.4 of a cycle, and up to six in ten play an octave, an octave and
+  a fifth, or two octaves higher. Low amounts blend them. A wave that is not loaded yet, just after a change of the sound, is left out.
+  With FM in the Modern engine and the warp FM on oscillator 1, a Cloud on oscillator 2 is off.
+- An older version, and the Tallent Edition, play the plain wave in the place of these. The sound keeps the setting.
 
 ## Display and versions
 
 - **Display Color** (System page S6): Blue as in 1.11, Wine, Amber, Maroon or Teal. The M keeps it by itself, two to three seconds after the last touch.
   Maroon and Teal draw grain and a shadow of pixels behind boxes. An older version shows Maroon in the place of Teal.
-- **The version** shows on the start screen (`Depattern 0.10.0`) and in the first line of the System pages
-  (`1.11-Depattern-0.10.0`). The librarian shows it when it connects.
+- **Animations** (System page S6): On or Off. The M keeps it by itself.
+  - A mark runs along LFO 1 and 2. The M's main processor does not hear from the DSP where an LFO is, so the mark has its speed and not its exact place. The Global
+    LFO has none.
+  - A mark runs along an envelope from the last note of the part on the display, to its sustain or through its loop, and through the release. Modulation of
+    the times is not in it.
+  - The pictures of warps and effects follow LFO 1, LFO 2 and the four envelopes as sources. Other sources do not show.
+  - The wavetable pages stand still.
+- **The version** shows on the start screen (`Depattern 0.11.0`) and in the first line of the System pages
+  (`1.11-Depattern-0.11.0`). The librarian shows it when it connects.
 
 ## M Librarian
 

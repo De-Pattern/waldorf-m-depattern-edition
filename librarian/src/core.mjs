@@ -32,7 +32,7 @@ export function renamed(s, name) {
 
 export const effectOf = s => s.fx ? TYPES[s.kind][s.fx[0]] ?? '' : '';
 // Its warps that only Depattern fw from 0.9.0 plays; another firmware plays the plain wave.
-const newWarps = s => [190, 191].map(i => (s.base[36 + 2 * i] | s.base[37 + 2 * i] << 7) - BIAS).filter(mode => mode === 18 || mode === 19).map(mode => mode === 18 ? 'the warp Mask' : 'the warp PD');
+const newWarps = s => [190, 191].map(i => (s.base[36 + 2 * i] | s.base[37 + 2 * i] << 7) - BIAS).filter(mode => mode >= 18 && mode <= 20).map(mode => `the warp ${['Mask', 'PD', 'Cloud'][mode - 18]}`);
 export const shaped = s => !!s.fx && s.fx.slice(TALLENT_FX, 28).some(v => v !== 0);
 export const detuned = s => s.kind === 'dp' ? s.fx[29] !== 0 || s.fx[31] !== 0 : tallentDetune(s).some(v => v !== 0);
 

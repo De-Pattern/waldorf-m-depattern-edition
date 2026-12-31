@@ -6,6 +6,7 @@
 #include "envelope_stages.h"
 #include "host_constants.h"
 #include "host_data.h"
+#include "moving.h"
 #include "screens.h"
 #include "sound_edit_ui.h"
 #include "ui_views.h"
@@ -57,6 +58,60 @@ struct Pen {
 	}
 };
 
+/* The width of a stage: the held one has what the others leave. */
+struct Widths {
+	const Envelope &e;
+	uint32_t scale;
+
+	explicit Widths(const Envelope &e) : e(e), scale(e.stages.weight > FULL_WEIGHT ? e.stages.weight : FULL_WEIGHT) {}
+	int of(int i) const
+	{
+		if (i == e.held)
+			return e.loop == NO_LOOP ? WIDTH - e.stages.weight * ROOM / scale : 0;
+		return (e.stages.stage[i].weight * ROOM + scale - 1) / scale;
+	}
+};
+
+EnvelopeNow envelope_now(const Envelope &e)
+{
+	const Widths width(e);
+	const NoteTime note = note_time();
+	uint32_t t = note.ticks, start = 0, loop_start = 0;
+	int at = 0, level = 0, loop_at = 0, loop_level = 0;
+
+	for (int i = 0; i < e.stages.count; i++) {
+		const Stage &s = e.stages.stage[i];
+		const uint32_t ticks = s.weight * s.weight / 64;
+
+		if (i == e.loop)
+			loop_start = start, loop_at = at, loop_level = level;
+		if (note.held && i == e.held) {
+			if (e.loop == NO_LOOP || start == loop_start)
+				return {at, level};
+			t %= start - loop_start;
+			start = 0;
+			loop_start = -1;	/* not twice */
+			at = loop_at;
+			level = loop_level;
+			i = e.loop - 1;
+			continue;
+		}
+		if (note.held || i > e.held) {
+			if (t < ticks) {
+				enum { WHOLE = 1 << 10 };
+				const int part = ticks > 1u << 21 ? t / (ticks >> 10) : t * WHOLE / ticks;
+
+				return {at + (width.of(i) * part >> 10), stage_level(level, s, part, WHOLE)};
+			}
+			t -= ticks;
+			start += ticks;
+		}
+		at += width.of(i);
+		level = s.to;
+	}
+	return {NOWHERE, 0};
+}
+
 bool envelope_picture_draw(MainView *view, int kind)
 {
 	if (kind < GRAPH_AMP_ENV || kind > GRAPH_FREE_ENV)
@@ -65,8 +120,8 @@ bool envelope_picture_draw(MainView *view, int kind)
 	Envelope e;
 
 	envelope_read(part_records[part_state[SEL_PART]].params, kind, e);
-	uint32_t scale = e.stages.weight > FULL_WEIGHT ? e.stages.weight : FULL_WEIGHT;
-	int held_width = WIDTH - e.stages.weight * ROOM / scale, loop_x = 0;
+	const Widths width(e);
+	int loop_x = 0;
 
 	lcd_fill_rect(view->display, view->x, view->y, view->width, view->height, COLOR_BLACK);
 	Pen pen = {view, 0, 0, 0, 0};
@@ -77,11 +132,11 @@ bool envelope_picture_draw(MainView *view, int kind)
 		if (i == e.loop)
 			loop_x = LEFT + pen.at / PART;
 		if (i != e.held) {
-			pen.draw(s, pen.at + (s.weight * ROOM + scale - 1) / scale);
+			pen.draw(s, pen.at + width.of(i));
 			continue;
 		}
 		/* A loop stands still nowhere: its stages show once, with a line below them. */
-		int end = pen.at + (e.loop == NO_LOOP ? held_width : 0);
+		int end = pen.at + width.of(i);
 
 		if (e.loop == NO_LOOP)
 			pen.draw(s, end);
@@ -93,6 +148,10 @@ bool envelope_picture_draw(MainView *view, int kind)
 		lcd_draw_glyph_string(view->display, x < LEFT + LABEL_WIDTH ? LEFT : x - LABEL_WIDTH, view->y + LABEL_Y, str_note_off, &font_main, COLOR_YELLOW,
 				      COLOR_BLACK);
 	}
+	const EnvelopeNow now = envelope_now(e);
+
+	if (now.at != NOWHERE && !pictures_still)
+		picture_mark(view, now.at / PART, view->y + FLOOR - (now.level * PIXELS >> LEVEL_BITS));
 	return true;
 }
 

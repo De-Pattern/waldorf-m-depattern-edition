@@ -2,11 +2,10 @@
    Grains climb or fall in pieces, a Hall gives a tail that swells and fades, and VocKeys and Water have bands. Whole numbers: levels count 32768 for 1. The code of the host has no floating point. */
 #include "effect_slot.h"
 #include "host_constants.h"
+#include "moving.h"
 #include "screens.h"
 
 enum {
-	LEVEL_BITS = 15,
-	LEVEL_ONE = 1 << LEVEL_BITS,
 	KNOB_ONE = 128,
 	LEFT = 12,
 	COLUMNS = 296,
@@ -164,11 +163,22 @@ static int octave_step(int columns, int semitones)
 	return columns < ECHO_STEP_MIN ? ECHO_STEP_MIN : columns;
 }
 
+/* A dial with its modulation: the first of the two of Time, one for each of the others. */
+int effect_moved(const int16_t *params, int knob)
+{
+	return moved_value(params, SP_EFFECT + knob, SP_EFFECT + (knob == 1 ? 7 : 7 + 2 * knob));
+}
+
 bool effect_picture_draw(MainView *view, int kind)
 {
 	if (kind != GRAPH_EFFECT)
 		return false;
-	const int16_t *effect = &part_records[part_state[k::SEL_PART]].params[SP_EFFECT];
+	const int16_t *params = part_records[part_state[k::SEL_PART]].params;
+	int16_t effect[EFFECT_SPREAD + 1];
+
+	effect[EFFECT_TYPE] = params[SP_EFFECT];
+	for (int knob = 1; knob <= EFFECT_SPREAD; knob++)
+		effect[knob] = effect_moved(params, knob);
 	int type = effect[EFFECT_TYPE], mix = type == EFFECT_OFF ? 0 : effect[EFFECT_MIX];
 	int32_t wet = least(2 * mix, KNOB_ONE) * (LEVEL_ONE / KNOB_ONE);
 
@@ -181,7 +191,7 @@ bool effect_picture_draw(MainView *view, int kind)
 	else if (type != EFFECT_OFF)
 		climb_draw(view, effect, wet, octave_step(TIME_STEP_LAST, TIME_LAST - effect[EFFECT_TIME]));
 	echo(view, 0, least(2 * (KNOB_ONE - mix), KNOB_ONE) * (LEVEL_ONE / KNOB_ONE), 2, COLOR_WHITE);
-	if (effect[SP_EFFECT_LOCK - SP_EFFECT] != 0)
+	if (params[SP_EFFECT_LOCK] != 0)
 		lcd_draw_glyph_string(view->display, view->x + LOCK_X, view->y + 1, "LOCK", &font_default, COLOR_YELLOW, COLOR_BLACK);
 	return true;
 }

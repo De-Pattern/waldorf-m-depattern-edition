@@ -4,6 +4,7 @@
 #include <string.h>
 #include "host_constants.h"
 #include "host_data.h"
+#include "moving.h"
 #include "screens.h"
 
 using namespace k;
@@ -74,6 +75,11 @@ bool curve_picture_draw(MainView *view, int kind)
 			column(view, x, left, right, COLOR_YELLOW);
 		}
 		from = to;
+	}
+	if (kind < GRAPH_GLOBAL_LFO && !pictures_still) {
+		const int column = lfo_column(kind - GRAPH_LFO1);
+
+		picture_mark(view, column, view->y + view->height - 2 - (height_of(view->curve[column / POINT_WIDTH], pixels) >> PART_BITS));
 	}
 	if (!lfo) {
 		picture_ruler(view, ONE_KHZ_X);

@@ -608,6 +608,11 @@ void wave_tables_lost()
 	transitions_lost();
 }
 
+bool wave_there(unsigned osc, unsigned wave)
+{
+	return tables[osc].there & ~tables[osc].todo & 1u << wave / 2;
+}
+
 bool waves_aim(int voice)
 {
 	const VoiceState &v = voice_state[voice];

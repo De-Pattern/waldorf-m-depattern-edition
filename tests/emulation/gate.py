@@ -51,6 +51,8 @@ def warps(o):
     if int(a[1])>-25:return a[0]+' of tones that do not belong'
     if any(float(x)<-3 or float(y)>4 for x,y in l):return f'levels {l}'
     if c[1]!='True' or float(c[2])<.04:return c[0]
+    q=re.findall(r'^Cloud \w+ level (\S+) to (\S+) dB silent stretches (\d+)',o,re.M)
+    if len(q)!=2 or any(float(x)<-7 or float(y)>3 or int(z) for x,y,z in q):return f'Cloud: {q}'
     return has(r'^random blocks without a fault: 1560$')(o)
 def boots(o):return has(r'^1\.3\.0 .*bad None',r'^dp2 .*bad None')(o)
 def main_loop(o):return boots(o) or has(r'^dp2 .*\n   main loop reached True')(o)
@@ -65,8 +67,9 @@ C={
 'cost':(['t_cost.py'],cost,'an effect dearer than Room','the same'),
 'sound':(['t_sound.py'],sound,'VocKeys: overtones that come and go, cut peaks','other effects, taste'),
 'steady':(['t_vocal.py'],steady,'overtones of VocKeys that tremble','the rest of the chain'),
-'warps':(['t_warp.py'],warps,'Mask and PD: cost, false tones, level, faults in random use','the older warps, taste'),
+'warps':(['t_warp.py'],warps,'Mask, PD and Cloud: cost, false tones, level, faults in random use','the older warps, taste'),
 'warppage':(['t_warppage.py'],has(r"^names \['FM Noise', 'Mask', 'PD', 'PD'\]",r'^amounts that leave the picture as it is: \[\]',r'^dead None'),'a wrong name or picture on the warp page','the real panel'),
+'moving':(['t_moving.py'],has(r'^LFO moves True envelope moves True nothing drawn at rest True',r'^no trace of the mark: True',r'no later: True$',r'^warp under an LFO: pictures [1-9]\d* still 0$',r'^ok None'),'moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait','how smooth it looks, exact times of a real M'),
 'power':(['t_power.py'],has(r'^stored by itself once: True',r'^after power off and on: 3 stored 0 dead None'),'a display colour that is lost at power off, stores without an end','a power cut in the very second of the store'),
 'official':(['t_official.py'],has(r'^1\.3\.0 host True dsp True',r'^both patchers give the images of the bench: True True'),'test images that differ from what the patcher makes of the official 1.11','-'),
 'fuzz':(['t_fuzz.py'],has(r'^effects: 12 random runs.*no stray write, no bad value'),'effects that write outside their memory, NaN','rare combinations'),

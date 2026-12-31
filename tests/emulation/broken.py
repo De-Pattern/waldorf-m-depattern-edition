@@ -46,7 +46,12 @@ F=[ # what is broken, file, old, new, checks that have to fail
 ('PD without a picture','src/warp_picture.cpp','		return sine(((phase + ONE / 4) & HALF) + way);','		return plain;',['warppage']),
 ('the page patches a byte wrong','web/patcher.mjs',"const FORMAT = 'wmpatch 2';","const FORMAT = 'wmpatch 2', copyBytes = Uint8Array.prototype.set;\nUint8Array.prototype.set = function (from, at) { copyBytes.call(this, from, at); if (this.length > 200000 && this.length < 240000) this[5000] = 0x5a; };",['official']),
 ('Teal without its grain','src/lcd_frame.cpp','		if (!grained_display()) {','		if (display_color != DISPLAY_MAROON) {',['teal']),
-('Teal comes out as Maroon','src/lcd_frame.cpp','	return grain_colors[display_color - DISPLAY_MAROON];','	return grain_colors[0];',['teal']),]
+('Teal comes out as Maroon','src/lcd_frame.cpp','	return grain_colors[display_color - DISPLAY_MAROON];','	return grain_colors[0];',['teal']),
+('the pictures are drawn at rest too','src/moving.cpp','	if (state == moving.shown)\n		return false;\n','',['moving']),
+('the end of a note does not reach the picture','src/voices.cpp','		picture_note_off(voice);','		(void)voice;',['moving']),
+('the pictures move although they are set to Still','src/moving.cpp','|| pictures_still || ui_task','|| ui_task',['moving']),
+('Cloud with one grain only','src/dsp/warp_modern.cpp','level0 * x + level1 * y','level0 * x',['warps']),
+]
 def tree():
     shutil.rmtree(B,ignore_errors=True);os.makedirs(B)
     for d in('ref','tc'):os.symlink(f'{M}/{d}',f'{B}/{d}')

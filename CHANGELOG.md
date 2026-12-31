@@ -5,6 +5,21 @@ Minor: features. Patch: fixes.
 
 Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
+## 0.11.0 — 2026-12-31
+
+### Added
+
+- The warp **Cloud**: grains. Two overlap at a time, each with a wave from around the position in the wavetable, a place of its own to begin,
+  and now and then an octave, an octave and a fifth, or two octaves higher. They rise in a few milliseconds and fall in a slightly bent line, and stay
+  in tune with the note.
+- **Moving pictures.** A mark runs along LFO 1 and 2, and along the envelopes from the last note on. The pictures of warps and effects follow
+  the LFOs and envelopes that modulate them. They take no part of the sound's processor and at most a quarter of the other one, wait while a
+  knob turns, and stand still when nothing moves. **Animations** on System page S6 turns them off.
+
+### Changed
+
+- M Librarian 0.9.4 names Cloud among what another firmware does not play.
+
 ## 0.10.0 — 2026-12-31
 
 ### Added

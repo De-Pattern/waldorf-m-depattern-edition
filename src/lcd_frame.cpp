@@ -6,17 +6,21 @@
 #include "hash_word.h"
 #include "lcd_frame.h"
 #include "micros.h"
+#include "moving.h"
 #include "notice.h"
 #include "panel_settings.h"
 #include "screens.h"
 #include "ui.h"
+
+/* What runs for each pixel is made for speed, the rest for size. */
+#define FOR_SPEED __attribute__((optimize("O2")))
 
 enum {
 	TILE = 16,
 	TILES_X = FRAME_WIDTH / TILE,
 	TILES_Y = FRAME_HEIGHT / TILE,
 	WORD_PIXELS = 4,		/* in a word of the frame */
-	PALETTE_SIZE = 160,
+	PALETTE_SIZE = 156,
 	/* The last ones are for what the displays with grain add as they send: the shadow, and the grain of the background, areas and cells. */
 	COLORS_MAX = PALETTE_SIZE - 4,
 	STYLE_SHADOW = COLORS_MAX, STYLE_GROUND, STYLE_AREA, STYLE_CELL,
@@ -155,7 +159,7 @@ static void color_show(unsigned i)
 	frame.grained[i] = !grained_display() ? 0 : c == grain_set().area ? STYLE_AREA : c == grain_set().cell ? STYLE_CELL : 0;
 }
 
-/* The palette index of an RGB565 colour, added on first use. The UI uses a few dozen colours; past 156
+/* The palette index of an RGB565 colour, added on first use. The UI uses a few dozen colours; past 152
    a new colour draws as black. */
 static uint8_t frame_index(uint32_t color)
 {
@@ -245,7 +249,7 @@ static inline void column_fill(uint8_t *p, int count, uint8_t index)
 }
 
 /* Fills the on-screen part of a rectangle and marks its tiles. */
-static void frame_fill(int x, int y, int width, int height, uint32_t color)
+FOR_SPEED static void frame_fill(int x, int y, int width, int height, uint32_t color)
 {
 	Clip r(x, y, width, height);
 
@@ -459,6 +463,10 @@ void screen_task_run()
 	frame.redraw_wanted = true;
 	for (;;) {
 		bool redraw = frame.redraw_wanted;
+		const bool moved = picture_moved();
+
+		if (moved)
+			frame.update_wanted = true;
 
 		if (notice_over()) {
 			shown = nullptr;
@@ -514,12 +522,14 @@ void screen_task_run()
 		lcd_flush();
 		int took = static_cast<int>(micros_since_boot() - start) / US_PER_MS;
 
+		if (moved)
+			picture_rest(took);
 		vTaskDelay(took < FRAME_MS ? FRAME_MS - took : 1);
 	}
 }
 
 /* Whether the pixels of a tile differ from what was last sent. */
-static bool tile_changed(int ty, int tx)
+FOR_SPEED static bool tile_changed(int ty, int tx)
 {
 	uint32_t hash = HASH_START;
 	/* With grain a tile also shows the shadow of what lies above and to the left of it. */
@@ -596,7 +606,7 @@ static void take_bus(bool screen)
 /* 16 pixels as the displays with grain show them: grain on the ground, the areas and the cells, and a shadow of pixels behind areas and cells:
    every second pixel close by, every fourth further out. The grain hangs on the place, so it stays still. Four pixels at a
    time where they are alike, which most are. */
-static void style_row(int x, int y, uint8_t *out)
+FOR_SPEED static void style_row(int x, int y, uint8_t *out)
 {
 	const uint8_t *p = frame_row(y) + x;
 	const uint8_t *near_row = frame_row(y < SHADOW_NEAR ? 0 : y - SHADOW_NEAR) + x - SHADOW_NEAR;
@@ -644,7 +654,7 @@ static void style_row(int x, int y, uint8_t *out)
 }
 
 /* Sends COUNT tiles of the tile row ty as one window. */
-static void send_tiles(int ty, int first, int count, bool screen)
+FOR_SPEED static void send_tiles(int ty, int first, int count, bool screen)
 {
 	int x = first * TILE, y = ty * TILE, width = count * TILE;
 

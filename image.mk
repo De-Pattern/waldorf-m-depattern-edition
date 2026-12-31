@@ -9,7 +9,7 @@ PUBLIC_DIR := $(dir $(lastword $(MAKEFILE_LIST)))
 VERSION := $(shell cat $(PUBLIC_DIR)VERSION)
 ARCH_host := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 ARCH_dsp := -mcpu=cortex-m7 -mthumb -mfloat-abi=hard -mfpu=fpv5-sp-d16
-OPT_host := -Os
+OPT_host := -Os -fno-inline-small-functions
 OPT_dsp := -O2 -ffast-math
 CXXFLAGS := $(ARCH_$(IMAGE)) $(OPT_$(IMAGE)) -ffunction-sections -fdata-sections -fno-common -std=gnu++17 -fno-exceptions \
 	-fno-rtti -fno-threadsafe-statics -Werror -DWM_PATCH -DWM_VERSION='"$(VERSION)"' $(INCLUDES)
@@ -37,7 +37,7 @@ $(OUT)/%.o: %.cpp $(PUBLIC_DIR)image.mk
 $(addprefix $(OUT)/,spiral.o crystal.o): CXXFLAGS += -fno-schedule-insns
 
 # Each pixel of the display goes through this one.
-$(OUT)/lcd_frame.o: CXXFLAGS += -O2
+$(OUT)/lcd_frame.o: CXXFLAGS += -Os
 # The memset of 1.11 clears byte by byte: no loop of an effect may become a call of it.
 $(OUT)/carter.o $(OUT)/grains.o $(OUT)/vocoder.o $(OUT)/water.o: CXXFLAGS += -fno-tree-loop-distribute-patterns
 

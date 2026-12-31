@@ -20,6 +20,8 @@ void wave_pairs_take(unsigned slot);
 void wave_tables_lost();
 /* A voice is about to render: its position goes to waves that are there. False: there are none, and it is silent. */
 bool waves_aim(int voice);
+/* The wave of an oscillator's wavetable can be played. */
+bool wave_there(unsigned osc, unsigned wave);
 /* A kept note has ended. */
 void own_waves_end(unsigned voice);
 

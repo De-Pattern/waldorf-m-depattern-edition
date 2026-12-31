@@ -5,6 +5,7 @@
  * All of it is integer: a law gives the number of a sample from the top bits of its phase. */
 #include "warp_wave.h"
 #include "warp_sample.h"
+#include "warp_cloud.h"
 #include "filter.h"
 #include "part_params.h"
 #include "ram.h"
@@ -34,6 +35,9 @@ struct Line {
 	int split;			/* the first point of the second, even */
 	int16_t *out;
 	const int16_t *other;		/* the points of the modulating oscillator */
+	Cloud *cloud;
+	uint32_t *generator;
+	int wave_number;
 };
 
 inline uint32_t ramp_points(uint32_t from, uint32_t to) { return (uint32_t)((int32_t)(to - from) / POINTS); }
@@ -188,6 +192,28 @@ inline __attribute__((always_inline)) void read_points(const Line &l, K point)
 	}
 }
 
+__attribute__((noinline)) void render_cloud(const Line &l)
+{
+	Cloud &c = *l.cloud;
+	uint32_t p = l.start, step = cloud_step(c, 3 * l.inc, FINE, l.osc.state->step == 0, l.osc.to->index, *l.generator);
+	const float a = l.osc.to->index, FULL = 1 << VALUE_BITS << 12;
+	const uint32_t after = c.clock + FINE * step;
+	int32_t level0 = (int32_t)(grain_level(c.clock, a) * FULL), slope0 = ((int32_t)(grain_level(after, a) * FULL) - level0) / POINTS;
+	int32_t level1 = (int32_t)(grain_level(c.clock + HALF_CYCLE, a) * FULL), slope1 = ((int32_t)(grain_level(after + HALF_CYCLE, a) * FULL) - level1) / POINTS;
+	const Cloud::Grain g0 = c.grain[0], g1 = c.grain[1];
+	const int8_t *w0 = l.wave[1] + (near_wave(l.wave_number, g0.waves) - l.wave_number) * (1 << NUMBER_BITS);
+	const int8_t *w1 = l.wave[1] + (near_wave(l.wave_number, g1.waves) - l.wave_number) * (1 << NUMBER_BITS);
+	for (int i = 0; i < POINTS; i++) {
+		int32_t x = w0[(p * g0.ratio + g0.shift) >> NUMBER_SHIFT], y = w1[(p * g1.ratio + g1.shift) >> NUMBER_SHIFT];
+		l.out[i] = (int16_t)((x * level0 + y * level1) >> 12);
+		level0 += slope0;
+		level1 += slope1;
+		p += l.inc;
+	}
+	c.clock += FINE * step;
+	l.osc.state->step = 1;
+}
+
 __attribute__((noinline)) void render_wave(const Line &l)
 {
 	const Osc &o = l.osc;
@@ -220,6 +246,8 @@ __attribute__((noinline)) void render_wave(const Line &l)
 		return read_points(l, MaskPoint(o));
 	case WARP_PD:
 		return read_points(l, PdPoint(o));
+	case WARP_CLOUD:
+		return render_cloud(l);
 	}
 	read_points(l, PlainPoint());
 }
@@ -302,6 +330,7 @@ inline void begin_line(Line &l, int n, uint32_t &phase, uint32_t inc, const uint
 		amp = amp_pending;
 	}
 	l.wave[1] = wave_at(base, wave);
+	l.wave_number = wave;
 	l.amp[1] = amp;
 	phase += POINTS * inc;
 }
@@ -412,6 +441,8 @@ void render_transition(int voice, int part, MDualOsc *o, uint16_t *out, float *e
 	begin_line_1(l1, o);
 
 	VoiceState &vs = ram.voice[voice];
+	l1.cloud = &vs.cloud[0];
+	l1.generator = &vs.noise;
 	float sample[OUT];
 	play_sample(o, part, sample);
 	if (mode1 == WARP_FM_NOISE)
@@ -448,6 +479,9 @@ void render_classic(int voice, int part, MDualOsc *o, uint16_t *out, float *extr
 	begin_line(l2, 1, o->phase_2, o->phase_inc_2, o->wave_base_2, o->wave_idx_2, o->pending_wave_2, o->amp_current_2, o->amp_pending_2);
 
 	uint32_t &generator = ram.voice[voice].noise;
+	l1.cloud = &ram.voice[voice].cloud[0];
+	l2.cloud = &ram.voice[voice].cloud[1];
+	l1.generator = l2.generator = &generator;
 	int16_t noise_modulation[POINTS];
 	if (mode1 == WARP_FM_NOISE || mode2 == WARP_FM_NOISE) {
 		noise_points(generator, noise_modulation);
