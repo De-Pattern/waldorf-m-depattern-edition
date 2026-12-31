@@ -4,7 +4,7 @@ What stands here is done for each build. What is not done stands here too.
 
 ## The gate
 
-`python3 gate.py` in `tests/emulation` runs 23 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
+`python3 gate.py` in `tests/emulation` runs 27 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
 only when all of them passed on exactly these images, by checksum, from committed source. Its record is `gate-<version>.json`.
 
 | Check | Catches | Cannot see | Shown to fail on |
@@ -15,6 +15,10 @@ only when all of them passed on exactly these images, by checksum, from committe
 | cost | an effect dearer than Room | the same | VocKeys with four more bands; a wait of 3000 loops in every effect block |
 | sound | VocKeys: overtones that come and go, cut peaks | other effects, taste | the limiter comes a block late, VocKeys too loud |
 | steady | overtones of VocKeys that tremble | the rest of the chain | levels of the VocKeys bands tremble |
+| warps | Mask and PD: cost, false tones, level, faults in random use | the older warps, taste | Mask without its smooth edges; Mask that sets bits and does not flip them; PD writes outside its block; PD aliases on high notes |
+| warppage | a wrong name or picture on the warp page | the real panel | the name of a warp is missing; PD without a picture |
+| power | a display colour that is lost at power off, stores without an end | a power cut in the very second of the store | a new display colour is not stored; the display colour is stored again and again |
+| official | test images that differ from what the patcher makes of the official 1.11 | - | the page patches a byte wrong |
 | fuzz | effects that write outside their memory, NaN | rare combinations | Hall forgets to wrap its ring; NaN in the state of Hall |
 | envelopes | levels out of range, a changed neutral curve | the analog VCA | a curve that goes over its end |
 | dspboot | a DSP image that does not start | clock, codec and links are answered, not modelled | the DSP jumps to nowhere at its start; the DSP hangs at its start |
@@ -34,11 +38,11 @@ only when all of them passed on exactly these images, by checksum, from committe
 | effectpage | a crash on the effect page | - | the effect picture writes to nowhere |
 
 The last column is from `broken.py`: it builds the firmware with one fault at a time and runs the check that has to notice. All
-32 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
+41 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
 bands in VocKeys and the link from the host all went by unnoticed until the checks were made sharper.
 
-The baseline is the Tallent Edition 1.3.0. Without new features a sound has to be the same as there, sample for sample. Waldorf's own
-1.11 is not run as a whole: we have no original file of it, only what 1.3.0 leaves of it.
+The baseline is the Tallent Edition 1.3.0. Without new features a sound has to be the same as there, sample for sample. The images
+under test are made from Waldorf's own file of 1.11, and 1.3.0 made from it is the released one, byte for byte.
 
 ## The emulators and the real M
 

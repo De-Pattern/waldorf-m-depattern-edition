@@ -33,3 +33,12 @@
 31 CAUGHT by sysex: another sound finds the old settings | ssing: ^kept settings gone with another sound: True
 29 CAUGHT by effects: a knob without a picture | ssing: ^knobs that leave the picture as it is: \[\]
 30 CAUGHT by effects: the picture is not drawn again | ssing: ^knobs that leave the picture as it is: \[\]
+32 CAUGHT by power: a new display colour is not stored | ssing: ^stored by itself once: True
+33 CAUGHT by power: the display colour is stored again and again | ssing: ^stored by itself once: True
+34 CAUGHT by warps: Mask without its smooth edges | dern -17 dB of tones that do not belong
+36 CAUGHT by warps: PD writes outside its block | it code 1: unicorn.unicorn_py3.unicorn.UcError: Invalid memory write (UC_ERR_WRITE_UNMAPPED)
+37 CAUGHT by warps: PD aliases on high notes | vels [('-0.7', '0.0'), ('-inf', '2.9')]
+38 CAUGHT by warppage: the name of a warp is missing | ssing: ^names \['FM Noise', 'Mask', 'PD', 'PD'\]
+39 CAUGHT by warppage: PD without a picture | ssing: ^amounts that leave the picture as it is: \[\]
+40 CAUGHT by official: the page patches a byte wrong | ssing: ^both patchers give the images of the bench: True True
+35 CAUGHT by warps: Mask that sets bits and does not flip them | dern -10 dB of tones that do not belong

@@ -28,7 +28,7 @@ def sn(n):
         e=expect();b.lcd.end();bad=[i for i in range(W*H) if e[i]!=b.lcd.px[i]];print(n,'wrong pixels',len(bad),[(i%W,i//W) for i in bad[:3]],flush=True)
     b.run(1);ims.append((n,b.lcd.image()));ims[-1][1].save(f'lcd_{C}_{n}.png')
 for _ in range(5):turn(b,PAGE,1,200)
-dial(b,12,6,30);dial(b,13,C,120);b.run(500);sn('system')
+dial(b,12,6,30);dial(b,13,C,120);b.run(5000);sn('system')      # a new colour is stored by then, and its Done! gone
 press(b,25,500);b.run(400);sn('osc')
 seek(b,ENV,'VCA ENV>General');dial(b,12,30);dial(b,13,40);dial(b,14,-40);dial(b,15,30);b.run(3500);sn('env')
 seek(b,ENV,'ENV>Punch')

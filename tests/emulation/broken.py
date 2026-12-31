@@ -39,7 +39,7 @@ F=[ # what is broken, file, old, new, checks that have to fail
 ('a new display colour is not stored','src/main_loop.cpp','	display_color_keep();\n','',['power']),
 ('the display colour is stored again and again','src/panel_settings.cpp','if (display_color != (&globals_rec.knobs_single)[COLOR_ROW] && standby_quiet())','if (standby_quiet())',['power']),
 ('Mask without its smooth edges','src/dsp/warp_modern.cpp','	if (!flips)\n		return;','	if (flips || !flips)\n		return;',['warps']),
-('Mask at 0 is not the plain wave','src/dsp/warp_law.h','warp_mask(to_unsigned(a * WARP_MASK_MAX + 0.5f))','warp_mask(to_unsigned(a * WARP_MASK_MAX + 8.5f))',['warps']),
+('Mask that sets bits and does not flip them','src/dsp/warp_kernels.h','p[0] ^ flips, p[1] ^ flips','p[0] | flips, p[1] | flips',['warps']),
 ('PD writes outside its block','src/dsp/warp_modern.cpp','void read_distorted(const Line &l) { ','void read_distorted(const Line &l) { *reinterpret_cast<volatile uint32_t *>(0x70000000) = 1; ',['warps']),
 ('PD aliases on high notes','src/dsp/warp_kernels.h','	return slope < most ? slope : most > PLAIN ? most : PLAIN;','	return most ? slope : PLAIN;',['warps']),
 ('the name of a warp is missing','src/warp_page.cpp','"FM Noise\\0" "Mask\\0" "PD"','"FM Noise\\0" "PD\\0" "PD"',['warppage']),
