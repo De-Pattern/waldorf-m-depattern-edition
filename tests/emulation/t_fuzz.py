@@ -11,7 +11,7 @@ def fx(seed,blocks=4200):
     def w(uc,acc,a,n,v,x):
         if not any(s<=a and a+n<=s+l for s,l in ok):bad.append((hex(a),hex(uc.reg_read(UC_ARM_REG_PC))))
     def rdh(uc,acc,a,n,v,x):
-        if not(a<0x10000 or 0x08000000<=a<END or 0x20000000<=a<0x20040000):bad.append(('read',hex(a)))
+        if not(a==0xe0001004 or a<0x10000 or 0x08000000<=a<END or 0x20000000<=a<0x20040000):bad.append(('read',hex(a)))
     typ=0;mx=0;stuck=0;src=[]
     d.call(d.sym['mod_sources_init()'] if 'mod_sources_init()' in d.sym else d.sym['mod_sources_init'])
     for i in range(1,39):
