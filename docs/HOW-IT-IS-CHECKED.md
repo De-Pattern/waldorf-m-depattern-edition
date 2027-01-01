@@ -4,7 +4,7 @@ What stands here is done for each build. What is not done stands here too.
 
 ## The gate
 
-`python3 gate.py` in `tests/emulation` runs 33 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
+`python3 gate.py` in `tests/emulation` runs 38 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
 only when all of them passed on exactly these images, by checksum, from committed source. Its record is `gate-<version>.json`.
 
 | Check | Catches | Cannot see | Shown to fail on |
@@ -19,6 +19,7 @@ only when all of them passed on exactly these images, by checksum, from committe
 | warppage | a wrong name or picture on the warp page | the real panel | the name of a warp is missing; PD without a picture |
 | moving | moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait | how smooth it looks, exact times of a real M | the pictures are drawn at rest too; the end of a note does not reach the picture; the pictures move although they are set to Still |
 | feel | notes, knobs or pages slower than on the official 1.11, lost turns, a stack that runs full | the DSP side, MIDI over real wires | a note waits for the picture |
+| redpage | pages in Red that take longer than on the official 1.11, a knob that shows late | the real panel | not shown yet |
 | soak | late or lost notes, a stop, lost memory in random playing and editing with moving pictures | hours of use | not shown yet |
 | arp | an arpeggiator that stays silent or stumbles: every mode, its own clock, one from outside that stops or goes away | the keys of a real keyboard | not shown yet |
 | ratchet | Trap: clicks when it walks or when a setting is moved by an LFO | how it sounds | Trap moves its levels at once |
@@ -35,16 +36,20 @@ only when all of them passed on exactly these images, by checksum, from committe
 | updown | a start with old or newer storage that hangs | a real, worn flash chip | the host crashes at its start |
 | recall | sounds lost over a restart | the same | the host crashes at its start |
 | sysex | sounds that change on the way from or to the librarian | a slow or broken USB link | an old Vocoder sound keeps its pitch; curves of Tallent sounds are not limited; another sound finds the old settings |
-| fields | old Vocoder and Water sounds that are converted wrongly | - | an old Vocoder sound keeps its pitch |
+| fields | old sounds that are converted wrongly, sounds that an older version cannot read | - | an old Vocoder sound keeps its pitch; an older sound gets what lay behind it as its symmetry |
+| follow | a knob that opens the wrong page, a page that jumps with MIDI or between two knobs, notes that wait for it | how it feels | a knob opens the page beside its own; the page follows MIDI too; two knobs throw the page back and forth |
+| symmetry | an LFO symmetry that modulation moves past its ends or for the wrong LFO | how it sounds | a modulated symmetry goes past the end of the knob; LFO 2 takes the modulation of LFO 1 |
 | host | a modulation source missing on the dials | - | MAX is missing on the source dials |
-| maroon | any wrong pixel on seven pages | the other pages, the look of the real panel | a shadow one pixel too far |
-| teal | the same in Teal | the same | Teal without its grain; Teal comes out as Maroon |
+| red | any wrong pixel on seven pages in Red, its glow and its outlines | the other pages, the look of the real panel | the glow forgets the row below |
+| amps | steps of the amplifiers in a bent envelope, amplifiers of an effect that close at volume 0 and open with a click | the real amplifiers | the amplifiers of an effect close at volume 0; the samples jump with the amplifier, as in 1.4.0 |
+| maroon | any wrong pixel on seven pages | the other pages, the look of the real panel | a shadow one pixel too far; the glow forgets the row below |
+| teal | the same in Teal | the same | a shadow one pixel too far; Teal without its grain; Teal comes out as Maroon |
 | colour0 | a crash with the stock colours | - | a wrong colour table stops the screen |
 | effects | settings of one effect in another, knobs without a picture, old pictures | the effect pages with the lock or in Multi | the settings of one effect stay in the next; a knob without a picture; the picture is not drawn again |
 | effectpage | a crash on the effect page | - | the effect picture writes to nowhere |
 
 The last column is from `broken.py`: it builds the firmware with one fault at a time and runs the check that has to notice. All
-48 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
+57 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
 bands in VocKeys and the link from the host all went by unnoticed until the checks were made sharper.
 
 The baseline is the Tallent Edition 1.3.0. Without new features a sound has to be the same as there, sample for sample. The images

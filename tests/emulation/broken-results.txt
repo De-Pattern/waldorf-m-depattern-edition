@@ -1,20 +1,25 @@
  0 CAUGHT by bit60: decay of the amplifier 0.001 % faster | ssing: ^sounds 60 different 0$
+ 1 CAUGHT by cost: VocKeys with four more bands | er 10150: [('VocKeys', 10393)]
+ 2 CAUGHT by cost: a wait of 3000 loops in every effect block | er 10150: [('Carter', 17022), ('Grains', 16597), ('Hall', 18411), ('VocKeys', 18778), ('Water', 18027)]
+ 2 CAUGHT by load: a wait of 3000 loops in every effect block | re than 1.3.0 at its worst (504169): {'new Carter, curves': 522265, 'new Hall, curves': 524128, 'new Water, curves': 53271
  3 CAUGHT by sound: the limiter comes a block late, VocKeys too loud | gh movement 0.046 0.041 0.061 cut 26
  4 CAUGHT by steady: levels of the VocKeys bands tremble | ertones move by 16%
  5 CAUGHT by fuzz: Hall forgets to wrap its ring | it code 1: AssertionError: (3, 1837, [('0x20034e2c', '0x80b5d3c'), ('0x20034e2e', '0x80b5d3c'), ('0x20034e30', '0x80b5d3c'
+ 6 CAUGHT by link: an interrupt of the DSP that never returns | it code 1: unicorn.unicorn_py3.unicorn.UcError: Invalid memory fetch (UC_ERR_FETCH_UNMAPPED)
  7 CAUGHT by dspboot: the DSP jumps to nowhere at its start | ssing: ^dp2 .*bad None
  8 CAUGHT by dspboot: the DSP hangs at its start | ssing: ^dp2 .*\n   main loop reached True
  9 CAUGHT by update: the host takes a transfer with a wrong checksum | ssing: M answers \[6, 126, 6\] pages of the running firmware erased 0
 10 CAUGHT by update: the copier starts one page early, in the boot loader | ssing: new firmware in place True boot loader untouched True lowest page erased 0x8008000
 11 CAUGHT by install: the first sector of a DSP is written first, not last | DSP could start with half an image
+12 CAUGHT by install: the DSP loader leaves out the last word of a block |  end
+13 CAUGHT by flash: the host writes into its own program flash | ssing: stores into program flash \[\]
+14 CAUGHT by recall: the host crashes at its start | it code 1: board.Fault: ('Invalid memory write (UC_ERR_WRITE_UNMAPPED)', ('bad access', 20, '0x70000000', 'pc', '0x80123d8
+14 CAUGHT by updown: the host crashes at its start | it code 1: board.Fault: ('Invalid memory write (UC_ERR_WRITE_UNMAPPED)', ('bad access', 20, '0x70000000', 'pc', '0x80123d8
 15 CAUGHT by fields: an old Vocoder sound keeps its pitch | nversion of old sounds: ['False', 'True', 'True', 'True']
 15 CAUGHT by sysex: an old Vocoder sound keeps its pitch | ssing: ^equal 32 different 0
 16 CAUGHT by host: MAX is missing on the source dials | ssing: ^every source once: True
 17 CAUGHT by maroon: a shadow one pixel too far | ong pixels: [('system', '6'), ('osc', '223'), ('env', '19'), ('punch', '29'), ('modctr', '161'), ('carter', '225')]
- 6 CAUGHT by link: an interrupt of the DSP that never returns | it code 1: unicorn.unicorn_py3.unicorn.UcError: Invalid memory fetch (UC_ERR_FETCH_UNMAPPED)
-13 CAUGHT by flash: the host writes into its own program flash | ssing: stores into program flash \[\]
-14 CAUGHT by updown: the host crashes at its start | it code 1: board.Fault: ('Invalid memory write (UC_ERR_WRITE_UNMAPPED)', ('bad access', 20, '0x70000000', 'pc', '0x80123d8
-14 CAUGHT by recall: the host crashes at its start | it code 1: board.Fault: ('Invalid memory write (UC_ERR_WRITE_UNMAPPED)', ('bad access', 20, '0x70000000', 'pc', '0x80123d8
+17 CAUGHT by teal: a shadow one pixel too far | ong pixels: [('system', '2'), ('osc', '54'), ('env', '16'), ('punch', '24'), ('modctr', '106'), ('carter', '181')]
 18 CAUGHT by sysex: curves of Tallent sounds are not limited | ssing: ^Tallent 1\.4\.0: equal 40 different 0
 19 CAUGHT by link: the DSP takes a damaged batch | ssing: ^damaged batch answered \['0x15'\] nothing changed: True
 20 CAUGHT by bit: the same, for a single sound | ssing: ^samples equal True gains equal True
@@ -22,48 +27,37 @@
 22 CAUGHT by dsprun: a fault in the interrupt of the link | ssing: ^dp2 .*bad None
 23 CAUGHT by effectpage: the effect picture writes to nowhere | it code 1: board.Fault: ('Invalid memory write (UC_ERR_WRITE_UNMAPPED)', ('bad access', 20, '0x70000000', 'pc', '0x802b406
 24 CAUGHT by colour0: a wrong colour table stops the screen | it code 1: board.Fault: ('Invalid memory write (UC_ERR_WRITE_UNMAPPED)', ('bad access', 20, '0x70000000', 'pc', '0x8035782
- 2 CAUGHT by load: a wait of 3000 loops in every effect block | re than 1.3.0 at its worst (504169): {'new Carter, curves': 522265, 'new Hall, curves': 524128, 'new Water, curves': 53271
- 2 CAUGHT by cost: a wait of 3000 loops in every effect block | er 10150: [('Carter', 17022), ('Grains', 16597), ('Hall', 18411), ('VocKeys', 18778), ('Water', 18027)]
 25 CAUGHT by fuzz: NaN in the state of Hall | it code 1: AssertionError: ('the output stands still', 6, 304, array([819, 819]))
 26 CAUGHT by update: the copier erases only the first page | ssing: new firmware in place True boot loader untouched True lowest page erased 0x8008000 written without an erase 0$
 27 CAUGHT by flash: the running firmware erases a page of itself | ash controller used: ['0x40022008', '0x40022014']
- 1 CAUGHT by cost: VocKeys with four more bands | er 10150: [('VocKeys', 10393)]
-12 CAUGHT by install: the DSP loader leaves out the last word of a block |  end
 28 CAUGHT by effects: the settings of one effect stay in the next | ssing: ^settings that did not come back: \[\]
-31 CAUGHT by sysex: another sound finds the old settings | ssing: ^kept settings gone with another sound: True
 29 CAUGHT by effects: a knob without a picture | ssing: ^knobs that leave the picture as it is: \[\]
 30 CAUGHT by effects: the picture is not drawn again | ssing: ^knobs that leave the picture as it is: \[\]
+31 CAUGHT by sysex: another sound finds the old settings | ssing: ^kept settings gone with another sound: True
 32 CAUGHT by power: a new display colour is not stored | ssing: ^stored by itself once: True
 33 CAUGHT by power: the display colour is stored again and again | ssing: ^stored by itself once: True
 34 CAUGHT by warps: Mask without its smooth edges | dern -17 dB of tones that do not belong
+35 CAUGHT by warps: Mask that sets bits and does not flip them | dern -10 dB of tones that do not belong
 36 CAUGHT by warps: PD writes outside its block | it code 1: unicorn.unicorn_py3.unicorn.UcError: Invalid memory write (UC_ERR_WRITE_UNMAPPED)
 37 CAUGHT by warps: PD aliases on high notes | vels [('-0.7', '0.0'), ('-inf', '2.9')]
 38 CAUGHT by warppage: the name of a warp is missing | ssing: ^names \['FM Noise', 'Mask', 'PD', 'PD'\]
 39 CAUGHT by warppage: PD without a picture | ssing: ^amounts that leave the picture as it is: \[\]
 40 CAUGHT by official: the page patches a byte wrong | ssing: ^both patchers give the images of the bench: True True
-35 CAUGHT by warps: Mask that sets bits and does not flip them | dern -10 dB of tones that do not belong
-41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '17098'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
+41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '16967'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
 42 CAUGHT by teal: Teal comes out as Maroon | ssing: ^the colour asked for is on the screen True
 43 CAUGHT by moving: the pictures are drawn at rest too | ssing: ^LFO moves True envelope moves True nothing drawn at rest True
 44 CAUGHT by moving: the end of a note does not reach the picture | ssing: ^LFO moves True envelope moves True nothing drawn at rest True
-45 CAUGHT by moving: the pictures move although they are set to Still | ssing: ^LFO moves True envelope moves True nothing drawn at rest True
+45 CAUGHT by moving: the pictures move although they are set to Still | ssing: ^LFO page stands still True envelope moves True nothing drawn at rest True
 46 CAUGHT by warps: Cloud with one grain only | oud: [('-6.9', '-5.4', '20'), ('-3.7', '-0.0', '0')]
 47 CAUGHT by feel: a note waits for the picture | ssing: ^feels like the official firmware: True
 47 CAUGHT by ratchet: Trap moves its levels at once | icks at -37 dB
-17 CAUGHT by teal: a shadow one pixel too far | ong pixels: [('system', '2'), ('osc', '54'), ('env', '16'), ('punch', '24'), ('modctr', '106'), ('carter', '181')]
-41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '16967'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
-42 CAUGHT by teal: Teal comes out as Red | ssing: ^the colour asked for is on the screen True
 48 CAUGHT by maroon: the glow forgets the row below | ong pixels: [('system', '456'), ('osc', '670'), ('env', '337'), ('punch', '362'), ('modctr', '534'), ('carter', '268')]
-17 CAUGHT by maroon: a shadow one pixel too far | ong pixels: [('system', '6'), ('osc', '223'), ('env', '19'), ('punch', '29'), ('modctr', '161'), ('carter', '225')]
-41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '16967'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
-42 CAUGHT by teal: Teal comes out as Maroon | ssing: ^the colour asked for is on the screen True
-45 HOLE   by moving: the pictures move although they are set to Still | 
 48 CAUGHT by red: the glow forgets the row below | ong pixels: [('system', '456'), ('osc', '670'), ('env', '337'), ('punch', '362'), ('modctr', '534'), ('carter', '270'), ('
 49 CAUGHT by amps: the amplifiers of an effect close at volume 0 | eps -54 dB, open ('2', '0', '2', '2')
-17 CAUGHT by maroon: a shadow one pixel too far | ong pixels: [('system', '6'), ('osc', '223'), ('env', '19'), ('punch', '29'), ('modctr', '161'), ('carter', '225')]
-41 CAUGHT by teal: Teal without its grain | it code 1: FileNotFoundError: [Errno 2] No such file or directory: 'lcd_4_carter.png'
-42 CAUGHT by teal: Teal comes out as Maroon | ssing: ^the colour asked for is on the screen True
-45 CAUGHT by moving: the pictures move although they are set to Still | ssing: ^LFO page stands still True envelope moves True nothing drawn at rest True
-17 CAUGHT by maroon: a shadow one pixel too far | ong pixels: [('system', '6'), ('osc', '223'), ('env', '19'), ('punch', '29'), ('modctr', '161'), ('carter', '225')]
-41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '16967'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
 50 CAUGHT by amps: the samples jump with the amplifier, as in 1.4.0 | eps -49 dB, open ('2', '2', '2', '2')
+51 CAUGHT by follow: a knob opens the page beside its own | ssing: ^wrong pages: \[\]$
+52 CAUGHT by follow: the page follows MIDI too | ssing: ^MIDI leaves the page True Off and Notes leave it \[True, True\] All and Knobs follow \[True, True\]
+53 CAUGHT by follow: two knobs throw the page back and forth | ssing: no later than with a button and the knob itself: True calm: True$
+54 CAUGHT by symmetry: a modulated symmetry goes past the end of the knob | ssing: ^symmetry True$
+55 CAUGHT by symmetry: LFO 2 takes the modulation of LFO 1 | ssing: ^symmetry True$
+56 CAUGHT by fields: an older sound gets what lay behind it as its symmetry | ssing: a sound of 0.11.2 -> True
