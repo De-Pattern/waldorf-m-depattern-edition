@@ -5,6 +5,12 @@ Minor: features. Patch: fixes.
 
 Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
+## 0.11.2 — 2027-01-01
+
+### Removed
+
+- The pictures of effects no longer follow LFOs. They still follow the envelopes that modulate the effect.
+
 ## 0.11.1 — 2026-12-31
 
 ### Fixed

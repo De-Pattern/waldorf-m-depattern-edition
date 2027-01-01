@@ -1,4 +1,5 @@
 [
+  {"version": "0.11.2", "date": "2027-01-01", "what": "Effect pictures stand still under an LFO"},
   {"version": "0.11.1", "date": "2026-12-31", "what": "Trap no longer rattles, no more mark on the LFO pages"},
   {"version": "0.11.0", "date": "2026-12-31", "what": "The granular warp Cloud, pictures that move with the LFOs and envelopes"},
   {"version": "0.10.0", "date": "2026-12-31", "what": "Another display with grain: Teal"},

@@ -75,7 +75,7 @@ C={
 'steady':(['t_vocal.py'],steady,'overtones of VocKeys that tremble','the rest of the chain'),
 'warps':(['t_warp.py'],warps,'Mask, PD and Cloud: cost, false tones, level, faults in random use','the older warps, taste'),
 'warppage':(['t_warppage.py'],has(r"^names \['FM Noise', 'Mask', 'PD', 'Cloud', 'Cloud'\]",r'^amounts that leave the picture as it is: \[\]',r'^dead None'),'a wrong name or picture on the warp page','the real panel'),
-'moving':(['t_moving.py'],has(r'^LFO page stands still True envelope moves True nothing drawn at rest True',r'^no trace of the mark: True',r'no later: True$',r'^warp under an LFO: pictures [1-9]\d* still 0$',r'^ok None'),'moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait','how smooth it looks, exact times of a real M'),
+'moving':(['t_moving.py'],has(r'^LFO page stands still True envelope moves True nothing drawn at rest True',r'^no trace of the mark: True',r'no later: True$',r'^warp under an LFO: pictures [1-9]\d* still 0$',r'only for the envelope: True$',r'^ok None'),'moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait','how smooth it looks, exact times of a real M'),
 'feel':(['t_feel.py'],has(r'^feels like the official firmware: True'),'notes, knobs or pages slower than on the official 1.11, lost turns, a stack that runs full','the DSP side, MIDI over real wires'),
 'soak':(['t_soak.py','25'],soak,'late or lost notes, a stop, lost memory in random playing and editing with moving pictures','hours of use'),
 'arp':(['t_arp.py'],has(r'^arp plays: True dead None'),'an arpeggiator that stays silent or stumbles: every mode, its own clock, one from outside that stops or goes away','the keys of a real keyboard'),

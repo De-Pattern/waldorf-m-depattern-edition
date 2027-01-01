@@ -37,4 +37,9 @@ def late(k=14):
     return max(r),float(np.mean(r))
 seek(b,4,'WAV1>Wave1 Warp');setp(190,20);setp(207,60);setp(208,3);setp(209,60);b.run(700);draws.clear();b.run(1500);n=len(draws);a=late();still(1);b.run(500);draws.clear();b.run(800);m=len(draws);c=late()
 print('warp under an LFO: pictures',n,'still',m);print('a note goes out after ms: moving %.1f (mean %.1f), still %.1f (mean %.1f)'%(*a,*c),'no later:',a[0]<=c[0]+1.5)
+still(0);seek(b,MIX,'MIX>Effect');dial(b,12,3,200);eff=[]
+for src in(3,4,5):
+    for i in range(3):setp(238+7+2*i,src);setp(238+8+2*i,60)
+    b.run(900);midi(0x90,60,100);draws.clear();b.run(1500);eff.append(len(draws));midi(0x80,60,0);b.run(900)
+print('effect under LFO 1, LFO 2, an envelope: pictures',eff,'only for the envelope:',eff[:2]==[0,0] and eff[2]>0)
 print('ok',b.dead)

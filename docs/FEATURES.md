@@ -1,6 +1,6 @@
 # What Depattern fw adds and changes
 
-Version 0.11.1, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Version 0.11.2, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
 Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
@@ -81,10 +81,10 @@ On the Warp pages of WAV, after FM Noise, with AMOUNT, MODSRC and MODAMT as the 
 - **Animations** (System page S6): On or Off. The M keeps it by itself.
   - A mark runs along an envelope from the last note of the part on the display, to its sustain or through its loop, and through the release. Modulation of
     the times is not in it.
-  - The pictures of warps and effects follow LFO 1, LFO 2 and the four envelopes as sources. Other sources do not show.
+  - The pictures of warps follow LFO 1, LFO 2 and the four envelopes as sources, those of effects the four envelopes. Other sources do not show.
   - The wavetable pages stand still.
-- **The version** shows on the start screen (`Depattern 0.11.1`) and in the first line of the System pages
-  (`1.11-Depattern-0.11.1`). The librarian shows it when it connects.
+- **The version** shows on the start screen (`Depattern 0.11.2`) and in the first line of the System pages
+  (`1.11-Depattern-0.11.2`). The librarian shows it when it connects.
 
 ## M Librarian
 

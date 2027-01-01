@@ -1,5 +1,5 @@
 /* Pictures that move with the sound: a mark runs along an envelope, and the pictures of warps and effects follow the
-   LFOs and envelopes that modulate them. The host knows neither from the DSPs: it runs its own LFOs, those of the LEDs, and
+   envelopes that modulate them, those of warps LFOs as well. The host knows neither from the DSPs: it runs its own LFOs, those of the LEDs, and
    counts the time since the last note of the part on the display. */
 #pragma once
 #include <stdint.h>

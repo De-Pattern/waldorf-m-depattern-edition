@@ -43,6 +43,7 @@ if WHAT not in('official','tallent'):watch(b)
 def knobs(name):
     a=[];c=[];d=[]
     for i in range(16):
+        if name[:6]=='EFFECT':midi(0x80,60,0);b.run(2);midi(0x90,60,100)
         b.run(330+7*i);sent.clear();win.clear();t=b.ms();post(b,13,1 if i&1 else -1,1);b.run(90)
         s=[x for x,k in sent if k!=2]
         if s:a.append(s[0]-t)
@@ -70,7 +71,7 @@ if WHAT in('moving','still'):
     for i,v in((190,20),(207,60),(208,3),(209,60)):b.u.mem_write(PR+26+2*i,struct.pack('<h',v))
     b.run(500);knobs('WARP moved');notes('WARP moved')
     seek(b,MIX,'MIX>Effect');dial(b,12,3,200)
-    for i in range(3):b.u.mem_write(PR+26+2*(238+7+2*i),struct.pack('<2h',3,60))
+    for i in range(3):b.u.mem_write(PR+26+2*(238+7+2*i),struct.pack('<2h',5,60))
     b.run(500);knobs('EFFECT moved');notes('EFFECT moved')
 p=[]
 for k in range(3):

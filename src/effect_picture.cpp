@@ -163,10 +163,13 @@ static int octave_step(int columns, int semitones)
 	return columns < ECHO_STEP_MIN ? ECHO_STEP_MIN : columns;
 }
 
-/* A dial with its modulation: the first of the two of Time, one for each of the others. */
+/* A dial with its modulation by an envelope: the first of the two of Time, one for each of the others. The picture does not
+   follow LFOs: the host does not know exactly where they are. */
 int effect_moved(const int16_t *params, int knob)
 {
-	return moved_value(params, SP_EFFECT + knob, SP_EFFECT + (knob == 1 ? 7 : 7 + 2 * knob));
+	const int source = SP_EFFECT + (knob == 1 ? 7 : 7 + 2 * knob);
+
+	return params[source] < k::GRAPH_AMP_ENV ? params[SP_EFFECT + knob] : moved_value(params, SP_EFFECT + knob, source);
 }
 
 bool effect_picture_draw(MainView *view, int kind)
