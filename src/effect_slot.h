@@ -7,8 +7,9 @@
 #include "ui.h"
 
 /* 1.11 has 238 parameters. The others lie behind them in a part record, where 1.11 has nothing: params[] of a part goes
-   on to SP_EFFECT_END. A SoundRecord alone ends before them. */
-enum { SP_EFFECT = SOUND_PARAM_COUNT, SP_EFFECT_END = SP_EFFECT + EFFECT_PARAMS };
+   on to SP_EFFECT_END. A SoundRecord alone ends before them. The record is full then: the modulation of the symmetry has
+   numbers that 1.11 does not use. */
+enum { SP_EFFECT = SOUND_PARAM_COUNT, SP_EFFECT_END = SP_EFFECT + EFFECT_PARAMS_BEFORE, SP_SYMMETRY_MOD = 192 };
 /* On: another sound in the part leaves the effect as it is, and a store gives the sound its own one. The lock belongs to the
    part and to no sound, only the panel sets it, and it is off after power-on. */
 enum { SP_EFFECT_LOCK = SP_EFFECT_END };
@@ -16,8 +17,8 @@ struct EffectValues {
 	int8_t v[EFFECT_PARAMS];
 };
 
-/* Where the Tallent Edition has its modulation of Detune, a source and an amount for each oscillator. */
-enum { SP_TALLENT_DETUNE = 192, TALLENT_DETUNE_PARAMS = 4 };
+/* The Tallent Edition has its modulation of Detune there, a source and an amount for each oscillator. */
+enum { SP_TALLENT_DETUNE = SP_SYMMETRY_MOD, TALLENT_DETUNE_PARAMS = 4 };
 inline bool is_tallent_detune(int param)
 {
 	return param >= SP_TALLENT_DETUNE && param < SP_TALLENT_DETUNE + TALLENT_DETUNE_PARAMS;
@@ -25,14 +26,23 @@ inline bool is_tallent_detune(int param)
 
 inline bool is_effect_param(int param)
 {
-	return param >= SP_EFFECT;
+	return param >= SP_EFFECT || is_tallent_detune(param);
+}
+/* The number of an EffectParam as a parameter of a part, and back. */
+inline int effect_param(int i)
+{
+	return i < EFFECT_PARAMS_BEFORE ? SP_EFFECT + i : SP_SYMMETRY_MOD + i - EFFECT_PARAMS_BEFORE;
+}
+inline int effect_index(int param)
+{
+	return param >= SP_EFFECT ? param - SP_EFFECT : param - SP_SYMMETRY_MOD + EFFECT_PARAMS_BEFORE;
 }
 /* A parameter of 1.11 with the same range, value text and bar. */
 int param_like(int param);
 /* Whether it is one of those that follow the effect. */
 inline bool is_shape_param(int param)
 {
-	return param >= SP_EFFECT + EFFECT_SLOT_PARAMS && param < SP_EFFECT_END;
+	return (param >= SP_EFFECT + EFFECT_SLOT_PARAMS && param < SP_EFFECT_END) || is_tallent_detune(param);
 }
 /* The type of a parameter (sound_param_type_table). */
 int param_type(int param);
@@ -74,8 +84,7 @@ bool mix_page_next_group(SectionPage *page) LABEL(mix_page_next_group);
 bool effect_param_name(int param, const char **name);
 bool effect_param_text(int param, int value, char *out);
 /* Their pages, behind those of 1.11 (shape_page.cpp); true when it is done. */
-bool shape_page_set_subpage(SectionPage *page, unsigned subpage) LABEL(shape_page_set_subpage);
-bool detune_page_set_subpage(SectionPage *page, unsigned subpage) LABEL(detune_page_set_subpage);
+bool added_page_set_subpage(SectionPage *page, unsigned subpage) LABEL(added_page_set_subpage);
 const char *shape_param_name(int param);
 /* What a control of the panel sets: with Shift, the times of the envelopes before the release are their curves. */
 int panel_param(int param);

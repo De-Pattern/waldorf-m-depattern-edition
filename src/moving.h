@@ -1,12 +1,17 @@
-/* Pictures that move with the sound: a mark runs along an envelope, and the pictures of warps and effects follow the
-   envelopes that modulate them, those of warps LFOs as well. The host knows neither from the DSPs: it runs its own LFOs, those of the LEDs, and
+/* Pictures that move with the sound: a mark runs along an envelope, and the pictures of effects follow the
+   envelopes that modulate them. The host knows neither from the DSPs: it runs its own LFOs, those of the LEDs, and
    counts the time since the last note of the part on the display. */
 #pragma once
 #include <stdint.h>
 #include "envelope_stages.h"
 #include "ui.h"
 
-extern uint8_t pictures_still;		/* the setting: 1 off */
+/* The setting Screen Follows: whether the page follows the knob that is turned, and whether pictures follow the notes. Up to
+   0.11.2 it was Animations, with the first two. */
+enum { FOLLOWS_ALL, FOLLOWS_NOTHING, FOLLOWS_KNOBS, FOLLOWS_NOTES, FOLLOWED };
+extern uint8_t screen_follows;
+inline bool pictures_still() { return (screen_follows + 1) & 2; }
+inline bool pages_still() { return screen_follows & 1; }
 
 /* The Screen Task: true when the picture has moved and is to be drawn. */
 bool picture_moved();
@@ -25,8 +30,6 @@ EnvelopeNow envelope_now(const Envelope &e);
 /* Ticks of the envelopes since the note began (held) or its key went up. */
 struct NoteTime { uint32_t ticks; bool held; };
 NoteTime note_time();
-/* The level of an LFO as its LED shows it, -LEVEL_ONE to LEVEL_ONE (lfo_leds.cpp). */
-int lfo_level(unsigned lfo);
 /* A sound parameter from 0 to 127 with its modulation; source: the parameter of that, its amount follows it. */
 int moved_value(const int16_t *params, int param, int source);
 /* The mark: a dot at a height above the foot of the picture. */

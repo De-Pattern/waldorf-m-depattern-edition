@@ -44,9 +44,14 @@ enum EffectParam {
 	DETUNE1_AMOUNT,
 	DETUNE2_MOD,
 	DETUNE2_AMOUNT,
+	EFFECT_PARAMS_BEFORE,	/* up to 0.11.2 */
+	LFO1_SYMMETRY_MOD = EFFECT_PARAMS_BEFORE,
+	LFO1_SYMMETRY_AMOUNT,
+	LFO2_SYMMETRY_MOD,
+	LFO2_SYMMETRY_AMOUNT,
 	EFFECT_PARAMS
 };
-constexpr bool is_added_source(int param) { return param == DETUNE1_MOD || param == DETUNE2_MOD; }
+constexpr bool is_added_source(int param) { return param >= DETUNE1_MOD && (param - DETUNE1_MOD) % 2 == 0; }
 enum { EFFECT_CENTRE = 64 };
 
 /* Frames to a DSP. 1.11 has the types 2 to 34 and ignores others. */

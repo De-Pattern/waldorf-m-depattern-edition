@@ -33,6 +33,7 @@
   {"kind": "insert", "address": "0x0800ea68", "bytes": 4, "hook": "block_begin", "args": [], "skip": null},
   {"kind": "insert", "address": "0x0800eaa4", "bytes": 4, "hook": "amp_level_note", "args": [], "skip": null},
   {"kind": "asm", "address": "0x0800f046", "bytes": 28, "text": "ldrsh.w r2, [r9, #130]; ldrsh.w r3, [r9, #142]; vmov s14, s15, r2, r3; vcvt.f32.s32 s14, s14; vcvt.f32.s32 s15, s15; vstr s14, [r1, #104]; vstr s15, [r1, #108]"},
+  {"kind": "insert", "address": "0x0800f072", "bytes": 4, "hook": "shape_symmetry", "args": ["[sp+12]", "[sp+36]"], "skip": null},
   {"kind": "insert", "address": "0x0800f0ec", "bytes": 6, "hook": "warp_voice", "args": ["sl", "[sp+48]", "sp+196"], "skip": "0x0800f11c"},
   {"kind": "insert", "address": "0x0800f25e", "bytes": 6, "hook": "shape_envelopes", "args": ["[sp+36]"], "skip": null},
   {"kind": "insert", "address": "0x0800f742", "bytes": 4, "hook": "amp_level_run", "args": [], "skip": null},

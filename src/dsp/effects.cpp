@@ -40,6 +40,7 @@ constexpr float FILTER_MIDDLE = 1063.68f, FILTER_OCTAVES = 10.836f, FILTER_RESON
 constexpr float OFFSET_PART = 1.0f / 64;	/* the mean of the input, 6 Hz: a Spiral would shift it to a tone */
 /* One converter plays the echoes of six voices. A loud chord turns them down and comes back in 200 ms. The output waits for a
    block, 0.4 ms, so that the level is down when the peak comes. */
+constexpr float MASTER_SMOOTHING = 0.08f;	/* of the way to the master volume in a block: 5 ms */
 constexpr float OUTPUT_MOST = 1.3f, OUTPUT_RETURNS = 1.002f;
 constexpr float DAC_FULL = 65535;		/* the code of an open amplifier */
 
@@ -219,8 +220,9 @@ void input_level(float *input)
 
 /* Both sides to the converters of the last two voices, whose filters and amplifiers are open. The master volume is in the
    samples, for the amplifiers of the voices have an end. */
-void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float master)
+void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float wanted)
 {
+	const float master = ram.master + (wanted - ram.master) * MASTER_SMOOTHING;
 	float peak = 0;
 
 	for (int side = 0; side < 2; side++)
@@ -244,6 +246,10 @@ void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float m
 		}
 		if (voice_state[voice].solo)
 			continue;
+		/* The converter gets the gain times the master volume. At 0 that would close the amplifier, and the first touch of the knob
+		   would throw it open with a loud click. The least that keeps it open leaves the other voices at -90 dB or below. */
+		if (voice_vca_scale[voice] * master_gain < 1)
+			master_gain = 1 / fmaxf(voice_vca_scale[voice], 0.1f);
 		const float open = DAC_FULL / fmaxf(voice_vca_scale[voice] * master_gain, 1);
 		voice_dac_cutoff[voice] = 1;
 		voice_dac_res[voice] = 0;

@@ -1,4 +1,4 @@
-/* The pages behind those of 1.11: ENV>Shape and ENV>Curves, and OSC>DetuneMod. Their parameters go the way of the effect. */
+/* The pages behind those of 1.11: ENV>Punch and ENV>Curves, OSC>DetuneMod and LFO>SymmetryMod. Their parameters go the way of the effect. */
 #include "effect_slot.h"
 #include "host_constants.h"
 #include "mod_order.h"
@@ -12,28 +12,39 @@ enum { SLOTS = 4, NAME_SIZE = 8 };
 
 /* One page. */
 struct AddedPage {
-	uint8_t number;			/* 1.11 has the numbers below the first one */
-	uint8_t pages;			/* of the section, with these */
+	uint8_t before;			/* so many pages has the section in 1.11, by which it is known, */
+	uint8_t pages;			/* and so many with the added ones */
+	uint8_t number;
 	uint8_t group_byte;		/* of the page: the group of the picture before; the one now follows */
 	uint8_t group;
 	int8_t param[SLOTS];		/* EffectParam */
 	char title[16];
 };
 
-static bool added_page_set(SectionPage *page, unsigned subpage, const AddedPage *added, int count)
+bool added_page_set_subpage(SectionPage *page, unsigned subpage)
 {
-	at<uint32_t>(page, PAGE_SUBPAGE_COUNT) = added->pages;
-	for (; count > 0; count--, added++) {
-		if (subpage != added->number)
-			continue;
-		uint8_t *group = &at<uint8_t>(page, added->group_byte);
+	enum { LFO_GROUP = 33, ENV_GROUP = 33, OSC_GROUP = 32, LFO1 = 0, VCF = 0, VCA = 1, OSC1 = 0 };
+	static const AddedPage added_pages[] = {
+		{7, 8, 7, LFO_GROUP, LFO1, {LFO1_SYMMETRY_MOD, LFO1_SYMMETRY_AMOUNT, LFO2_SYMMETRY_MOD, LFO2_SYMMETRY_AMOUNT}, "LFO>SymmetryMod"},
+		{12, 13, 12, OSC_GROUP, OSC1, {DETUNE1_MOD, DETUNE1_AMOUNT, DETUNE2_MOD, DETUNE2_AMOUNT}, "OSC>DetuneMod"},
+		{18, 20, 18, ENV_GROUP, VCA, {SHAPE_PUNCH, SHAPE_AMP_ATTACK, SHAPE_AMP_DECAY, -1}, "ENV>Punch"},
+		{18, 20, 19, ENV_GROUP, VCF, {SHAPE_FILTER_ATTACK, SHAPE_FILTER_DECAY, SHAPE_WAVE, SHAPE_FREE}, "ENV>Curves"}};
+	uint32_t &count = at<uint32_t>(page, PAGE_SUBPAGE_COUNT);
 
-		page_set_title(page, added->title);
+	for (const AddedPage &added : added_pages) {
+		if (count != added.before && count != added.pages)
+			continue;
+		count = added.pages;
+		if (subpage != added.number)
+			continue;
+		uint8_t *group = &at<uint8_t>(page, added.group_byte);
+
+		page_set_title(page, added.title);
 		for (int slot = 0; slot < SLOTS; slot++)
-			page_bind_slot(page, slot, added->param[slot] < 0 ? static_cast<int>(SP_NONE) : SP_EFFECT + added->param[slot]);
+			page_bind_slot(page, slot, added.param[slot] < 0 ? static_cast<int>(SP_NONE) : effect_param(added.param[slot]));
 		group[0] = group[1];
-		group[1] = added->group;
-		/* OSC takes its picture by the page: that of the first one shows the Detune of both. */
+		group[1] = added.group;
+		/* OSC and LFO take their picture by the page: that of the first one. */
 		at<uint32_t>(page, PAGE_SUBPAGE) = 0;
 		page->update_graph();
 		at<uint32_t>(page, PAGE_SUBPAGE) = subpage;
@@ -43,30 +54,13 @@ static bool added_page_set(SectionPage *page, unsigned subpage, const AddedPage 
 	return false;
 }
 
-bool shape_page_set_subpage(SectionPage *page, unsigned subpage)
-{
-	enum { GROUP = 33, VCF = 0, VCA = 1 };
-	static const AddedPage pages[] = {
-		{18, 20, GROUP, VCA, {SHAPE_PUNCH, SHAPE_AMP_ATTACK, SHAPE_AMP_DECAY, -1}, "ENV>Punch"},
-		{19, 20, GROUP, VCF, {SHAPE_FILTER_ATTACK, SHAPE_FILTER_DECAY, SHAPE_WAVE, SHAPE_FREE}, "ENV>Curves"}};
-
-	return added_page_set(page, subpage, pages, 2);
-}
-
-bool detune_page_set_subpage(SectionPage *page, unsigned subpage)
-{
-	enum { GROUP = 32, OSC1 = 0 };
-	static const AddedPage pages[] = {{12, 13, GROUP, OSC1, {DETUNE1_MOD, DETUNE1_AMOUNT, DETUNE2_MOD, DETUNE2_AMOUNT}, "OSC>DetuneMod"}};
-
-	return added_page_set(page, subpage, pages, 1);
-}
-
 const char *shape_param_name(int param)
 {
 	static const char names[][NAME_SIZE] = {"PUNCH", "VCA.ATK", "VCA.DEC", "VCF.ATK", "VCF.DEC", "WAV.CRV", "FRE.CRV",
-						"DT1MODS", "DT1MODA", "DT2MODS", "DT2MODA"};
+						"DT1MODS", "DT1MODA", "DT2MODS", "DT2MODA",
+						"SY1MODS", "SY1MODA", "SY2MODS", "SY2MODA"};
 
-	return names[param - SP_EFFECT - EFFECT_SLOT_PARAMS];
+	return names[effect_index(param) - EFFECT_SLOT_PARAMS];
 }
 
 /* ---- the source and the control of a modulation ---- */

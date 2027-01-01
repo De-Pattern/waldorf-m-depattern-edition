@@ -47,9 +47,7 @@ enum {
 	   and the editors made for it take only the length without them. */
 	EFFECT_AT = SYSEX_LEN_SINGLE_DUMP - 1,
 	SYSEX_LEN_EFFECT_DUMP = SYSEX_LEN_SINGLE_DUMP + 2 * EFFECT_PARAMS,
-	SYSEX_LEN_TALLENT_DUMP = SYSEX_LEN_SINGLE_DUMP + 2 * EFFECT_SLOT_PARAMS,
 	TALLENT_CURVED_PARAMS = EFFECT_SLOT_PARAMS + 2,	/* from 1.4.0 on, with its two curves */
-	SYSEX_LEN_CURVED_DUMP = SYSEX_LEN_SINGLE_DUMP + 2 * TALLENT_CURVED_PARAMS,
 
 	PART_BLOCK = 64,		/* bytes of a part in an arrangement dump */
 	PART_FIELDS = 27,
@@ -102,19 +100,20 @@ void sysex_send_part_sound(const SoundRecord *sound, uint8_t byte5)
 		(params[SP_TRANSITION_START_SAMPLE] >> FULLRES_SHIFT & 1) << START_BIT |
 		(params[SP_TRANSITION_END_SAMPLE] >> FULLRES_SHIFT & 1) << END_BIT;
 	for (int i = 0; i < SOUND_PARAMS_SENT; i++)
-		put14(&m.b[B_DATA + 2 * i], params[i] + (full_resolution(i) ? 0 : SYSEX_PARAM_BIAS));
+		put14(&m.b[B_DATA + 2 * i], is_tallent_detune(i) ? static_cast<int>(SYSEX_PARAM_BIAS) :
+			params[i] + (full_resolution(i) ? 0 : SYSEX_PARAM_BIAS));
 	m.b[SYSEX_LEN_SINGLE_DUMP - 2] = SYSEX_DUMP_FILL;
 	m.length = SYSEX_LEN_SINGLE_DUMP;
 	effect_read(sound_file_rec.record, params, effect);
-	bool added = effect.v[EFFECT_TYPE] != EFFECT_OFF;
+	/* None, those up to 0.11.2, which knows no longer message, or all. */
+	int count = effect.v[EFFECT_TYPE] != EFFECT_OFF ? EFFECT_PARAMS_BEFORE : 0;
 
 	for (int i = EFFECT_SLOT_PARAMS; i < EFFECT_PARAMS; i++)
-		added |= effect.v[i] != 0;
-	if (added) {
-		for (int i = 0; i < EFFECT_PARAMS; i++)
-			put14(&m.b[EFFECT_AT + 2 * i], effect.v[i] + SYSEX_PARAM_BIAS);
-		m.length = SYSEX_LEN_EFFECT_DUMP;
-	}
+		if (effect.v[i] != 0)
+			count = i < EFFECT_PARAMS_BEFORE ? EFFECT_PARAMS_BEFORE : EFFECT_PARAMS;
+	for (int i = 0; i < count; i++)
+		put14(&m.b[EFFECT_AT + 2 * i], effect.v[i] + SYSEX_PARAM_BIAS);
+	m.length += 2 * count;
 	m.b[m.length - 1] = MIDI_STATUS_EOX;
 	din_message(midi_din_tx_ring_ptr, m.b, m.length);
 	usb_midi_send_sysex(usb_midi_device.tx, &m.length);
@@ -241,7 +240,7 @@ static void dump_sound(const uint8_t *b, int added, SoundRecord *sound, EffectVa
 	effect_from_stock(effect, sound->params);
 	for (int i = 0; i < added; i++) {
 		extra[i] = read14(&b[EFFECT_AT + 2 * i]) - SYSEX_PARAM_BIAS;
-		effect.v[i] = param_limited(SP_EFFECT + i, extra[i]);
+		effect.v[i] = param_limited(effect_param(i), extra[i]);
 	}
 	if (added == EFFECT_SLOT_PARAMS)
 		effect_from_tallent(effect, sound->params, 0, 0);
@@ -249,8 +248,8 @@ static void dump_sound(const uint8_t *b, int added, SoundRecord *sound, EffectVa
 		effect_from_tallent(effect, sound->params, curve_limited(extra[EFFECT_SLOT_PARAMS]), curve_limited(extra[EFFECT_SLOT_PARAMS + 1]));
 	else
 		effect_from_before(effect);
-	if (added < EFFECT_PARAMS)	/* it is behind the effect now */
-		memset(&sound->params[SP_TALLENT_DETUNE], 0, TALLENT_DETUNE_PARAMS * sizeof sound->params[0]);
+	/* They are behind the effect. */
+	memset(&sound->params[SP_TALLENT_DETUNE], 0, TALLENT_DETUNE_PARAMS * sizeof sound->params[0]);
 }
 
 /* 72h. Bank 0, sound 0 is the sound being played; with byte 34 at 0 it is stored in its slot too. Any other
@@ -414,14 +413,18 @@ bool sysex_message(uint8_t *ui_context, const uint8_t *message)
 			(b[B_ID] == ID_GLOBAL_PARAM ? global_param_receive : global_param_send)(b, n);
 		return true;
 	}
-	case SYSEX_ID_SINGLE_DUMP:
-		if ((length == SYSEX_LEN_SINGLE_DUMP || length == SYSEX_LEN_TALLENT_DUMP || length == SYSEX_LEN_CURVED_DUMP ||
-		     length == SYSEX_LEN_EFFECT_DUMP) &&
-			b[B_MODEL] == SYSEX_DEV_M) {
-			single_dump(ui_context, b, (length - SYSEX_LEN_SINGLE_DUMP) / 2);
+	case SYSEX_ID_SINGLE_DUMP: {
+		const unsigned added = (length - SYSEX_LEN_SINGLE_DUMP) / 2;
+
+		/* None, those of the Tallent Edition without and with curves, or those of this one. */
+		if ((length & 1) == (SYSEX_LEN_SINGLE_DUMP & 1) && b[B_MODEL] == SYSEX_DEV_M &&
+		    (added == 0 || added == EFFECT_SLOT_PARAMS || added == TALLENT_CURVED_PARAMS || added == EFFECT_PARAMS_BEFORE ||
+		     added == EFFECT_PARAMS)) {
+			single_dump(ui_context, b, added);
 			screen_queue_post_redraw();
 		}
 		return true;
+	}
 	case SYSEX_ID_ARRANGEMENT_DUMP:
 		if (length != SYSEX_LEN_ARRANGEMENT_DUMP || b[B_MODEL] != SYSEX_DEV_M)
 			return true;

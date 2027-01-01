@@ -52,7 +52,7 @@ static int default_of(int type, int setting)
 
 int effect_param_default(int param)
 {
-	return param == SP_EFFECT_LOCK ? 0 : default_of(current_type(), param - SP_EFFECT);
+	return param == SP_EFFECT_LOCK ? 0 : default_of(current_type(), effect_index(param));
 }
 
 bool effect_param_name(int param, const char **name)
@@ -101,7 +101,7 @@ bool effect_param_text(int param, int value, char *out)
 
 	if (!is_effect_param(param))
 		return false;
-	const int rest = rest_of(current_type(), param - SP_EFFECT);
+	const int rest = rest_of(current_type(), effect_index(param));
 
 	if (rest != 0) {
 		like = SP_VCF_MOD2_AMOUNT;
@@ -120,7 +120,7 @@ void effect_bar_scale(BarWidget *bar)
 {
 	if (!is_effect_param(bar->param))
 		return;
-	if (rest_of(current_type(), bar->param - SP_EFFECT) != 0) {
+	if (rest_of(current_type(), effect_index(bar->param)) != 0) {
 		bar->param = SP_VCF_MOD2_AMOUNT;
 		bar->value -= EFFECT_CENTRE;
 	} else {

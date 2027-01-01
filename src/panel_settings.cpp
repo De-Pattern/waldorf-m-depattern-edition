@@ -28,7 +28,7 @@ const char str_program_change[] = "Program Change    ";
 const char str_main_encoders[] = "Main Encoders     ";
 const char str_envelope_dials[] = "Envelope Dials    ";
 const char str_display_color[] = "Display Color     ";
-const char str_pictures[] = "Animations        ";
+const char str_pictures[] = "Screen Follows    ";
 
 /* In the order of the bytes in the settings file, and the first four in that of the rows on page S4. Then one on S5
    and two on S6. */
@@ -44,7 +44,7 @@ static const struct {
 	{GLOBAL_PARAM_MAIN_ENCODERS, 1, &main_encoders_swapped},
 	{GLOBAL_PARAM_ENVELOPE_DIALS, 1, &envelope_dials_grouped},
 	{GLOBAL_PARAM_DISPLAY_COLOR, DISPLAY_COLORS - 1, &display_color},
-	{GLOBAL_PARAM_PICTURES, 1, &pictures_still},
+	{GLOBAL_PARAM_PICTURES, FOLLOWED - 1, &screen_follows},
 };
 
 bool panel_setting_set(int param, int value)
@@ -103,14 +103,17 @@ void panel_setting_text(int param, int value, char text[8])
 		snprintf(text, 8, value ? "Grouped" : "Stock");
 		break;
 	case GLOBAL_PARAM_DISPLAY_COLOR: {
-		static const char colors[DISPLAY_COLORS][8] = {"Blue", "Wine", "Amber", "Maroon", "Teal"};
+		static const char colors[DISPLAY_COLORS][8] = {"Blue", "Red", "Amber", "Maroon", "Teal"};
 
 		snprintf(text, 8, colors[value]);
 		break;
 	}
-	case GLOBAL_PARAM_PICTURES:
-		snprintf(text, 8, value ? "Off" : "On");
+	case GLOBAL_PARAM_PICTURES: {
+		static const char followed[FOLLOWED][8] = {"All", "Off", "Knobs", "Notes"};
+
+		snprintf(text, 8, followed[value]);
 		break;
+	}
 	}
 }
 
@@ -142,7 +145,7 @@ void display_color_keep()
 {
 	const uint8_t *stored = &globals_rec.knobs_single + COLOR_ROW;
 
-	if ((display_color != stored[0] || pictures_still != stored[1]) && standby_quiet()) {
+	if ((display_color != stored[0] || screen_follows != stored[1]) && standby_quiet()) {
 		globals_save_with_progress();
 		screen_queue_post_redraw();
 	}

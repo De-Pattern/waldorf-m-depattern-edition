@@ -4,6 +4,7 @@
    way that a stage has gone, so times, loops and the end of a voice stay as they are. */
 #include "shape.h"
 #include <math.h>
+#include <stddef.h>
 #include "../effect.h"
 #include "dsp_feature.h"
 #include "effects.h"
@@ -48,6 +49,18 @@ struct FreeEnvelopeState {
 	float speed, target;
 	uint32_t other56[6];
 };
+/* Both LFOs of a voice. */
+struct LfoState {
+	uint8_t other0[14];
+	int16_t shape1;
+	uint8_t other16[20];
+	float symmetry1;
+	uint8_t other40[10];
+	int16_t shape2;
+	uint8_t other52[16];
+	float symmetry2;
+};
+static_assert(offsetof(LfoState, symmetry1) == 36 && offsetof(LfoState, shape2) == 50 && offsetof(LfoState, symmetry2) == 68, "as 1.11 has them");
 static_assert(sizeof(EnvelopeState) == 56 && sizeof(FilterEnvelopeState) == 64, "as 1.11 has them");
 static_assert(sizeof(WaveEnvelopeState) == 104 && sizeof(FreeEnvelopeState) == 80, "as 1.11 has them");
 
@@ -239,4 +252,28 @@ void shape_detune(int voice)
 			continue;
 		osc.pitch[i] *= fastpow2(sound_amount_curve_bipolar[amount + EFFECT_CENTRE] * mod_sources[source].values[voice] * DETUNE_OCTAVES);
 	}
+}
+
+/* 1.11 counts a symmetry from 1 to 127, in steps of its own for each shape. */
+static void symmetry_move(float &symmetry, int shape, const int8_t *mod, int voice)
+{
+	enum { LOWEST = 1, HIGHEST = 127 };
+	static const struct { float from, step; } laws[] = {{-1, 1.0f / 64}, {0.01f, 0.00765625f}, {0.05f, 0.00703125f}};
+	const int source = mod[0], amount = mod[1];
+
+	if (source == 0 || amount == 0)
+		return;
+	const auto &law = laws[shape == 1 || shape == 2 ? shape : 0];
+	const float low = law.from + LOWEST * law.step, high = law.from + HIGHEST * law.step;
+	const float moved = symmetry + sound_amount_curve_bipolar[amount + EFFECT_CENTRE] * mod_sources[source].values[voice] * (high - low);
+
+	symmetry = moved > low ? moved < high ? moved : high : low;
+}
+
+void shape_symmetry(LfoState *lfos, int voice)
+{
+	const int8_t *p = effect_values(voice_state[voice].part);
+
+	symmetry_move(lfos->symmetry1, lfos->shape1, &p[LFO1_SYMMETRY_MOD], voice);
+	symmetry_move(lfos->symmetry2, lfos->shape2, &p[LFO2_SYMMETRY_MOD], voice);
 }

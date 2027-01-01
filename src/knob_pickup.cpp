@@ -31,7 +31,7 @@ struct KnobState {
 	uint8_t param;		/* 0: free. No pot sets sound parameter 0 */
 	uint8_t part;
 	bool caught;
-};
+} __attribute__((packed));	/* the RAM of this project is full */
 
 FEATURE_RAM uint8_t knob_modes[2];
 FEATURE_RAM static KnobState knobs[POTS];

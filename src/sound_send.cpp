@@ -294,7 +294,7 @@ static void param_send(const PartRecord *part, int32_t param, int32_t value)
 		value = bend_range[part->index] - 1;
 	if (is_effect_param(param)) {
 		if (param != SP_EFFECT_LOCK)
-			dsps_send(FRAME_EFFECT_PARAM, part->index, param - SP_EFFECT, value);
+			dsps_send(FRAME_EFFECT_PARAM, part->index, effect_index(param), value);
 		return;
 	}
 	if (is_warp_mode(param) && !warp_to_send(part, param, value))

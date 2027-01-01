@@ -3,7 +3,6 @@
 #include "feature.h"
 #include "app_task.h"
 #include "lfo_led.h"
-#include "moving.h"
 #include "panel.h"
 #include "system.h"
 
@@ -18,8 +17,8 @@ enum {
 	PHASE_TO_LEVEL_SHIFT = 23,	/* a cycle is 2^32 of phase and 512 of level */
 	PHASE_TO_SINE_SHIFT = 24,	/* and 256 entries of the sine table */
 	PHASE_TO_CONTROL_SHIFT = 25,	/* and 128 of the symmetry control */
-	LED_BITS = 8,
-	LED_MAX = (1 << LED_BITS) - 1,
+	LEVEL_BITS = 8,
+	LEVEL_MAX = (1 << LEVEL_BITS) - 1,
 };
 constexpr uint32_t PHASE_HALF = 1u << 31;
 constexpr float PHASE_CYCLE = 4294967296.0f;
@@ -28,7 +27,7 @@ constexpr uint32_t RANDOM_FACTOR = 1664525, RANDOM_STEP = 1013904223;	/* a linea
 
 FEATURE_RAM static struct {
 	uint32_t phase;
-	uint8_t level;		/* 0 to LED_MAX */
+	uint8_t level;		/* 0 to LEVEL_MAX */
 } leds[LFOS];
 FEATURE_RAM static uint32_t random_state;
 
@@ -82,12 +81,12 @@ static void led_step(unsigned lfo, unsigned base, int symmetry)
 		led.level = (old < PHASE_HALF ? old : ~old) >> PHASE_TO_LEVEL_SHIFT;
 		break;
 	case LFO_SQUARE:
-		led.level = static_cast<int>(old >> PHASE_TO_CONTROL_SHIFT) >= SYMMETRY_CENTER + symmetry ? LED_MAX : 0;
+		led.level = static_cast<int>(old >> PHASE_TO_CONTROL_SHIFT) >= SYMMETRY_CENTER + symmetry ? LEVEL_MAX : 0;
 		break;
 	case LFO_RANDOM:
 		if (old < PHASE_HALF && led.phase >= PHASE_HALF) {
 			random_state = random_state * RANDOM_FACTOR + RANDOM_STEP;
-			led.level = random_state >> (32 - LED_BITS);
+			led.level = random_state >> (32 - LEVEL_BITS);
 		}
 		break;
 	case LFO_SAMPLE_HOLD:
@@ -95,16 +94,11 @@ static void led_step(unsigned lfo, unsigned base, int symmetry)
 			led.level = leds[lfo ^ 1].level;
 		break;
 	}
-	panel_led_set_level(LED_LFO1 + lfo, 1, ss_brightness.lfo_leds * led.level >> LED_BITS);
+	panel_led_set_level(LED_LFO1 + lfo, 1, ss_brightness.lfo_leds * led.level >> LEVEL_BITS);
 }
 
 void lfo_leds_update()
 {
 	led_step(0, k::LFO_STATE_LFO1_SHAPE, lfo_led_field<int32_t>(k::LFO_STATE_LFO1_SYMMETRY));
 	led_step(1, k::LFO_STATE_LFO2_SHAPE, lfo_led_field<int32_t>(k::LFO_STATE_LFO2_SYMMETRY));
-}
-
-int lfo_level(unsigned lfo)
-{
-	return leds[lfo].level * (2 * LEVEL_ONE / LED_MAX) - LEVEL_ONE;
 }

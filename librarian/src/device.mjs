@@ -1,6 +1,6 @@
 // The Waldorf M over USB MIDI. A port has send(bytes), receive(ms) for the next SysEx message or null, and now().
 // The way of asking and of checking what was stored follows sounds.mjs of the Tallent Edition (MIT, Brandon Tallent).
-import {BANKS, EOX, HEAD, SLOTS, converted, isDump, nameOf, parse, same, toEdit, toSlot} from './core.mjs';
+import {BANKS, EOX, HEAD, SLOTS, converted, isDump, nameOf, parse, same, symmetric, toEdit, toSlot} from './core.mjs';
 const STATE_REQUEST = 0x60, STATE = 0x61, REQUEST = 0x74, OURS = [0xf0, 0x7d, 0x4d], VERSIONS = 0x1e, VERSIONS_REPLY = 0x1f;
 const REPLY_MS = 1500, QUIET_MS = 400, TRIES = 4;
 const starts = (b, head) => head.every((x, i) => b[i] === x);
@@ -44,10 +44,12 @@ export async function readBank(port, bank, progress = () => {}, stop = () => fal
   return sounds;
 }
 
-// Up to 0.6.0 the effects had other numbers: the M would store another effect than the one shown, without a word.
-export function tooOld(id) {
+// Up to 0.6.0 the effects had other numbers: the M would store another effect than the one shown, without a word. Before 0.12.0 it
+// takes no sound with a modulated symmetry. The version that it needs for these sounds, or ''.
+export function tooOld(id, sounds = []) {
   const v = /^(\d+)\.(\d+)\.(\d+)-dp/.exec(id?.version ?? '');
-  return !!v && +v[1] === 0 && +v[2] < 7;
+  const least = sounds.some(symmetric) ? 12 : 7;
+  return v && +v[1] === 0 && +v[2] < least ? `0.${least}.0` : '';
 }
 
 // Stores one sound and reads it back. The M limits a value that is out of range: then it comes back the same each time,

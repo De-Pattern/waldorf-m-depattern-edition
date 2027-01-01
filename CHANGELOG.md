@@ -5,6 +5,31 @@ Minor: features. Patch: fixes.
 
 Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
+## 0.12.0 — 2027-01-01
+
+### Added
+
+- **The page follows the knob.** A knob or dial with a parameter that the display does not show opens its page. With two knobs at once the page
+  changes at most three times a second. Changes over MIDI leave the page alone. **Screen Follows** on System page S6, which was Animations, has
+  All, Off, Knobs (pages only) and Notes (moving pictures only). An M with Animations Off shows Off.
+- **The symmetry of LFO 1 and 2 as a modulation destination**, on the new page LFO>SymmetryMod: a source and an amount each. A full amount goes the
+  whole way of the knob and stops at its ends.
+- Sounds with such a modulation have 72 bytes more than in 1.11 as a message (PROTOCOL.md). All others stay as they were, and 0.11.2 reads the
+  sounds of 0.12.0 from the card, without this modulation. M Librarian knows both.
+
+### Changed
+
+- Display Color **Red** takes the place of Wine: lines, curves and text in the red of an oscilloscope trace, with a soft glow on the
+  black around them. Envelopes, LFOs, boxes and dials are outlines without a filling. An M that was set to Wine shows Red.
+- The pictures of warps show the dial alone again. They no longer follow LFOs and envelopes.
+
+### Fixed
+
+- **A loud click** when the master volume was turned up from 0 with an effect on. The two amplifiers of the effect closed at 0 and opened in one step.
+  They stay open now, and the volume of the effect glides over a few milliseconds.
+- **Zipper noise** in envelopes with PUNCH or a curve of the VCA. The code for it came from the Tallent Edition 1.4.0, and so does the repair, from
+  its 1.4.1.
+
 ## 0.11.2 — 2027-01-01
 
 ### Removed

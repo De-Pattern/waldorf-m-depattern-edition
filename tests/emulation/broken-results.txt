@@ -50,3 +50,20 @@
 46 CAUGHT by warps: Cloud with one grain only | oud: [('-6.9', '-5.4', '20'), ('-3.7', '-0.0', '0')]
 47 CAUGHT by feel: a note waits for the picture | ssing: ^feels like the official firmware: True
 47 CAUGHT by ratchet: Trap moves its levels at once | icks at -37 dB
+17 CAUGHT by teal: a shadow one pixel too far | ong pixels: [('system', '2'), ('osc', '54'), ('env', '16'), ('punch', '24'), ('modctr', '106'), ('carter', '181')]
+41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '16967'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
+42 CAUGHT by teal: Teal comes out as Red | ssing: ^the colour asked for is on the screen True
+48 CAUGHT by maroon: the glow forgets the row below | ong pixels: [('system', '456'), ('osc', '670'), ('env', '337'), ('punch', '362'), ('modctr', '534'), ('carter', '268')]
+17 CAUGHT by maroon: a shadow one pixel too far | ong pixels: [('system', '6'), ('osc', '223'), ('env', '19'), ('punch', '29'), ('modctr', '161'), ('carter', '225')]
+41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '16967'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
+42 CAUGHT by teal: Teal comes out as Maroon | ssing: ^the colour asked for is on the screen True
+45 HOLE   by moving: the pictures move although they are set to Still | 
+48 CAUGHT by red: the glow forgets the row below | ong pixels: [('system', '456'), ('osc', '670'), ('env', '337'), ('punch', '362'), ('modctr', '534'), ('carter', '270'), ('
+49 CAUGHT by amps: the amplifiers of an effect close at volume 0 | eps -54 dB, open ('2', '0', '2', '2')
+17 CAUGHT by maroon: a shadow one pixel too far | ong pixels: [('system', '6'), ('osc', '223'), ('env', '19'), ('punch', '29'), ('modctr', '161'), ('carter', '225')]
+41 CAUGHT by teal: Teal without its grain | it code 1: FileNotFoundError: [Errno 2] No such file or directory: 'lcd_4_carter.png'
+42 CAUGHT by teal: Teal comes out as Maroon | ssing: ^the colour asked for is on the screen True
+45 CAUGHT by moving: the pictures move although they are set to Still | ssing: ^LFO page stands still True envelope moves True nothing drawn at rest True
+17 CAUGHT by maroon: a shadow one pixel too far | ong pixels: [('system', '6'), ('osc', '223'), ('env', '19'), ('punch', '29'), ('modctr', '161'), ('carter', '225')]
+41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '16967'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
+50 CAUGHT by amps: the samples jump with the amplifier, as in 1.4.0 | eps -49 dB, open ('2', '2', '2', '2')

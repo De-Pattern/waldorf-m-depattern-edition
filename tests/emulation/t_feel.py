@@ -36,7 +36,7 @@ if WHAT=='official':      # its start-up goes past dsp_link_send
 b.run(12000 if WHAT=='official' else 3000);b.starting=False;post(b,10,0,0);b.run(60);press(b,25,500)
 def midi(*m):
     v,buf,cap,r,wr,n=rd(Q,6);b.u.mem_write(buf+3*wr,bytes(m)+b'\0'*(3-len(m)));b.u.mem_write(Q+16,struct.pack('<2I',(wr+1)%cap,n+1))
-if WHAT=='still':b.u.mem_write(b.sym['pictures_still'],b'\1');b.u.mem_write(0x200023dc+132+8,b'\1')
+if WHAT=='still':b.u.mem_write(b.sym['screen_follows'],b'\1');b.u.mem_write(0x200023dc+132+8,b'\1')
 S=lambda x:(round(sum(x)/len(x),2),round(max(x),2)) if x else None
 R={}
 if WHAT not in('official','tallent'):watch(b)

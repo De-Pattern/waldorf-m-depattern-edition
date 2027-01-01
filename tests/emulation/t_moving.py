@@ -11,7 +11,7 @@ def midi(*m):
     b.u.mem_write(buf+z*wr,bytes(m)+b'\0'*(z-3));b.u.mem_write(Q+16,struct.pack('<2I',(wr+1)%cap,n+1))
 TRIPLET=4 if 'x4' in sys.argv else 3
 def setp(i,v):b.u.mem_write(PR+26+2*i,struct.pack('<h',v))
-def still(v):b.u.mem_write(S['pictures_still'],bytes([v]));b.u.mem_write(0x200023dc+132+8,bytes([v]))      # as if it were stored
+def still(v):b.u.mem_write(S['screen_follows'],bytes([v]));b.u.mem_write(0x200023dc+132+8,bytes([v]))      # as if it were stored
 def dot():
     """The column of the mark: five white pixels in a square inside the picture."""
     b.lcd.end();a=np.array(b.lcd.px).reshape(H,W)[62:162]==0xffff;s=sum(np.roll(np.roll(a,-y,0),-x,1).astype(int) for y in range(5) for x in range(5));y,x=np.where(s==25);return int(x[0]) if len(x)==1 else None
@@ -28,7 +28,8 @@ r,n=film(4);print('envelope without a note',r,n);quiet&=n==0
 midi(0x90,60,100);b.run(200);h=film(10)[0];b.run(6000);r,n=film(3);print('held',h,'then',r,n,'notes sent',len(ons));quiet&=n<=1
 midi(0x80,60,0);b.run(150);g=film(8)[0];b.run(9000);r,n=film(3);print('released',g,'then',r,n);quiet&=n==0
 q=[x for x in h if x is not None];env=len(set(q))>=3 and q==sorted(q);q=[x for x in g if x is not None];env&=len(set(q))>=2 and q==sorted(q) and r==[None]*3
-settle(b);print('no trace of the mark:',tuple(b.lcd.px[62*W:162*W])==clean)
+still(1);b.run(600);midi(0x90,60,100);b.run(200);r,n=film(6);midi(0x80,60,0);r2,n2=film(4);print('a note while set to still',r,n+n2);quiet&=n+n2==0;still(0);b.run(9000)
+settle(b);dot();print('no trace of the mark:',tuple(b.lcd.px[62*W:162*W])==clean)
 print('LFO page stands still',lfo,'envelope moves',env,'nothing drawn at rest',quiet)
 def late(k=14):
     r=[]

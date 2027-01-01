@@ -150,7 +150,7 @@ bool envelope_picture_draw(MainView *view, int kind)
 	}
 	const EnvelopeNow now = envelope_now(e);
 
-	if (now.at != NOWHERE && !pictures_still)
+	if (now.at != NOWHERE && !pictures_still())
 		picture_mark(view, now.at / PART, view->y + FLOOR - (now.level * PIXELS >> LEVEL_BITS));
 	return true;
 }

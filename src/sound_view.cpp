@@ -4,6 +4,7 @@
 #include "event_ring.h"
 #include "midi.h"
 #include "midi_event.h"
+#include "moving.h"
 #include "multi_page.h"
 #include "panel_encoders.h"
 #include "sound_load.h"
@@ -50,8 +51,55 @@ bool encoder_waits(unsigned code)
 	return false;
 }
 
+/* ---- the page of the knob that is turned ---- */
+
+/* The pages of the parameters that have a control of their own, in runs: how many parameters after the last one a run begins,
+   and its page. The others are never asked for, or are on the page already. */
+static const struct {
+	uint8_t after, page;		/* the section, and the sub-page in the lower five bits; 0: none */
+} knob_pages[] = {
+#define AT(section, subpage) ((section) << 5 | (subpage))
+	{0, AT(3, 0)}, {14, AT(3, 3)}, {16, AT(4, 0)}, {3, AT(4, 1)}, {10, AT(4, 5)}, {3, AT(4, 6)}, {11, AT(5, 0)},
+	{12, AT(6, 0)}, {3, AT(6, 1)}, {11, AT(7, 1)}, {11, AT(2, 4)}, {4, AT(2, 5)}, {4, AT(2, 6)}, {6, AT(2, 1)},
+	{1, AT(2, 0)}, {4, AT(2, 1)}, {2, AT(2, 2)}, {4, AT(2, 3)}, {6, AT(2, 7)}, {4, AT(2, 8)}, {4, AT(2, 9)},
+	{4, AT(2, 10)}, {4, AT(2, 11)}, {8, AT(2, 13)}, {4, AT(2, 14)}, {8, AT(1, 0)}, {12, AT(1, 3)}, {6, AT(3, 6)}, {5, 0},
+	{6, AT(4, 4)}, {1, AT(4, 9)}, {1, 0}, {15, AT(4, 4)}, {4, AT(4, 9)}, {3, 0}, {45, AT(2, 18)}, {3, AT(2, 19)}, {4, 0}
+#undef AT
+};
+
+static void page_follow(void *view, int param)
+{
+	enum { REST_MS = 300, SECTION = 1 << 5, SV_PAGES = 4, SV_PAGE_SIZE = 36 };	/* two knobs at once: not back and forth */
+	FEATURE_RAM static uint16_t moved_at;
+	const uint16_t now = Milliseconds::now();
+	int target = 0, first = 0;
+
+	for (const auto &run : knob_pages) {
+		first += run.after;
+		if (first > param)
+			break;
+		target = run.page;
+	}
+	const int section = target / SECTION, subpage = target % SECTION;
+	const bool there = at<int>(view, SV_PAGE_NUMBER) == section;
+
+	if (pages_still() || part_state[SEL_SKIP_NEXT_CC] || target == 0 || static_cast<uint16_t>(now - moved_at) < REST_MS ||
+	    (there && at<int>(at<void *>(view, SV_CHILD_PAGE), PAGE_SUBPAGE) == subpage))
+		return;
+	moved_at = now;
+	if (there) {
+		at<SectionPage *>(view, SV_CHILD_PAGE)->set_subpage(subpage);
+		return;
+	}
+	/* A section opens at the sub-page that it had. So this is no more work than a page button. */
+	at<int>(view, SV_PAGES + section * SV_PAGE_SIZE + PAGE_SUBPAGE) = subpage;
+	sound_view_select_page(view, section);
+}
+
 bool sound_view_event(SoundView *view, int code, int value, int type)
 {
+	if (type == UI_EVT_KNOB || type == UI_EVT_KNOB_HELD)
+		page_follow(view, code);
 	if (type == UI_EVT_ENCODER && code == ENC_PAGE && part_state[SEL_SHIFT_HELD])
 		return shift_page_step(view, value < 0 ? -1 : 1);
 	/* One sound or arrangement a detent. The panel multiplies quick detents by 4 or 8, and 1.11 ignored

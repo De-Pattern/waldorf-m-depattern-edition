@@ -36,4 +36,14 @@ console.log('all passed');
   assert.deepEqual(d.fx.slice(21), [0, -30, -15, -30, -15, -15, -15, 38, 46, 3, -23]);
   assert.deepEqual(C.converted({...t, kind: 'stock', fx: null}, 'dp').sound.fx.slice(28), [38, 46, 3, -23]);
   console.log('Tallent 1.4.0 passed'); }
-{const {tooOld}=await import('../src/device.mjs');for(const [v,w] of [['0.3.0-dp',true],['0.6.0-dp',true],['0.7.0-dp',false],['0.10.2-dp',false],['1.0.0-dp',false],['1.4.0',false],['',false]])assert.equal(tooOld({version:v}),w,v);assert.equal(tooOld(null),false);console.log('versions that take sounds: right');}
+{const {tooOld}=await import('../src/device.mjs');for(const [v,w] of [['0.3.0-dp','0.7.0'],['0.6.0-dp','0.7.0'],['0.7.0-dp',''],['0.10.2-dp',''],['1.0.0-dp',''],['1.4.0',''],['','']])assert.equal(tooOld({version:v}),w,v);assert.equal(tooOld(null),'');console.log('versions that take sounds: right');}
+
+{ // 0.12.0: a modulated symmetry makes the message longer
+  const sym = {...dp, fx: [7, ...dp.fx.slice(1), 4, 30, 0, -12]}, back = C.parse(C.toSlot(sym, 1, 0));
+  assert.equal(C.toSlot(sym, 1, 0).length, 584); assert.deepEqual(back.fx, sym.fx); assert.ok(C.symmetric(back)); assert.ok(!C.symmetric(dp));
+  assert.equal(C.parse(C.toSlot({...sym, fx: [...dp.fx, 0, 0, 0, 0]}, 1, 0)).fx.length, 32);
+  assert.ok(C.converted(sym, 'tallent').lost.includes('symmetry modulation')); assert.ok(C.converted(sym, 'stock').lost.includes('symmetry modulation'));
+  assert.deepEqual(C.converted(sym, 'dp').sound.fx, sym.fx);
+  const {tooOld} = await import('../src/device.mjs'); assert.equal(tooOld({version: '0.11.2-dp'}, [sym]), '0.12.0'); assert.equal(tooOld({version: '0.11.2-dp'}, [dp]), ''); assert.equal(tooOld({version: '0.12.0-dp'}, [sym]), '');
+  const m = new FakeM('dp', S), p = m.port(); await D.writeSlot(p, 'dp', sym, 2, 4); assert.deepEqual(m.bank(2)[4].fx, sym.fx);
+  console.log('symmetry passed'); }

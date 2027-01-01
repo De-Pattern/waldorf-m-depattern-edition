@@ -10,7 +10,7 @@ export class FakeM {
     if (b[4] === 0x60) return [Uint8Array.from([...HEAD, 0x61, this.multi, 0, 0, 0, this.firmware === 'stock' ? 0 : 8, 0, 0, EOX])];
     if (b[4] === 0x74) { const m = toSlot(this.bank(b[6])[b[7]], 0, 0); return [m]; }
     if (b[4] === 0x72) {
-      const max = {stock: 512, tallent: 558, dp: 576}[this.firmware];
+      const max = {stock: 512, tallent: 558, dp: /^0\.(\d|1[01])\./.test(this.version ?? '') ? 576 : 584}[this.firmware];
       if (!isDump(b) || b.length > max || (this.multi && b[5] !== 0x10)) { this.ignored++; return []; }
       const s = converted(parse(b), this.firmware).sound;
       if (b[5] === 0x10) this.edit = s; else this.bank(b[32])[b[33]] = s;

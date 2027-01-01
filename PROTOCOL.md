@@ -121,7 +121,10 @@ The seventh note takes the first place again. Each part counts its own notes. A 
 
 Parameters 259 to 269 (Depattern fw) are PUNCH (0 to 127), the curves VCA.ATK, VCA.DEC, VCF.ATK, VCF.DEC, WAV.CRV and FRE.CRV (−64 to 63), and
 source and amount for the Detune of oscillator 1 and 2. A dump that has them is 64 bytes longer than that of 1.11, with
-238 to 269 in order; it is sent when there is an effect or one of them is not 0. The dump with 42 bytes more, below, is
+238 to 269 in order; it is sent when there is an effect or one of them is not 0.
+Parameters 192 to 195 (from 0.12.0 on) are source and amount for the symmetry of LFO 1 and 2. If one of them is not 0, the dump is 72 bytes longer than
+that of 1.11 and has them after 269; at their places as 192 to 195 it has zeros. In a bank file their four bytes follow the 32 of the others, and then the
+complement of (those four bytes as a word XOR the check in front). The dump with 42 bytes more, below, is
 still taken, and its effect is converted. So is that of
 the Tallent Edition 1.4.0 with 46 bytes more, whose two curves and Detune modulation (192 to 195) are converted too. Effect types:
 1 Trap (Carter up to 0.7.0), 2 Grains, 3 Hall, 6 VocKeys, 7 Water. Up to 0.6.0, 4 was a Vocoder and 5 a Water with bubbles. A dump with one of them is
@@ -216,7 +219,7 @@ As **Controls Send** selects:
 
 ## NRPN
 
-NRPN reaches every sound parameter, 0 to 269, in every enabled part on the MIDI channel. **Control Receive** has to be
+NRPN reaches every sound parameter, 0 to 269 (192 to 195 are the modulation of the symmetry), in every enabled part on the MIDI channel. **Control Receive** has to be
 on.
 
 | Controller | Meaning |

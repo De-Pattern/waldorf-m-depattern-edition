@@ -1,10 +1,9 @@
 # What Depattern fw adds and changes
 
-Version 0.11.2, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Version 0.12.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
 Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
-![The new pages in the Wine display color](images/screens-wine.png)
 
 ![Maroon, as the display gets it](images/screens-maroon.png)
 
@@ -19,7 +18,7 @@ Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except
   envelope, or a time of the Free envelope before its release, sets the curve of that whole envelope. Sustain and release stay as
   they are. It works on the encoders below the display, and on the envelope dials.
 - **A level for every sample.** 1.11 moves the amplifiers every 3.2 ms, and a fast decay loses its peak in that time. A sound with
-  PUNCH or a curve of the VCA has a smooth level in each sample, and its whole peak. This comes from the Tallent Edition 1.4.0.
+  PUNCH or a curve of the VCA has a smooth level in each sample, and its whole peak. This comes from the Tallent Edition 1.4.1.
   A sound without them is as in 1.11, bit for bit.
 - **The pictures tell the truth.** PUNCH and the curves show as you turn them, at the envelope that they bend. A looping Wave or Free
   envelope shows once, with a bar below the part that repeats, and no longer as several copies.
@@ -27,6 +26,8 @@ Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except
 ## Modulation
 
 - **Detune as a destination** (OSC>DetuneMod): a source and an amount for each oscillator, up to a semitone each way.
+- **LFO symmetry as a destination** (LFO>SymmetryMod): a source and an amount for LFO 1 and LFO 2. A full amount goes the whole way of the
+  knob, and the modulation stops at its ends.
 - **MODCTR starts at MAX**. On every dial that chooses a modulation source or control, MAX comes right after Off.
 
 ## Effects
@@ -76,15 +77,19 @@ On the Warp pages of WAV, after FM Noise, with AMOUNT, MODSRC and MODAMT as the 
 
 ## Display and versions
 
-- **Display Color** (System page S6): Blue as in 1.11, Wine, Amber, Maroon or Teal. The M keeps it by itself, two to three seconds after the last touch.
-  Maroon and Teal draw grain and a shadow of pixels behind boxes. An older version shows Maroon in the place of Teal.
-- **Animations** (System page S6): On or Off. The M keeps it by itself.
+- **Display Color** (System page S6): Blue as in 1.11, Red, Amber, Maroon or Teal. The M keeps it by itself, two to three seconds after the last touch.
+  Red glows like the trace of an oscilloscope and draws shapes as outlines. Maroon and Teal draw grain and a shadow of pixels behind boxes. An older version shows Wine in the place of Red, and before 0.10.0 Maroon in the place of Teal.
+
+  ![Red, as the display gets it](images/screens-red.png)
+- **The page follows the knob.** A knob or dial opens the page with its parameter, with Shift too. MIDI leaves the page alone. With two knobs at
+  once the page changes at most three times a second.
+- **Screen Follows** (System page S6, Animations up to 0.11.2): All, Off, Knobs (pages only) or Notes (moving pictures only). The M keeps it by itself.
   - A mark runs along an envelope from the last note of the part on the display, to its sustain or through its loop, and through the release. Modulation of
     the times is not in it.
-  - The pictures of warps follow LFO 1, LFO 2 and the four envelopes as sources, those of effects the four envelopes. Other sources do not show.
+  - The pictures of effects follow the four envelopes as sources. LFOs and other sources do not show, and the pictures of warps show the dial alone.
   - The wavetable pages stand still.
-- **The version** shows on the start screen (`Depattern 0.11.2`) and in the first line of the System pages
-  (`1.11-Depattern-0.11.2`). The librarian shows it when it connects.
+- **The version** shows on the start screen (`Depattern 0.12.0`) and in the first line of the System pages
+  (`1.11-Depattern-0.12.0`). The librarian shows it when it connects.
 
 ## M Librarian
 

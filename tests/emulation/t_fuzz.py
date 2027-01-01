@@ -1,6 +1,7 @@
 from t_fx import *
 import random
 MS=lambda d:d.sym['mod_sources']
+import os;END=0x08000000+os.path.getsize('dsp_new.bin')      # the image
 def fx(seed,blocks=4200):
     rnd=random.Random(seed);d=new();u=d.u;ps=d.sym['effect_param_set(unsigned int, unsigned int, signed char)']
     d.call(d.sym['effect_voices_set(unsigned int, bool)'],0,1);d.wf(0x20039680,65535.0);BL=0x2000a000
@@ -10,7 +11,7 @@ def fx(seed,blocks=4200):
     def w(uc,acc,a,n,v,x):
         if not any(s<=a and a+n<=s+l for s,l in ok):bad.append((hex(a),hex(uc.reg_read(UC_ARM_REG_PC))))
     def rdh(uc,acc,a,n,v,x):
-        if not(a<0x10000 or 0x08000000<=a<0x080c0000 or 0x20000000<=a<0x20040000):bad.append(('read',hex(a)))
+        if not(a<0x10000 or 0x08000000<=a<END or 0x20000000<=a<0x20040000):bad.append(('read',hex(a)))
     typ=0;mx=0;stuck=0;src=[]
     d.call(d.sym['mod_sources_init()'] if 'mod_sources_init()' in d.sym else d.sym['mod_sources_init'])
     for i in range(1,39):

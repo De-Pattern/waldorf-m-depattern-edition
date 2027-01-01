@@ -1,6 +1,7 @@
 /* The shadow frame: one palette index per pixel, 16 x 16 pixel tiles marked when drawn, and the flush
    that sends a marked tile only when its pixels differ from what it last sent. A widget that clears its
    rectangle and draws the same text again sends nothing; one that changes sends its final pixels once. */
+#include <stdlib.h>
 #include <string.h>
 #include "feature.h"
 #include "hash_word.h"
@@ -25,6 +26,8 @@ enum {
 	COLORS_MAX = PALETTE_SIZE - 4,
 	STYLE_SHADOW = COLORS_MAX, STYLE_GROUND, STYLE_AREA, STYLE_CELL,
 	SHADOW_NEAR = 2, SHADOW_FAR = 4,	/* pixels to the right and down */
+	KEPT_ROWS = 8,
+	GLOW = 2,			/* pixels to all sides */
 	RECENT_COLORS = 32,		/* a power of 2 */
 	/* Rows above .bss (the linker script checks the room); the rest come from the FreeRTOS heap. No tile lies in both. */
 	TOP_ROWS = 12 * TILE,
@@ -91,58 +94,77 @@ static constexpr uint16_t lcd_rgb(unsigned red, unsigned green, unsigned blue)
 	return blue >> 3 << 11 | green >> 2 << 5 | red >> 3;
 }
 
-/* The displays with grain and a shadow of pixels: Maroon, and the same in other colours. */
+/* The displays with grain: Red, where lines and text glow on the black around them like the trace of an oscilloscope and areas are only
+   outlines, and Maroon and Teal with a shadow of pixels behind boxes. */
 struct GrainColors {
-	uint16_t area, cell, text, bright, dark, inactive;
+	uint16_t area, cell, text, bright, dark, inactive, rule;
 	uint16_t shadow, ground_grain, area_grain, cell_grain;	/* in the order of the STYLE_ numbers */
 };
 static constexpr uint16_t GRAIN_GROUND = lcd_rgb(8, 8, 8);
-static constexpr GrainColors grain_colors[DISPLAY_COLORS - DISPLAY_MAROON] = {
+static constexpr GrainColors grain_colors[] = {
+	/* Red; the area is the outline of one */ {lcd_rgb(176, 28, 24), lcd_rgb(24, 20, 24), lcd_rgb(248, 52, 40), lcd_rgb(248, 120, 96), lcd_rgb(64, 4, 8), lcd_rgb(128, 116, 120),
+		lcd_rgb(112, 28, 24), lcd_rgb(72, 4, 8), lcd_rgb(16, 16, 16), lcd_rgb(176, 28, 24), lcd_rgb(40, 28, 32)},
 	/* Maroon */ {lcd_rgb(128, 44, 60), lcd_rgb(32, 28, 32), lcd_rgb(224, 184, 188), lcd_rgb(232, 88, 104), lcd_rgb(72, 24, 32), lcd_rgb(128, 116, 120),
-		lcd_rgb(112, 40, 52), lcd_rgb(24, 20, 24), lcd_rgb(144, 60, 76), lcd_rgb(48, 40, 48)},
+		COLOR_RULE, lcd_rgb(112, 40, 52), lcd_rgb(24, 20, 24), lcd_rgb(144, 60, 76), lcd_rgb(48, 40, 48)},
 	/* Teal */ {lcd_rgb(40, 92, 96), lcd_rgb(24, 32, 32), lcd_rgb(184, 220, 216), lcd_rgb(96, 208, 200), lcd_rgb(16, 48, 48), lcd_rgb(112, 124, 124),
-		lcd_rgb(32, 80, 80), lcd_rgb(16, 24, 24), lcd_rgb(56, 108, 112), lcd_rgb(40, 48, 48)},
+		COLOR_RULE, lcd_rgb(32, 80, 80), lcd_rgb(16, 24, 24), lcd_rgb(56, 108, 112), lcd_rgb(40, 48, 48)},
 };
 
 static bool grained_display()
 {
-	return display_color >= DISPLAY_MAROON;
+	return display_color >= DISPLAY_MAROON || display_color == DISPLAY_RED;
+}
+
+static bool glowing_display()
+{
+	return display_color == DISPLAY_RED;
 }
 
 static const GrainColors &grain_set()
 {
-	return grain_colors[display_color - DISPLAY_MAROON];
+	return grain_colors[glowing_display() ? 0 : display_color - DISPLAY_AMBER];
 }
 
 /* A colour of 1.11 as the LCD gets it. Grey, white and red stay, and what is more blue than red turns into the colour of
-   the display: Amber keeps the shades, Wine has one for the text and lines, one for the areas and one for the cells. Those with
-   grain have their own ground and cells, too, and no red. */
-static uint16_t in_display_color(uint32_t c)
+   the display: Amber keeps the shades. Those with
+   grain have their own ground and cells, too. i: its index, which gets its kind of grain; what only glows has none, its own index. */
+static uint16_t in_display_color(uint32_t c, unsigned i)
 {
 	enum { BLUE_SHIFT = 11, GREEN_SHIFT = 5, FIVE_BITS = 31, SIX_BITS = 63, GREY = 2, LIGHT = 40, AREA = 18 };
 	const uint32_t blue = c >> BLUE_SHIFT, green = c >> GREEN_SHIFT & SIX_BITS, red = c & FIVE_BITS;
 
 	if (grained_display()) {
 		const GrainColors &set = grain_set();
+		uint8_t &grain = frame.grained[i];
 		enum { DARK_RED = 9, RED_AREA = 14, BRIGHT_RED = 28 };
 
 		if (c == COLOR_BLACK)
 			return GRAIN_GROUND;
 		if (c == COLOR_INACTIVE)
 			return set.inactive;
-		if (blue > red + GREY)
-			return green >= LIGHT ? set.text : blue >= AREA ? set.area : set.cell;
-		if (red > blue + DARK_RED && green < DARK_RED)
-			return red >= BRIGHT_RED ? set.bright : red < RED_AREA ? set.dark : set.area;
-		return c;
+		if (c == COLOR_WHITE && glowing_display())
+			grain = i;
+		if (c == COLOR_RULE)
+			return set.rule;
+		const bool accent = blue > red + GREY, alarm = red > blue + DARK_RED && green < DARK_RED;
+
+		if (accent ? green >= LIGHT : alarm && red >= BRIGHT_RED) {
+			grain = glowing_display() ? i : 0;
+			return accent ? set.text : set.bright;
+		}
+		if (accent ? blue >= AREA : alarm && red >= RED_AREA) {
+			grain = STYLE_AREA;
+			return set.area;
+		}
+		if (accent) {
+			grain = STYLE_CELL;
+			return set.cell;
+		}
+		return alarm ? set.dark : c;
 	}
-	if (display_color == DISPLAY_WINE && c == COLOR_INACTIVE)
-		return lcd_rgb(184, 140, 146);
 	if (display_color == DISPLAY_BLUE || blue <= red + GREY)
 		return c;
-	if (display_color == DISPLAY_AMBER)
-		return red << BLUE_SHIFT | green << GREEN_SHIFT | blue;
-	return green >= LIGHT ? lcd_rgb(248, 112, 128) : blue >= AREA ? lcd_rgb(184, 28, 52) : lcd_rgb(56, 4, 14);
+	return red << BLUE_SHIFT | green << GREEN_SHIFT | blue;
 }
 
 void lcd_recolor()
@@ -151,12 +173,10 @@ void lcd_recolor()
 	frame.redraw_wanted = true;
 }
 
-static void color_show(unsigned i)
+__attribute__((noinline)) static void color_show(unsigned i)
 {
-	const uint16_t c = in_display_color(frame.palette[i]);
-
-	frame.shown[i] = c;
-	frame.grained[i] = !grained_display() ? 0 : c == grain_set().area ? STYLE_AREA : c == grain_set().cell ? STYLE_CELL : 0;
+	frame.grained[i] = 0;
+	frame.shown[i] = in_display_color(frame.palette[i], i);
 }
 
 /* The palette index of an RGB565 colour, added on first use. The UI uses a few dozen colours; past 152
@@ -208,13 +228,14 @@ static void mark(const Clip &r)
 	if (r.empty())
 		return;
 	/* A shadow can lie in the next tile. */
-	const int more = grained_display() ? SHADOW_FAR : 0;
+	const int more = grained_display() ? SHADOW_FAR : 0, before = glowing_display() ? GLOW : 0;
+	const int left = r.x0 > before ? r.x0 - before : 0, above = r.y0 > before ? r.y0 - before : 0;
 	const int right = r.x1 + more < FRAME_WIDTH ? r.x1 + more : FRAME_WIDTH;
 	const int below = r.y1 + more < FRAME_HEIGHT ? r.y1 + more : FRAME_HEIGHT;
-	uint32_t tiles = (2u << (right - 1) / TILE) - (1u << r.x0 / TILE);
+	uint32_t tiles = (2u << (right - 1) / TILE) - (1u << left / TILE);
 	bool screen = in_screen_task();
 
-	for (int ty = r.y0 / TILE; ty <= (below - 1) / TILE; ty++) {
+	for (int ty = above / TILE; ty <= (below - 1) / TILE; ty++) {
 		if (screen)
 			frame.dirty_screen[ty] |= tiles;
 		else
@@ -532,11 +553,13 @@ void screen_task_run()
 FOR_SPEED static bool tile_changed(int ty, int tx)
 {
 	uint32_t hash = HASH_START;
-	/* With grain a tile also shows the shadow of what lies above and to the left of it. */
+	/* With grain a tile also shows the shadow of what lies above and to the left of it, or the glow of all around it. */
+	const bool glows = glowing_display();
 	const int margin = grained_display() ? SHADOW_FAR : 0, y = ty * TILE;
-	const int x = tx != 0 ? tx * TILE - margin : 0, end = (tx + 1) * TILE;
+	const int x = tx != 0 ? tx * TILE - margin : 0, end = (tx + 1) * TILE + (glows && tx != TILES_X - 1 ? WORD_PIXELS : 0);
+	const int last = y + TILE + (glows && ty != TILES_Y - 1 ? GLOW : 0);
 
-	for (int row = ty != 0 ? y - margin : 0; row < y + TILE; row++) {
+	for (int row = ty != 0 ? y - margin : 0; row < last; row++) {
 		const uint32_t *w = reinterpret_cast<const uint32_t *>(frame_row(row) + x);
 
 		for (int at = x; at < end; at += WORD_PIXELS)
@@ -603,6 +626,81 @@ static void take_bus(bool screen)
 	frame.bus_wanted = false;
 }
 
+/* What is lit in Red, as bits: bit 0 is four pixels left of the tile at x, the last one four right of it. */
+FOR_SPEED __attribute__((noinline)) static uint32_t lit_bits(int x, int y)
+{
+	if (static_cast<unsigned>(y) >= FRAME_HEIGHT)
+		return 0;
+	const int from = x != 0 ? 0 : WORD_PIXELS, to = x != FRAME_WIDTH - TILE ? TILE + 2 * WORD_PIXELS : TILE + WORD_PIXELS;
+	const uint8_t *p = frame_row(y) + x - WORD_PIXELS;
+	uint32_t bits = 0;
+
+	for (int at = from; at < to; at += WORD_PIXELS) {
+		uint32_t pixels;
+
+		memcpy(&pixels, p + at, sizeof pixels);
+		if (pixels == (pixels & 0xff) * 0x01010101) {
+			if (frame.grained[pixels & 0xff] - 1u < STYLE_AREA)
+				bits |= 15u << at;
+			continue;
+		}
+		for (int k = at; pixels != 0; pixels >>= 8, k++)
+			if (frame.grained[pixels & 0xff] - 1u < STYLE_AREA)	/* not the cells */
+				bits |= 1u << k;
+	}
+	return bits;
+}
+
+/* The lower half: the black pixels of a tile that light falls on, all beside what is lit and every second one a pixel further. The upper
+   half: what has something lit on all four sides, which is the inside of an area. */
+static inline uint32_t light(const uint32_t (*bits)[TILES_X], unsigned y)
+{
+	const uint32_t odd = 0xaaaaaaaa, second = y % 2 != 0 ? odd : odd >> 1, here = *bits[y % KEPT_ROWS];
+	const uint32_t above = *bits[(y - 1) % KEPT_ROWS], below = *bits[(y + 1) % KEPT_ROWS], beside = above | below;
+	const uint32_t far = here << 2 | here >> 2 | beside << 1 | beside >> 1 | *bits[(y - 2) % KEPT_ROWS] | *bits[(y + 2) % KEPT_ROWS];
+
+	return ((here << 1 | here >> 1 | beside | far & second) >> WORD_PIXELS & 0xffff) | (here << 1 & here >> 1 & above & below) >> WORD_PIXELS << TILE;
+}
+
+/* 16 pixels of Red: grain on the ground and the cells, the glow on black, and of an area only its edge. Four pixels at a time where they
+   are alike. lit: see light(). */
+FOR_SPEED static void glow_row(int x, int y, uint32_t lit, uint8_t *out)
+{
+	const uint8_t *p = frame_row(y) + x;
+	const uint32_t noise = hash_word(hash_word(HASH_START, y), x), ones = 0x01010101;
+
+	for (int i = 0; i < TILE; i += WORD_PIXELS, lit >>= WORD_PIXELS) {
+		uint32_t pixels, word;
+		const uint32_t grain = noise >> i / 2 & (noise >> i / 2 << 7 | noise >> 25) & ones;	/* in a quarter of the bytes a 1 */
+
+		memcpy(&pixels, p + i, sizeof pixels);
+		const uint32_t first = pixels & 0xff, over = frame.grained[first];
+		const bool alike = pixels == first * ones;
+
+		if (alike && (first == 0 ? (lit & 15) == 0 : over == STYLE_AREA && (~lit >> TILE & 15) == 0)) {
+			word = grain * STYLE_GROUND;
+		} else if (alike && first != 0 && over != STYLE_AREA) {
+			word = over != 0 ? pixels ^ grain * (first ^ over) : pixels;
+		} else {
+			word = 0;
+			for (int k = 0; k < WORD_PIXELS; k++) {
+				const int shift = 8 * k;
+				uint32_t index = pixels >> shift & 0xff;
+				const uint32_t style = frame.grained[index], ground = (grain >> shift & 1) * STYLE_GROUND;
+
+				if (index == 0)
+					index = lit >> k & 1 ? STYLE_SHADOW : ground;
+				else if (style == STYLE_AREA)
+					index = lit >> (TILE + k) & 1 ? ground : index;
+				else if (ground != 0 && style != 0)
+					index = style;
+				word |= index << shift;
+			}
+		}
+		memcpy(out + i, &word, sizeof word);
+	}
+}
+
 /* 16 pixels as the displays with grain show them: grain on the ground, the areas and the cells, and a shadow of pixels behind areas and cells:
    every second pixel close by, every fourth further out. The grain hangs on the place, so it stays still. Four pixels at a
    time where they are alike, which most are. */
@@ -662,16 +760,28 @@ FOR_SPEED static void send_tiles(int ty, int first, int count, bool screen)
 	lcd_set_window(&lcd, x, y, x + width - 1, y + TILE - 1);
 	send_command(LCD_CMD_RAMWR);
 	const uint8_t *p = frame_row(y) + x;
+	uint32_t bits[KEPT_ROWS][TILES_X];
 
-	for (int row = 0; row < TILE; row++, p += FRAME_WIDTH) {
+	const bool glows = glowing_display();
+
+	for (int row = glows ? -2 * GLOW : 0; row < TILE; row++) {
 		if (!grained_display()) {
 			pixels_send(p, p + width);
+			p += FRAME_WIDTH;
 			continue;
 		}
 		for (int at = 0; at < width; at += TILE) {
 			uint8_t styled[TILE + 1];	/* pixels_send reads one more */
+			const unsigned tile = at / TILE, ahead = y + row + GLOW;
 
-			style_row(x + at, y + row, styled);
+			if (glows)
+				bits[ahead % KEPT_ROWS][tile] = lit_bits(x + at, ahead);
+			if (row < 0)
+				continue;
+			if (glows)
+				glow_row(x + at, y + row, light(reinterpret_cast<const uint32_t (*)[TILES_X]>(&bits[0][tile]), y + row), styled);
+			else
+				style_row(x + at, y + row, styled);
 			pixels_send(styled, styled + TILE);
 		}
 	}

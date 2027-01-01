@@ -196,7 +196,7 @@ bool warp_picture_draw(MainView *view, int kind)
 	int oscillator = kind - GRAPH_WARP1;
 	const int16_t *params = part_records[part_state[k::SEL_PART]].params;
 	int mode = params[SP_WAVE1_WARP + oscillator];
-	int amount = moved_value(params, SP_WAVE1_METAPARAM + oscillator * (SP_WAVE2_METAPARAM - SP_WAVE1_METAPARAM), SP_WAVE1_METAPARAM + 1 + oscillator * (SP_WAVE2_METAPARAM - SP_WAVE1_METAPARAM));
+	int amount = params[SP_WAVE1_METAPARAM + oscillator * (SP_WAVE2_METAPARAM - SP_WAVE1_METAPARAM)];
 	int32_t a = law_amount(mode, amount);
 	int middle = view->y + MIDDLE, last = 0, last_plain = 0;
 	uint32_t random = 1;

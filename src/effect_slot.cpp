@@ -12,7 +12,7 @@ const EffectValues effect_defaults = {{EFFECT_OFF, 80, 90, EFFECT_CENTRE}};
 
 int param_like(int param)
 {
-	unsigned n = param - SP_EFFECT;
+	unsigned n = effect_index(param);
 
 	if (!is_effect_param(param))
 		return param;
@@ -52,16 +52,26 @@ int param_limited(int param, int value)
 /* 1.11 and the releases before this one write a slot with whatever was behind the last sound. The check belongs to the
    238 parameters too, so that the effect of another sound is not taken. */
 struct StoredEffect {
-	uint32_t check;
+	uint32_t check;		/* of the parameters up to 0.11.2, which reads these sounds too */
 	EffectValues effect;
+	uint32_t rest_check;	/* of the others: the word that they are, and the check */
 };
+
+static uint32_t rest_check_of(const StoredEffect &stored)
+{
+	static_assert(EFFECT_PARAMS - EFFECT_PARAMS_BEFORE == sizeof(uint32_t), "one word");
+	uint32_t rest;
+
+	memcpy(&rest, &stored.effect.v[EFFECT_PARAMS_BEFORE], sizeof rest);
+	return ~(rest ^ stored.check);
+}
 
 static StoredEffect &stored_effect(SoundSlot &slot)
 {
 	return *reinterpret_cast<StoredEffect *>(slot.unused);
 }
 
-static uint32_t check_of(const int16_t *params, const EffectValues &effect, int count = EFFECT_PARAMS)
+static uint32_t check_of(const int16_t *params, const int8_t *values, int count)
 {
 	enum { SEED = 5381, FACTOR = 33 };	/* the string hash of D. J. Bernstein */
 	uint32_t check = SEED;
@@ -69,7 +79,7 @@ static uint32_t check_of(const int16_t *params, const EffectValues &effect, int 
 	for (int i = 0; i < SOUND_PARAM_COUNT; i++)
 		check = check * FACTOR ^ static_cast<uint16_t>(params[i]);
 	for (int i = 0; i < count; i++)
-		check = check * FACTOR ^ static_cast<uint8_t>(effect.v[i]);
+		check = check * FACTOR ^ static_cast<uint8_t>(values[i]);
 	return check;
 }
 
@@ -155,11 +165,13 @@ void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &eff
 			return;
 		}
 	effect = stored.effect;
-	if (stored.check == check_of(params, effect)) {
+	if (stored.check == check_of(params, effect.v, EFFECT_PARAMS_BEFORE)) {
+		if (stored.rest_check != rest_check_of(stored))
+			memset(&effect.v[EFFECT_PARAMS_BEFORE], 0, EFFECT_PARAMS - EFFECT_PARAMS_BEFORE);
 		effect_from_before(effect);
 		return;
 	}
-	if (stored.check == check_of(params, effect, EFFECT_SLOT_PARAMS)) {
+	if (stored.check == check_of(params, effect.v, EFFECT_SLOT_PARAMS)) {
 		/* 1.4.0 has a check and two curves behind it. */
 		enum { CURVES_CHECK = 24, CURVES = 28, CURVE_COUNT = 2 };
 		EffectValues curves = {};
@@ -167,7 +179,7 @@ void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &eff
 
 		memcpy(&check, &effect.v[CURVES_CHECK], sizeof check);
 		memcpy(curves.v, &effect.v[CURVES], CURVE_COUNT);
-		if (check != check_of(params, curves, CURVE_COUNT))
+		if (check != check_of(params, curves.v, CURVE_COUNT))
 			curves = {};
 		effect_from_tallent(effect, params, curves.v[0], curves.v[1]);
 	} else {
@@ -177,7 +189,11 @@ void effect_read(const SoundSlot &slot, const int16_t *params, EffectValues &eff
 
 void effect_write(SoundSlot &slot, const int16_t *params, const EffectValues &effect)
 {
-	stored_effect(slot) = {check_of(params, effect), effect};
+	StoredEffect &stored = stored_effect(slot);
+
+	stored.check = check_of(params, effect.v, EFFECT_PARAMS_BEFORE);
+	stored.effect = effect;
+	stored.rest_check = rest_check_of(stored);
 }
 
 void effect_store(SoundIo *io, int bank, const SoundRecord *sound)
@@ -209,7 +225,7 @@ EffectValues effect_heard(const PartRecord &part)
 	EffectValues effect;
 
 	for (int i = 0; i < EFFECT_PARAMS; i++)
-		effect.v[i] = part.params[SP_EFFECT + i];
+		effect.v[i] = part.params[effect_param(i)];
 	return effect;
 }
 
@@ -233,5 +249,5 @@ void effect_apply(PartRecord *part, const EffectValues &effect, int first)
 	if (first == 0)
 		effect_settings_forget();
 	for (int i = EFFECT_PARAMS - 1; i >= first; i--)
-		sound_set_param(part, SP_EFFECT + i, effect.v[i]);
+		sound_set_param(part, effect_param(i), effect.v[i]);
 }

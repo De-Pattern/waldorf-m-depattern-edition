@@ -1,6 +1,6 @@
 """Instructions from a page change to the last pixel on the LCD, by display color."""
 from lcd import *
-for C in(0,3):
+for C in(0,3,4):
     b=make2();watch(b);b.run(2500);b.starting=False;post(b,10,0,0);b.run(60)
     for _ in range(5):turn(b,PAGE,1,200)
     dial(b,12,6,30)

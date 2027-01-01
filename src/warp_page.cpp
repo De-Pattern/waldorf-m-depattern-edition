@@ -98,7 +98,7 @@ bool warp_param_text(const int *param, int value, char *out)
 const char *readout_section_label(const int *param)
 {
 	if (is_shape_param(*param))
-		return *param < SP_EFFECT + DETUNE1_MOD ? "ENV" : "OSC";
+		return *param < SP_EFFECT ? "LFO" : *param < SP_EFFECT + DETUNE1_MOD ? "ENV" : "OSC";
 	if (is_effect_param(*param))
 		return "FX";
 	if (slot_of(*param) == SLOT_NONE)

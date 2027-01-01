@@ -90,27 +90,30 @@ dialog.box{background:none;border:0;padding:0}dialog .in{display:block;padding:1
 <footer id="status-box" class="box"><span id="status" role="status"></span><progress id="bar" max="1" value="0" hidden></progress><button id="stop" hidden>Stop</button></footer>
 <dialog id="ask" class="box"><div class="in"><p></p><ul hidden></ul><input id="answer" hidden maxlength="25" aria-label="Answer"><div><button value="no">Cancel</button><button value="other" hidden></button><button value="yes" class="main"></button></div></div></dialog><input id="file" type="file" accept=".syx,.zip" multiple hidden><input id="card" type="file" webkitdirectory multiple hidden aria-label="SD card folder">
 <script type="module">
-const {HEAD, EOX, DUMP, SLOTS, BANKS, FIRMWARE, isDump, parse, nameOf, renamed, effectOf, shaped, detuned, converted, toSlot, toEdit, key, same, readSyx, placed} = (() => {
-// Waldorf M sounds: .syx files, the three lengths of a sound message, and conversion between the firmwares.
+const {HEAD, EOX, DUMP, SLOTS, BANKS, FIRMWARE, isDump, trimmed, parse, nameOf, renamed, effectOf, shaped, detuned, symmetric, emptied, converted, toSlot, toEdit, key, same, readSyx, placed} = (() => {
+// Waldorf M sounds: .syx files, the lengths of a sound message, and conversion between the firmwares.
 // Message layout from PROTOCOL.md of the Tallent Edition (MIT, Brandon Tallent) and of its De-Pattern fork.
 const HEAD = [0xf0, 0x3e, 0x30, 0x00], EOX = 0xf7, DUMP = 0x72;
 const STORED = 1, PART = 0x10, NAME_AT = 6, NAME_LEN = 25, BANK_AT = 32, SLOT_AT = 33, BIAS = 8192;
-const PLAIN = 512, FX_AT = PLAIN - 1, TALLENT_FX = 21, CURVED_FX = 23, DP_FX = 32;     // 23: Tallent Edition 1.4.0 with its two curves
+const PLAIN = 512, FX_AT = PLAIN - 1, TALLENT_FX = 21, CURVED_FX = 23, DP_FX = 32, DP_MORE = 36;     // 23: Tallent Edition 1.4.0 with its two curves; 36: from 0.12.0 on, if the symmetry of an LFO is modulated
 const DETUNE = 192, DETUNES = 4;       // parameters of 1.11 where Tallent 1.4.0 has its modulation of Detune
 const SLOTS = 128, BANKS = 16;
-const LENGTHS = {[PLAIN]: 0, [PLAIN + 2 * TALLENT_FX]: TALLENT_FX, [PLAIN + 2 * CURVED_FX]: CURVED_FX, [PLAIN + 2 * DP_FX]: DP_FX};
+const LENGTHS = {[PLAIN]: 0, [PLAIN + 2 * TALLENT_FX]: TALLENT_FX, [PLAIN + 2 * CURVED_FX]: CURVED_FX, [PLAIN + 2 * DP_FX]: DP_FX, [PLAIN + 2 * DP_MORE]: DP_MORE};
 const FIRMWARE = {stock: 'Waldorf 1.11', tallent: 'Tallent Edition', dp: 'Depattern fw'};
 const TYPES = {tallent: ['', 'Spiral', 'Crystal', 'Hall', 'Room'], dp: ['', 'Trap', 'Grains', 'Hall', 'VocKeys', 'Water', 'VocKeys', 'Water']};    // 4 and 5: a Vocoder and a Water of up to 0.6.0
 const HALL = 3, CARTER = 1, GRAINS = 2, FOURTH = 4, SHIFT = 4, DAMPING = 5, SHIFT_MOD = 15, DAMPING_MOD = 17, CENTRE = 64;
 
 const isDump = b => HEAD.every((x, i) => b[i] === x) && b[4] === DUMP && b.length in LENGTHS && b[b.length - 1] === EOX;
 
+// As the M sends it: the last four only if one of them is not 0.
+const trimmed = fx => fx.length === DP_MORE && fx.slice(DP_FX).every(v => v === 0) ? fx.slice(0, DP_FX) : fx;
+
 // A sound: base has the bytes of 1.11's message up to its F7, fx the parameters behind it (or null), kind whose they are.
 function parse(b) {
   if (!isDump(b)) return null;
   const count = LENGTHS[b.length];
-  return {base: Array.from(b.slice(0, FX_AT)), kind: count === DP_FX ? 'dp' : count ? 'tallent' : 'stock',
-    fx: count ? Array.from({length: count}, (_, i) => (b[FX_AT + 2 * i] | b[FX_AT + 1 + 2 * i] << 7) - BIAS) : null};
+  return {base: Array.from(b.slice(0, FX_AT)), kind: count >= DP_FX ? 'dp' : count ? 'tallent' : 'stock',
+    fx: count ? trimmed(Array.from({length: count}, (_, i) => (b[FX_AT + 2 * i] | b[FX_AT + 1 + 2 * i] << 7) - BIAS)) : null};
 }
 
 function nameOf(s) {
@@ -128,6 +131,8 @@ const effectOf = s => s.fx ? TYPES[s.kind][s.fx[0]] ?? '' : '';
 const newWarps = s => [190, 191].map(i => (s.base[36 + 2 * i] | s.base[37 + 2 * i] << 7) - BIAS).filter(mode => mode >= 18 && mode <= 20).map(mode => `the warp ${['Mask', 'PD', 'Cloud'][mode - 18]}`);
 const shaped = s => !!s.fx && s.fx.slice(TALLENT_FX, 28).some(v => v !== 0);
 const detuned = s => s.kind === 'dp' ? s.fx[29] !== 0 || s.fx[31] !== 0 : tallentDetune(s).some(v => v !== 0);
+
+const symmetric = s => s.kind === 'dp' && s.fx.length === DP_MORE;
 
 // What Tallent 1.4.0 has more, as ours: the same sums as in effect_slot.cpp of the firmware.
 const curve = c => Math.max(-64, Math.trunc(c > 0 ? c / 4 : c * 3 / 4));
@@ -148,8 +153,8 @@ function added(s) {
 }
 
 // A sound of up to 0.6.0 as 0.7.0 takes it: effect_from_before() of the firmware.
-function newer(s) {
-  const fx = s.fx?.slice();
+function newer(sound) {
+  const s = emptied(sound), fx = s.fx?.slice();
   if (fx?.[0] === 4) { fx[0] = 6; fx[1] = CENTRE; fx[DAMPING] = CENTRE; return {sound: {...s, fx}, lost: ['The Vocoder becomes VocKeys']}; }
   if (fx?.[0] === 5) { fx[0] = 7; fx[2] = CENTRE; fx[12] = 0; return {sound: {...s, fx}, lost: ['the bubbles of Water']}; }
   return {sound: s, lost: []};
@@ -162,6 +167,7 @@ function converted(s, to) {
     if (effectOf(s)) lost.push(effectOf(s));
     if (shaped(s)) lost.push('envelope curves');
     if (detuned(s)) lost.push('detune modulation');
+    if (symmetric(s)) lost.push('symmetry modulation');
     return {sound: {base: s.base, kind: 'stock', fx: null}, lost};
   }
   if (s.kind === to) return to === 'dp' ? newer(s) : {sound: s, lost};
@@ -180,6 +186,7 @@ function converted(s, to) {
   if (type >= FOURTH) { fx[0] = 0; lost.push(TYPES.dp[type]); }
   if (shaped(s)) lost.push('envelope curves');
   if (detuned(s)) lost.push('detune modulation');
+  if (symmetric(s)) lost.push('symmetry modulation');
   return {sound: fx[0] ? {...s, kind: to, fx} : {base: s.base, kind: 'stock', fx: null}, lost};
 }
 
@@ -223,7 +230,7 @@ function placed(list) {
   return slots.size === list.length ? list : list.map((x, slot) => ({...x, slot}));
 }
 
-return {HEAD, EOX, DUMP, SLOTS, BANKS, FIRMWARE, isDump, parse, nameOf, renamed, effectOf, shaped, detuned, converted, toSlot, toEdit, key, same, readSyx, placed};
+return {HEAD, EOX, DUMP, SLOTS, BANKS, FIRMWARE, isDump, trimmed, parse, nameOf, renamed, effectOf, shaped, detuned, symmetric, emptied, converted, toSlot, toEdit, key, same, readSyx, placed};
 })();
 const {identify, readSlot, readBank, tooOld, writeSlot, audition} = (() => {
 // The Waldorf M over USB MIDI. A port has send(bytes), receive(ms) for the next SysEx message or null, and now().
@@ -272,10 +279,12 @@ async function readBank(port, bank, progress = () => {}, stop = () => false) {
   return sounds;
 }
 
-// Up to 0.6.0 the effects had other numbers: the M would store another effect than the one shown, without a word.
-function tooOld(id) {
+// Up to 0.6.0 the effects had other numbers: the M would store another effect than the one shown, without a word. Before 0.12.0 it
+// takes no sound with a modulated symmetry. The version that it needs for these sounds, or ''.
+function tooOld(id, sounds = []) {
   const v = /^(\d+)\.(\d+)\.(\d+)-dp/.exec(id?.version ?? '');
-  return !!v && +v[1] === 0 && +v[2] < 7;
+  const least = sounds.some(symmetric) ? 12 : 7;
+  return v && +v[1] === 0 && +v[2] < least ? `0.${least}.0` : '';
 }
 
 // Stores one sound and reads it back. The M limits a value that is out of range: then it comes back the same each time,
@@ -372,7 +381,7 @@ const M_FILES = [
 const kindOf = name => M_FILES.find(f => f.name === name)?.kind ?? null;
 
 // ---- a sound bank as a file: 128 records of 1024 bytes
-const RECORD = 1024, PARAMS_AT = 64, PARAMS = 238, SENT = 237, FX_AT = PARAMS_AT + 2 * PARAMS, CURVES_AT = FX_AT + 28, NAME = 25, VALID_AT = 26, FILL = 0x7f;
+const RECORD = 1024, PARAMS_AT = 64, PARAMS = 238, SENT = 237, FX_AT = PARAMS_AT + 2 * PARAMS, CURVES_AT = FX_AT + 28, REST_AT = FX_AT + 36, NAME = 25, VALID_AT = 26, FILL = 0x7f;
 const START = 233, END = 234, SMOOTH = 237, BIAS = 8192;
 function checked(view, at, count, from = FX_AT + 4) {        // as check_of() of the firmware
   let c = 5381;
@@ -393,10 +402,13 @@ function readBankFile(bytes) {
     base[510] = FILL;
     const stored = view.getUint32(at + FX_AT, true), kind = stored === checked(view, at, 32) ? 'dp' : stored === checked(view, at, 21) ? 'tallent' : 'stock';
     const fx = kind === 'stock' ? null : Array.from({length: kind === 'dp' ? 32 : 21}, (_, i) => view.getInt8(at + FX_AT + 4 + i));
+    // From 0.12.0 on four more, with a check of their own: rest_check_of() of the firmware.
+    if (kind === 'dp' && view.getUint32(at + REST_AT + 4, true) === ~(view.getUint32(at + REST_AT, true) ^ stored) >>> 0 && view.getUint32(at + REST_AT, true)) fx.push(...[0, 1, 2, 3].map(i => view.getInt8(at + REST_AT + i)));
     // Tallent 1.4.0 has two curves behind it, with a check of their own.
     if (kind === 'tallent' && view.getUint32(at + CURVES_AT, true) === checked(view, at, 2, CURVES_AT + 4)) { const c = [0, 1].map(i => view.getInt8(at + CURVES_AT + 4 + i)); if (c[0] || c[1]) fx.push(...c); }
     const used = fx && (fx[0] !== 0 || fx.slice(21).some(v => v !== 0));
-    return {base, kind: used ? kind : 'stock', fx: used ? fx : null};
+    const sound = {base, kind: used ? kind : 'stock', fx: used ? fx : null};
+    return kind === 'dp' ? emptied(sound) : sound;
   });
 }
 
@@ -520,7 +532,7 @@ function travel(from, to) {
 }
 
 // ---- drawing
-const badge = s => [effectOf(s), shaped(s) ? 'Env' : '', detuned(s) ? 'Det' : ''].filter(Boolean).join(' ');
+const badge = s => [effectOf(s), shaped(s) ? 'Env' : '', detuned(s) ? 'Det' : '', symmetric(s) ? 'Sym' : ''].filter(Boolean).join(' ');
 const changed = i => { const {now, was} = banks[bank]; return now[i] && (!was || !same(now[i], was[i])); };
 function span(kind, text) { const e = document.createElement('span'); e.className = kind; e.textContent = text; return e; }
 const COLUMN = 32, slots = [], pad = n => String(n).padStart(3, '0');
@@ -772,7 +784,8 @@ $('write').onclick = async () => {
   await withM(async (port, progress) => {
     const id = await identify(port); if (!id) throw new Error('The M does not answer. Nothing was changed.');
     if (id.multi) throw new Error('The M is in Multi mode. Switch it to Single and try again.');
-    if (tooOld(id)) throw new Error(`Depattern fw ${id.version.replace('-dp', '')} has other effects. Update the M to 0.7.0 or newer first, then write. Nothing was changed.`);
+    const needed = tooOld(id, banks[n].now.filter(Boolean));
+    if (needed) throw new Error(`Depattern fw ${id.version.replace('-dp', '')} does not know all that is in these sounds. Update the M to ${needed} or newer first, then write. Nothing was changed.`);
     if (id.firmware !== firmware) { device = id; throw new Error('The M runs another firmware now. Look at the bank again, then write.'); }
     // The bank as it is now, so that the backup is what is really replaced.
     say(`Reading bank ${n} for a backup.`); $('stop').hidden = false; const before = await readBank(port, n, x => progress(x / 2), () => stopped); $('stop').hidden = true;
@@ -790,7 +803,8 @@ $('write').onclick = async () => {
 $('play').onclick = () => withM(async port => {
   const [x] = chosen(); if (!x) return;
   if (device.firmware === 'stock') throw new Error('Play needs Depattern fw or the Tallent Edition.');
-  if (tooOld(device)) return say('Update the M to Depattern fw 0.7.0 or newer to play sounds from here: older versions have other effects.', true);
+  const needed = tooOld(device, [x.sound]);
+  if (needed) return say(`Update the M to Depattern fw ${needed} or newer to play this sound from here: older versions do not know all that is in it.`, true);
   audition(port, device.firmware, x.sound); await port.receive(120);
   port.send([0x90, 48, 100]); await new Promise(resolve => setTimeout(resolve, 900)); port.send([0x80, 48, 0]); say(`${nameOf(x.sound)} is in the edit buffer. Nothing is stored.`);
 });

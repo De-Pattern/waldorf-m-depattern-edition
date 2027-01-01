@@ -30,7 +30,7 @@ firmware 1.11.
   envelope, or a time of the Free envelope before its release, sets the curve of that whole envelope. Sustain and release stay as
   they are. It works on the encoders below the display, and on the envelope dials.
 - **A level for every sample.** 1.11 moves the amplifiers every 3.2 ms, and a fast decay loses its peak in that time. A sound with
-  PUNCH or a curve of the VCA has a smooth level in each sample, and its whole peak. This comes from the Tallent Edition 1.4.0.
+  PUNCH or a curve of the VCA has a smooth level in each sample, and its whole peak. This comes from the Tallent Edition 1.4.1.
   A sound without them is as in 1.11, bit for bit.
 - **The pictures tell the truth.** PUNCH and the curves show as you turn them, at the envelope that they bend. A looping Wave or Free
   envelope shows once, with a bar below the part that repeats, and no longer as several copies.
@@ -46,6 +46,8 @@ The Tallent Edition has 17 warps for the waves of the Classic and Modern engines
 ### Modulation
 
 - **Detune is a destination** (OSC>DetuneMod): a source and an amount for each oscillator, up to a semitone each way.
+- **The symmetry of both LFOs is a destination** (LFO>SymmetryMod): a source and an amount each.
+- **The page follows the knob**: turn one and the display opens its page. System page S6, Screen Follows, turns that off.
 - **MODCTR starts at MAX**, and MAX comes right after Off on every dial that chooses a source or a control.
 
 ### Effects
@@ -63,9 +65,9 @@ from an emulator.
 
 ### Display
 
-- **Maroon**: graphite and maroon, with grain and a shadow of pixels, drawn on the M itself. **Teal** is the same in a deep pale teal. Or **Wine**, **Amber**, and the **Blue** of 1.11.
+- **Red**: glowing outlines like the trace of an oscilloscope. **Maroon**: graphite and maroon, with grain and a shadow of pixels, drawn on the M itself. **Teal** is the same in a deep pale teal. Or **Amber**, and the **Blue** of 1.11.
   Display Color is on the System page S6; the M keeps it by itself.
-- **The pictures move**: a mark runs along the envelopes, and the pictures of warps and effects follow the envelopes that modulate them (warps the LFOs too). System page S6 turns that off.
+- **The pictures move**: a mark runs along the envelopes, and the pictures of effects follow the envelopes that modulate them. System page S6 turns that off.
 - The version shows on the start screen, on the System pages and in the librarian.
 
 ### M Librarian
@@ -85,6 +87,7 @@ from an emulator.
 
 | Version | New |
 | --- | --- |
+| **0.12.0** | The page follows the knob. LFO symmetry is a modulation destination. Red in the place of Wine: glowing outlines. No click from volume 0, no zipper noise in curves |
 | **0.11.2** | Effect pictures stand still under an LFO |
 | **0.11.1** | Trap no longer rattles at a high WALK or with an LFO on TIME. No more mark on the LFO pages |
 | **0.11.0** | The granular warp Cloud. Pictures that move with the LFOs and envelopes |

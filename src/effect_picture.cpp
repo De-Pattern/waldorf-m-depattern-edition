@@ -167,9 +167,7 @@ static int octave_step(int columns, int semitones)
    follow LFOs: the host does not know exactly where they are. */
 int effect_moved(const int16_t *params, int knob)
 {
-	const int source = SP_EFFECT + (knob == 1 ? 7 : 7 + 2 * knob);
-
-	return params[source] < k::GRAPH_AMP_ENV ? params[SP_EFFECT + knob] : moved_value(params, SP_EFFECT + knob, source);
+	return moved_value(params, SP_EFFECT + knob, SP_EFFECT + (knob == 1 ? 7 : 7 + 2 * knob));
 }
 
 bool effect_picture_draw(MainView *view, int kind)

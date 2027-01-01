@@ -28,6 +28,8 @@ def maroon(o):
 def fields(o):
     r=re.findall(r'^0\.6\.0 type \d.*as wanted (\w+)$',o,re.M)
     if 'is kept as [3, 6, 7, 6, 7]' not in o:return 'a retired effect number stays in a sound'
+    for w in('a sound of 0.11.2 -> True','0.11.2 reads one of 0.12.0: True','round trip True'):
+        if w not in o:return 'missing: '+w
     return None if r==['True']*4 else f'conversion of old sounds: {r}'
 def install(o):
     m=re.search(r'power cuts: (\d+) installs.*?(\d+) end right; (\d+) cuts left',o)
@@ -65,6 +67,12 @@ def soak(o):
 def ratchet(o):
     m=re.search(r'^loudest clicks (\S+) dB',o,re.M)
     return 'no result' if not m else f'clicks at {m[1]} dB' if float(m[1])>-43 else None
+def redpage(o):
+    m=re.search(r'page complete after (\S+) ms \(mean (\S+)\) a knob shows after (\S+),.* None$',o,re.M)
+    return 'no result' if not m else f'page {m[1]} ms, mean {m[2]}, knob {m[3]}' if float(m[1])>44.2 or float(m[2])>39.7 or float(m[3])>8 else None
+def amps(o):
+    m=re.search(r'^steps of a late amplifier (\S+) dB, .*: \[(\d+), (\d+), (\d+), (\d+)\]$',o,re.M)
+    return 'no result' if not m else f'steps {m[1]} dB, open {m.groups()[1:]}' if float(m[1])>-51 or len(set(m.groups()[1:]))>1 else None
 #   name: command, verdict, what it catches, what it cannot see
 C={
 'bit':(['t_bit.py'],has(r'^samples equal True gains equal True'),'any change of the plain sound against 1.3.0','sounds that use new features'),
@@ -75,8 +83,9 @@ C={
 'steady':(['t_vocal.py'],steady,'overtones of VocKeys that tremble','the rest of the chain'),
 'warps':(['t_warp.py'],warps,'Mask, PD and Cloud: cost, false tones, level, faults in random use','the older warps, taste'),
 'warppage':(['t_warppage.py'],has(r"^names \['FM Noise', 'Mask', 'PD', 'Cloud', 'Cloud'\]",r'^amounts that leave the picture as it is: \[\]',r'^dead None'),'a wrong name or picture on the warp page','the real panel'),
-'moving':(['t_moving.py'],has(r'^LFO page stands still True envelope moves True nothing drawn at rest True',r'^no trace of the mark: True',r'no later: True$',r'^warp under an LFO: pictures [1-9]\d* still 0$',r'only for the envelope: True$',r'^ok None'),'moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait','how smooth it looks, exact times of a real M'),
+'moving':(['t_moving.py'],has(r'^LFO page stands still True envelope moves True nothing drawn at rest True',r'^no trace of the mark: True',r'no later: True$',r'^warp under an LFO: pictures 0 still 0$',r'only for the envelope: True$',r'^ok None'),'moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait','how smooth it looks, exact times of a real M'),
 'feel':(['t_feel.py'],has(r'^feels like the official firmware: True'),'notes, knobs or pages slower than on the official 1.11, lost turns, a stack that runs full','the DSP side, MIDI over real wires'),
+'redpage':(['t_redpage.py','1'],redpage,'pages in Red that take longer than on the official 1.11, a knob that shows late','the real panel'),
 'soak':(['t_soak.py','25'],soak,'late or lost notes, a stop, lost memory in random playing and editing with moving pictures','hours of use'),
 'arp':(['t_arp.py'],has(r'^arp plays: True dead None'),'an arpeggiator that stays silent or stumbles: every mode, its own clock, one from outside that stops or goes away','the keys of a real keyboard'),
 'ratchet':(['t_ratchet.py'],ratchet,'Trap: clicks when it walks or when a setting is moved by an LFO','how it sounds'),
@@ -93,8 +102,12 @@ C={
 'updown':(['t_updown.py'],has(r'1\.3\.0 first start faults None',r'^upgrade: .*dead None',r'^downgrade dead None',r'^after a restart dead None'),'a start with old or newer storage that hangs','a real, worn flash chip'),
 'recall':(['t_recall3.py'],has(r"^bank kept b'Init Random RAM",r'^recall dead None'),'sounds lost over a restart','the same'),
 'sysex':(['t_sysex.py'],has(r'^equal 32 different 0',r'^Tallent 1\.4\.0: equal 40 different 0',r'^kept settings gone with another sound: True'),'sounds that change on the way from or to the librarian','a slow or broken USB link'),
-'fields':(['t_page.py'],fields,'old Vocoder and Water sounds that are converted wrongly','-'),
+'fields':(['t_page.py'],fields,'old sounds that are converted wrongly, sounds that an older version cannot read','-'),
+'follow':(['t_follow.py'],has(r'^tried (1\d\d|[2-9]\d\d) ',r'^wrong pages: \[\]$',r'^MIDI leaves the page True Off and Notes leave it \[True, True\] All and Knobs follow \[True, True\]',r"no later than with a button and the knob itself: True calm: True$",r'^symmetry page: .*the same: True$',r'^ok None'),'a knob that opens the wrong page, a page that jumps with MIDI or between two knobs, notes that wait for it','how it feels'),
+'symmetry':(['t_symmetry.py'],has(r'^symmetry True$'),'an LFO symmetry that modulation moves past its ends or for the wrong LFO','how it sounds'),
 'host':(['t_host.py'],has(r'^every source once: True'),'a modulation source missing on the dials','-'),
+'red':(['t_maroon.py','1'],maroon,'any wrong pixel on seven pages in Red, its glow and its outlines','the other pages, the look of the real panel'),
+'amps':(['t_zipper.py'],amps,'steps of the amplifiers in a bent envelope, amplifiers of an effect that close at volume 0 and open with a click','the real amplifiers'),
 'maroon':(['t_maroon.py','3'],maroon,'any wrong pixel on seven pages','the other pages, the look of the real panel'),
 'teal':(['t_maroon.py','4'],maroon,'the same in Teal','the same'),
 'colour0':(['t_maroon.py','0'],has(r'^ok None$'),'a crash with the stock colours','-'),
@@ -117,7 +130,7 @@ if __name__=='__main__':
         for f in('/tmp/emit.json','/tmp/emit14.json'):
             if os.path.exists(f):os.remove(f)
         subprocess.run(['node','test/emit.mjs'],cwd=TE+'/librarian',check=True)
-    slow=['feel','soak','ratchet','arp','install','bit60','warps','load','cost','fuzz'];want.sort(key=lambda n:slow.index(n) if n in slow else 99)
+    slow=['feel','redpage','soak','ratchet','arp','install','bit60','warps','load','cost','fuzz'];want.sort(key=lambda n:slow.index(n) if n in slow else 99)
     with ThreadPoolExecutor(int(os.environ.get('J','2'))) as x:r=dict(x.map(one,want))
     if sums()!=before:sys.exit('FAIL  the images changed during the checks')
     bad=[n for n in r if r[n]];v=open(TE+'/VERSION').read().strip()
