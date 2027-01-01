@@ -232,7 +232,7 @@ function placed(list) {
 
 return {HEAD, EOX, DUMP, SLOTS, BANKS, FIRMWARE, isDump, trimmed, parse, nameOf, renamed, effectOf, shaped, detuned, symmetric, emptied, converted, toSlot, toEdit, key, same, readSyx, placed};
 })();
-const {identify, load, readSlot, readBank, tooOld, writeSlot, audition} = (() => {
+const {identify, dspLoad, readSlot, readBank, tooOld, writeSlot, audition} = (() => {
 // The Waldorf M over USB MIDI. A port has send(bytes), receive(ms) for the next SysEx message or null, and now().
 // The way of asking and of checking what was stored follows sounds.mjs of the Tallent Edition (MIT, Brandon Tallent).
 
@@ -265,7 +265,7 @@ async function identify(port) {
 
 // How busy the sound processors are since the last time they were asked: mean and longest block in percent of the time there is, and how
 // many blocks were late. null: the firmware does not know the question (before 0.12.1).
-async function load(port) {
+async function dspLoad(port) {
   const reply = await ask(port, [...OURS, VERSIONS, 2, EOX], b => starts(b, [...OURS, VERSIONS_REPLY]), 2);
   if (!reply) return null;
   const all = String.fromCharCode(...reply.slice(5, -1)).split('\0').slice(0, reply[4]).map(t => /^(\d+) (\d+) (\d+)$/.exec(t.trim())).filter(Boolean);
@@ -311,7 +311,7 @@ async function writeSlot(port, firmware, sound, bank, slot) {
 }
 const audition = (port, firmware, sound) => port.send(toEdit(converted(sound, firmware).sound));
 
-return {identify, load, readSlot, readBank, tooOld, writeSlot, audition};
+return {identify, dspLoad, readSlot, readBank, tooOld, writeSlot, audition};
 })();
 const {BANK_FILE, crc32, lookFile, readFile, writeFile, M_FILES, kindOf, readBankFile} = (() => {
 // Files of the M over USB (commands 15 to 1A of PROTOCOL.md), and its sound banks as they lie in a file.
@@ -812,10 +812,10 @@ $('write').onclick = async () => {
 // Ten seconds of the load while somebody plays.
 $('load').onclick = () => withM(async (port, progress) => {
   const most = []; stopped = false; $('stop').hidden = false;
-  if (!await load(port)) throw new Error('This needs Depattern fw 0.12.1 or newer on the M.');
+  if (!await dspLoad(port)) throw new Error('This needs Depattern fw 0.12.1 or newer on the M.');
   for (let n = 1; n <= 10 && !stopped; n++) {
     await new Promise(resolve => setTimeout(resolve, 1000));
-    const now = await load(port); if (!now) throw new Error('The M stopped answering.');
+    const now = await dspLoad(port); if (!now) throw new Error('The M stopped answering.');
     now.forEach((d, i) => { most[i] ??= {longest: 0, late: 0}; most[i].longest = Math.max(most[i].longest, d.longest); most[i].late += d.late; });
     progress(n / 10); say(`Play the M now. ${now.map((d, i) => `Sound processor ${i + 1}: ${d.mean} %, longest block ${d.longest} %`).join('. ')}.`);
   }

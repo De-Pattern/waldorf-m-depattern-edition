@@ -30,7 +30,7 @@ export async function identify(port) {
 
 // How busy the sound processors are since the last time they were asked: mean and longest block in percent of the time there is, and how
 // many blocks were late. null: the firmware does not know the question (before 0.12.1).
-export async function load(port) {
+export async function dspLoad(port) {
   const reply = await ask(port, [...OURS, VERSIONS, 2, EOX], b => starts(b, [...OURS, VERSIONS_REPLY]), 2);
   if (!reply) return null;
   const all = String.fromCharCode(...reply.slice(5, -1)).split('\0').slice(0, reply[4]).map(t => /^(\d+) (\d+) (\d+)$/.exec(t.trim())).filter(Boolean);

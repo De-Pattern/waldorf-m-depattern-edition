@@ -48,4 +48,4 @@ console.log('all passed');
   const m = new FakeM('dp', S), p = m.port(); await D.writeSlot(p, 'dp', sym, 2, 4); assert.deepEqual(m.bank(2)[4].fx, sym.fx);
   console.log('symmetry passed'); }
 { const m = new FakeM('dp', S, {load: true}), old = new FakeM('dp', S);
-  assert.deepEqual(await D.load(m.port()), [{mean: 61, longest: 83, late: 0}, {mean: 58, longest: 102, late: 3}]); assert.equal(await D.load(old.port()), null); console.log('load passed'); }
+  assert.deepEqual(await D.dspLoad(m.port()), [{mean: 61, longest: 83, late: 0}, {mean: 58, longest: 102, late: 3}]); assert.equal(await D.dspLoad(old.port()), null); console.log('load passed'); }

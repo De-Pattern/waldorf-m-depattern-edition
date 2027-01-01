@@ -1,5 +1,5 @@
 import {BANKS, FIRMWARE, SLOTS, converted, detuned, effectOf, nameOf, placed, readSyx, renamed, same, shaped, symmetric, toSlot} from './core.mjs';
-import {audition, identify, load, readBank, tooOld, writeSlot} from './device.mjs';
+import {audition, dspLoad, identify, readBank, tooOld, writeSlot} from './device.mjs';
 import {BANK_FILE, M_FILES, crc32, kindOf, lookFile, readBankFile, readFile, writeFile} from './files.mjs';
 import {ZipWriter, openZip} from './zip.mjs';
 const $ = id => document.getElementById(id);
@@ -333,10 +333,10 @@ $('write').onclick = async () => {
 // Ten seconds of the load while somebody plays.
 $('load').onclick = () => withM(async (port, progress) => {
   const most = []; stopped = false; $('stop').hidden = false;
-  if (!await load(port)) throw new Error('This needs Depattern fw 0.12.1 or newer on the M.');
+  if (!await dspLoad(port)) throw new Error('This needs Depattern fw 0.12.1 or newer on the M.');
   for (let n = 1; n <= 10 && !stopped; n++) {
     await new Promise(resolve => setTimeout(resolve, 1000));
-    const now = await load(port); if (!now) throw new Error('The M stopped answering.');
+    const now = await dspLoad(port); if (!now) throw new Error('The M stopped answering.');
     now.forEach((d, i) => { most[i] ??= {longest: 0, late: 0}; most[i].longest = Math.max(most[i].longest, d.longest); most[i].late += d.late; });
     progress(n / 10); say(`Play the M now. ${now.map((d, i) => `Sound processor ${i + 1}: ${d.mean} %, longest block ${d.longest} %`).join('. ')}.`);
   }

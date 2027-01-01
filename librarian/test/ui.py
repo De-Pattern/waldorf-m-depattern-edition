@@ -18,6 +18,7 @@ with sync_playwright() as w:
     slot(7).dblclick();p.fill('#answer','My Bass');p.click('#ask .main');print(slot(7).inner_text().split('\n'),p.inner_text('#write'))
     p.keyboard.press('Control+z');assert 'My Bass' not in slot(7).inner_text();p.keyboard.press('Control+y');assert 'My Bass' in slot(7).inner_text()
     p.click('#play');wait(p,'edit buffer');print(p.evaluate('[nameOf(M.edit),notes.length]'))
+    p.evaluate('M.load=true');p.click('#load');wait(p,'Play the M now');p.screenshot(path='/tmp/a4.png');wait(p,'block');p.wait_for_function('()=>/late|none/.test(document.getElementById("status").textContent)',timeout=60000);print('load:',st(p));p.evaluate('M.load=false')
     p.wait_for_timeout(500);p.screenshot(path='/tmp/a1.png')
     p.click('#write');p.wait_for_selector('#ask[open]',timeout=60000);p.screenshot(path='/tmp/a2.png')
     with p.expect_download() as d:p.click('#ask .main')
