@@ -7,6 +7,7 @@ def make(image='host_new.bin',elf='/home/claude/m/te/build/host/patch.elf',**k):
     def link(s):
         f=bytes(s.u.mem_read(s.u.reg_read(UC_ARM_REG_R0),4));d=s.u.reg_read(UC_ARM_REG_R1);s.frames.append((d,f))
         if d!=0:return
+        if f[0]==43 and not b.starting:say(s,b'\x15',.3)      # asked whether it takes blocks: single frames, please
         if f[0]==19 and s.route==0:say(s,b'DEADBEEF\n')
         if f[0]==17 and s.route==0 and b.starting and f[2] in(15,16,17,18,19,20,21,22,23,24,25):say(s,b'0111')
     def route(s):
@@ -17,7 +18,7 @@ def make(image='host_new.bin',elf='/home/claude/m/te/build/host/patch.elf',**k):
         while s.later and s.later[0][0]<=s.ms():
             for c in s.later.pop(0)[1]:
                 buf,cap,rd,wr,n=struct.unpack('<5I',s.u.mem_read(RX+4,20))
-                s.u.mem_write(buf+wr,bytes([c]));s.u.mem_write(RX+16,struct.pack('<2I',(wr+1)%cap,n+1))
+                s.u.mem_write(buf+wr,bytes([c]));s.u.mem_write(RX+16,struct.pack('<2I',(wr+1)%cap,n+1&0xffffffff))
     b.step=step
     return b
 if __name__=='__main__':

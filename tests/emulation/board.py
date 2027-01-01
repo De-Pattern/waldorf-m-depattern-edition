@@ -49,7 +49,9 @@ class Board:
         if size!=4:
             o=s.reg.get(a&~3,0);sh=8*(a&3);m=((1<<8*size)-1)<<sh;v=(o&~m)|((v<<sh)&m)
         s.reg[a&~3]=v
-        if a==0xE000ED04 and v>>28&1:s.pend.add(14)
+        if a==0xE000ED04 and v>>28&1:
+            if s.LATE==1 and not s.again:s.again=True;u.emu_stop()      # the store runs again, by itself: the switch follows it at once
+            else:s.again=False;s.pend.add(14)
         if a==0xE000ED0C and v>>16==0x5fa and v&4:raise_=s.log.append('SYSRESETREQ');s.reset=True;u.emu_stop()
         if 0xE000E100<=a<0xE000E120:
             for b in range(32):
@@ -93,7 +95,7 @@ class Board:
         if n==2:s.svc=True;u.emu_stop()
         elif n==8:s.ret=u.reg_read(UC_ARM_REG_PC)|1;u.emu_stop()
         else:s.log.append(('intr',n,hex(u.reg_read(UC_ARM_REG_PC))));s.dead=('exception',n,hex(u.reg_read(UC_ARM_REG_PC)));u.emu_stop()
-    dead=None;step=None
+    dead=None;step=None;LATE=int(__import__('os').environ.get('LATE','37'));again=False      # instructions that a pending exception can come late; 1: as in the chip
     def inv(s,u,acc,a,n,v,x):s.dead=('bad access',acc,hex(a),'pc',hex(u.reg_read(UC_ARM_REG_PC)),'lr',hex(u.reg_read(UC_ARM_REG_LR)));return False
     def exc_ret(s,u,a,n,x):s.ret=a|1;u.emu_stop()
     # -- exceptions, by hand: the CPU stays in thread mode and only changes its stack
@@ -134,7 +136,7 @@ class Board:
         u=s.u;end=s.time+ms*s.msi;nexttick=(s.time//s.msi+1)*s.msi
         while s.time<end:
             s.svc=False;s.ret=None
-            n=chunk if not s.pend or s.active else 37
+            n=1 if s.again else (min(chunk,300) if s.LATE==1 else chunk) if not s.pend or s.active else s.LATE
             try:u.emu_start(s.pc|1,0xffffffff,count=n)
             except UcError as e:
                 if s.ret is None and not s.svc:raise Fault((str(e),s.dead,hex(u.reg_read(UC_ARM_REG_PC))))

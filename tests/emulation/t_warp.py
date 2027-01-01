@@ -86,5 +86,5 @@ if __name__=='__main__':
         for a in(16,64,127):
             w.set(CLOUD,a);w.blocks(20);x=w.blocks(300);r.append(20*np.log10(x.std()/r0))
             q=np.array([x[i:i+400].std() for i in range(0,len(x)-399,400)]);jump=float(abs(np.diff(x)).max()/x.std())
-        print('Cloud',('Classic','Modern')[e],'level %.1f to %.1f dB'%(min(r),max(r)),'silent stretches',int((q<.02*x.std()).sum()))
+        print('Cloud',('Classic','Modern')[e],'level %.1f to %.1f dB'%(min(r),max(r)),'silent stretches',int((q<.3*x.std()).sum()),'quietest %.2f'%(q.min()/x.std()))
     print('random blocks without a fault:',sum(fuzz(e,k) for e in(0,1) for k in range(3)))

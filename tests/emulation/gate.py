@@ -59,6 +59,9 @@ def main_loop(o):return boots(o) or has(r'^dp2 .*\n   main loop reached True')(o
 def steady(o):
     m=re.search(r'worst movement (\S+)',o)
     return 'no result' if not m else f'overtones move by {float(m[1]):.0%}' if float(m[1])>.08 else None
+def soak(o):
+    m=re.search(r'notes, latest after (\S+) ms not sent (\d+)\n.*heap the same True still draws True dead None',o)
+    return 'no result' if not m else f'a note goes out after {m[1]} ms, {m[2]} never' if float(m[1])>1.3 or m[2]!='0' else None
 #   name: command, verdict, what it catches, what it cannot see
 C={
 'bit':(['t_bit.py'],has(r'^samples equal True gains equal True'),'any change of the plain sound against 1.3.0','sounds that use new features'),
@@ -70,6 +73,8 @@ C={
 'warps':(['t_warp.py'],warps,'Mask, PD and Cloud: cost, false tones, level, faults in random use','the older warps, taste'),
 'warppage':(['t_warppage.py'],has(r"^names \['FM Noise', 'Mask', 'PD', 'Cloud', 'Cloud'\]",r'^amounts that leave the picture as it is: \[\]',r'^dead None'),'a wrong name or picture on the warp page','the real panel'),
 'moving':(['t_moving.py'],has(r'^LFO moves True envelope moves True nothing drawn at rest True',r'^no trace of the mark: True',r'no later: True$',r'^warp under an LFO: pictures [1-9]\d* still 0$',r'^ok None'),'moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait','how smooth it looks, exact times of a real M'),
+'feel':(['t_feel.py'],has(r'^feels like the official firmware: True'),'notes, knobs or pages slower than on the official 1.11, lost turns, a stack that runs full','the DSP side, MIDI over real wires'),
+'soak':(['t_soak.py','25'],soak,'late or lost notes, a stop, lost memory in random playing and editing with moving pictures','hours of use'),
 'power':(['t_power.py'],has(r'^stored by itself once: True',r'^after power off and on: 3 stored 0 dead None'),'a display colour that is lost at power off, stores without an end','a power cut in the very second of the store'),
 'official':(['t_official.py'],has(r'^1\.3\.0 host True dsp True',r'^both patchers give the images of the bench: True True'),'test images that differ from what the patcher makes of the official 1.11','-'),
 'fuzz':(['t_fuzz.py'],has(r'^effects: 12 random runs.*no stray write, no bad value'),'effects that write outside their memory, NaN','rare combinations'),
@@ -107,7 +112,7 @@ if __name__=='__main__':
         for f in('/tmp/emit.json','/tmp/emit14.json'):
             if os.path.exists(f):os.remove(f)
         subprocess.run(['node','test/emit.mjs'],cwd=TE+'/librarian',check=True)
-    slow=['install','bit60','warps','load','cost','fuzz'];want.sort(key=lambda n:slow.index(n) if n in slow else 99)
+    slow=['feel','soak','install','bit60','warps','load','cost','fuzz'];want.sort(key=lambda n:slow.index(n) if n in slow else 99)
     with ThreadPoolExecutor(int(os.environ.get('J','2'))) as x:r=dict(x.map(one,want))
     if sums()!=before:sys.exit('FAIL  the images changed during the checks')
     bad=[n for n in r if r[n]];v=open(TE+'/VERSION').read().strip()
