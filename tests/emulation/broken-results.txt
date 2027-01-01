@@ -49,7 +49,6 @@
 44 CAUGHT by moving: the end of a note does not reach the picture | ssing: ^LFO moves True envelope moves True nothing drawn at rest True
 45 CAUGHT by moving: the pictures move although they are set to Still | ssing: ^LFO page stands still True envelope moves True nothing drawn at rest True
 46 CAUGHT by warps: Cloud with one grain only | oud: [('-6.9', '-5.4', '20'), ('-3.7', '-0.0', '0')]
-47 CAUGHT by feel: a note waits for the picture | ssing: ^feels like the official firmware: True
 47 CAUGHT by ratchet: Trap moves its levels at once | icks at -37 dB
 48 CAUGHT by maroon: the glow forgets the row below | ong pixels: [('system', '456'), ('osc', '670'), ('env', '337'), ('punch', '362'), ('modctr', '534'), ('carter', '268')]
 48 CAUGHT by red: the glow forgets the row below | ong pixels: [('system', '456'), ('osc', '670'), ('env', '337'), ('punch', '362'), ('modctr', '534'), ('carter', '270'), ('
@@ -60,4 +59,9 @@
 53 CAUGHT by follow: two knobs throw the page back and forth | ssing: no later than with a button and the knob itself: True calm: True$
 54 CAUGHT by symmetry: a modulated symmetry goes past the end of the knob | ssing: ^symmetry True$
 55 CAUGHT by symmetry: LFO 2 takes the modulation of LFO 1 | ssing: ^symmetry True$
-56 CAUGHT by fields: an older sound gets what lay behind it as its symmetry | ssing: a sound of 0.11.2 -> True
+56 CAUGHT by aux: a part on another output feeds the effect | ssing: stays whole there: True the part of the effect plays through it: True$
+57 CAUGHT by fxvolume: the volume moves the samples of the effect twice | ssing: ^curves 1 .*effect: 0,
+58 CAUGHT by tail: a tail ends at once | eps at the end of an effect: [0.5, 1.7, 0.6, 1.6, 0.6, 1.7, 0.5, 4.0]
+59 CAUGHT by cache: the busy functions lie where the linker likes | ssing: none near the end: True$
+60 CAUGHT by fields: an older sound gets what lay behind it as its symmetry | ssing: a sound of 0.11.2 -> True
+61 CAUGHT by feel: a note waits for the picture | ssing: ^feels like the official firmware: True

@@ -4,7 +4,7 @@ What stands here is done for each build. What is not done stands here too.
 
 ## The gate
 
-`python3 gate.py` in `tests/emulation` runs 38 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
+`python3 gate.py` in `tests/emulation` runs 43 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
 only when all of them passed on exactly these images, by checksum, from committed source. Its record is `gate-<version>.json`.
 
 | Check | Catches | Cannot see | Shown to fail on |
@@ -39,6 +39,11 @@ only when all of them passed on exactly these images, by checksum, from committe
 | fields | old sounds that are converted wrongly, sounds that an older version cannot read | - | an old Vocoder sound keeps its pitch; an older sound gets what lay behind it as its symmetry |
 | follow | a knob that opens the wrong page, a page that jumps with MIDI or between two knobs, notes that wait for it | how it feels | a knob opens the page beside its own; the page follows MIDI too; two knobs throw the page back and forth |
 | symmetry | an LFO symmetry that modulation moves past its ends or for the wrong LFO | how it sounds | a modulated symmetry goes past the end of the knob; LFO 2 takes the modulation of LFO 1 |
+| aux | a part of a Multi that loses its sound to an effect on another output | the switches on the board | a part on another output feeds the effect |
+| fxvolume | an effect that crackles while the volume moves | - | the volume moves the samples of the effect twice |
+| tail | an effect that ends with a click | how it sounds | a tail ends at once |
+| cache | code that waits for the flash too often: instruction counts do not show it | the real waits, which the load meter shows on the M | the busy functions lie where the linker likes |
+| chaos | what the host sends under random use and the DSP does not take: a stop, a number that is none, a note without an end | hours of use | not shown yet |
 | host | a modulation source missing on the dials | - | MAX is missing on the source dials |
 | red | any wrong pixel on seven pages in Red, its glow and its outlines | the other pages, the look of the real panel | the glow forgets the row below |
 | amps | steps of the amplifiers in a bent envelope, amplifiers of an effect that close at volume 0 and open with a click | the real amplifiers | the amplifiers of an effect close at volume 0; the samples jump with the amplifier, as in 1.4.0 |
@@ -49,7 +54,7 @@ only when all of them passed on exactly these images, by checksum, from committe
 | effectpage | a crash on the effect page | - | the effect picture writes to nowhere |
 
 The last column is from `broken.py`: it builds the firmware with one fault at a time and runs the check that has to notice. All
-57 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
+62 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
 bands in VocKeys and the link from the host all went by unnoticed until the checks were made sharper.
 
 The baseline is the Tallent Edition 1.3.0. Without new features a sound has to be the same as there, sample for sample. The images
