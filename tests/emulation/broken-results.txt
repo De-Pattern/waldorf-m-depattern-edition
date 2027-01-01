@@ -49,3 +49,4 @@
 45 CAUGHT by moving: the pictures move although they are set to Still | ssing: ^LFO moves True envelope moves True nothing drawn at rest True
 46 CAUGHT by warps: Cloud with one grain only | oud: [('-6.9', '-5.4', '20'), ('-3.7', '-0.0', '0')]
 47 CAUGHT by feel: a note waits for the picture | ssing: ^feels like the official firmware: True
+47 CAUGHT by ratchet: Trap moves its levels at once | icks at -37 dB

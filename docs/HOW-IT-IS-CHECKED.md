@@ -4,7 +4,7 @@ What stands here is done for each build. What is not done stands here too.
 
 ## The gate
 
-`python3 gate.py` in `tests/emulation` runs 31 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
+`python3 gate.py` in `tests/emulation` runs 33 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
 only when all of them passed on exactly these images, by checksum, from committed source. Its record is `gate-<version>.json`.
 
 | Check | Catches | Cannot see | Shown to fail on |
@@ -20,6 +20,8 @@ only when all of them passed on exactly these images, by checksum, from committe
 | moving | moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait | how smooth it looks, exact times of a real M | the pictures are drawn at rest too; the end of a note does not reach the picture; the pictures move although they are set to Still |
 | feel | notes, knobs or pages slower than on the official 1.11, lost turns, a stack that runs full | the DSP side, MIDI over real wires | a note waits for the picture |
 | soak | late or lost notes, a stop, lost memory in random playing and editing with moving pictures | hours of use | not shown yet |
+| arp | an arpeggiator that stays silent or stumbles: every mode, its own clock, one from outside that stops or goes away | the keys of a real keyboard | not shown yet |
+| ratchet | Trap: clicks when it walks or when a setting is moved by an LFO | how it sounds | Trap moves its levels at once |
 | power | a display colour that is lost at power off, stores without an end | a power cut in the very second of the store | a new display colour is not stored; the display colour is stored again and again |
 | official | test images that differ from what the patcher makes of the official 1.11 | - | the page patches a byte wrong |
 | fuzz | effects that write outside their memory, NaN | rare combinations | Hall forgets to wrap its ring; NaN in the state of Hall |
