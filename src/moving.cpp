@@ -92,8 +92,6 @@ static uint16_t picture_state(int kind)
 {
 	const int16_t *params = part_records[part_state[SEL_PART]].params;
 
-	if (kind == GRAPH_LFO1 || kind == GRAPH_LFO1 + 1)
-		return lfo_column(kind - GRAPH_LFO1);
 	if (kind >= GRAPH_AMP_ENV && kind <= GRAPH_FREE_ENV) {
 		Envelope e;
 

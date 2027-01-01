@@ -51,6 +51,7 @@ F=[ # what is broken, file, old, new, checks that have to fail
 ('the end of a note does not reach the picture','src/voices.cpp','		picture_note_off(voice);','		(void)voice;',['moving']),
 ('the pictures move although they are set to Still','src/moving.cpp','|| pictures_still || ui_task','|| ui_task',['moving']),
 ('Cloud with one grain only','src/dsp/warp_modern.cpp','level0 * x + level1 * y','level0 * x',['warps']),
+('Trap moves its levels at once','src/dsp/carter.cpp','t.level += (t.aim - before) * GAIN_STEP;','t.level += (t.to - before) * 0.25f;',['ratchet']),
 ('a note waits for the picture','src/moving.cpp','\tmoving.voice = voice + 1;','\tmoving.voice = voice + 1;\n\tfor (const uint32_t t = Milliseconds::now(); Milliseconds::now() - t < 4;)\n\t\t;',['feel']),
 ]
 def tree():

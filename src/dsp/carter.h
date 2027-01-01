@@ -21,13 +21,14 @@ struct State {
 	uint32_t write;		/* the next word in the ring */
 	shared::Glide input, loop, damping;
 	float echo, lost;
-	float back;		/* 1, or on the way to 0 while the last tap moves: the loop hears it even when it is silent */
 	float clock;		/* of the walk, in steps */
-	float back_to;
+	float across;		/* 0 to 1: the way of the loop from one length to the next */
+	uint16_t loop_at, loop_next;	/* samples */
 	uint8_t x, y, count, turn;
+	uint8_t mover;		/* the tap whose turn it is to go to another place */
 	struct Tap {
-		uint16_t delay, rests;	/* samples; turns until it may move again */
-		float level, to;
+		uint16_t delay;		/* samples */
+		float level, aim, to;	/* the level follows the aim, and that the level wanted: no corner that clicks */
 	} tap[TAPS];
 };
 

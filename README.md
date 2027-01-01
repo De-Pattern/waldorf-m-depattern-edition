@@ -65,7 +65,7 @@ from an emulator.
 
 - **Maroon**: graphite and maroon, with grain and a shadow of pixels, drawn on the M itself. **Teal** is the same in a deep pale teal. Or **Wine**, **Amber**, and the **Blue** of 1.11.
   Display Color is on the System page S6; the M keeps it by itself.
-- **The pictures move**: a mark runs along the LFOs and envelopes, and the pictures of warps and effects follow their modulation. System page S6 turns that off.
+- **The pictures move**: a mark runs along the envelopes, and the pictures of warps and effects follow their modulation. System page S6 turns that off.
 - The version shows on the start screen, on the System pages and in the librarian.
 
 ### M Librarian
@@ -85,6 +85,7 @@ from an emulator.
 
 | Version | New |
 | --- | --- |
+| **0.11.1** | Trap no longer rattles at a high WALK or with an LFO on TIME. No more mark on the LFO pages |
 | **0.11.0** | The granular warp Cloud. Pictures that move with the LFOs and envelopes |
 | 0.10.0 | The display Teal |
 | 0.9.0 | The warps Mask and PD. The display color stays without STORE. The installer remembers your file of 1.11 |

@@ -1,4 +1,4 @@
-/* Pictures that move with the sound: a mark runs along an LFO or an envelope, and the pictures of warps and effects follow the
+/* Pictures that move with the sound: a mark runs along an envelope, and the pictures of warps and effects follow the
    LFOs and envelopes that modulate them. The host knows neither from the DSPs: it runs its own LFOs, those of the LEDs, and
    counts the time since the last note of the part on the display. */
 #pragma once
@@ -25,8 +25,7 @@ EnvelopeNow envelope_now(const Envelope &e);
 /* Ticks of the envelopes since the note began (held) or its key went up. */
 struct NoteTime { uint32_t ticks; bool held; };
 NoteTime note_time();
-/* The column of an LFO in its picture, and its level, -LEVEL_ONE to LEVEL_ONE (lfo_leds.cpp). */
-int lfo_column(unsigned lfo);
+/* The level of an LFO as its LED shows it, -LEVEL_ONE to LEVEL_ONE (lfo_leds.cpp). */
 int lfo_level(unsigned lfo);
 /* A sound parameter from 0 to 127 with its modulation; source: the parameter of that, its amount follows it. */
 int moved_value(const int16_t *params, int param, int source);

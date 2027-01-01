@@ -15,9 +15,9 @@ constexpr float STEPS = 127, FEEDBACK_MOST = 0.95f;
 constexpr int DELAY_LEAST = BLOCK + 1, DELAY_MOST = echo::RING - 2 * BLOCK;
 constexpr int GROUP = 4;			/* samples with one gain */
 constexpr float GAIN_ONE = 8192;		/* four taps at full level stay in 32 bits */
-constexpr float GAIN_STEP = 0.25f;		/* of the way in a block: a millisecond to a half */
+constexpr float GAIN_STEP = 0.1f;		/* of the way in a block, twice in a row: 7 ms to a half */
 constexpr float SILENT = 0.004f;
-constexpr int REST = 33;			/* turns of a column: 40 ms */
+const float across_steps[2] = {0, 1 / (0.02f * shared::SAMPLE_RATE)};	/* the loop takes 20 ms to another length */
 constexpr float OUTPUT = 2;
 constexpr float ALL_LEVEL = 0.41f;		/* twelve echoes at once are about as loud as the walk */
 constexpr float WALK_FULL = 1.0f / 20;		/* the first steps of the knob lead from all taps to the walk */
@@ -112,20 +112,19 @@ void run(State &s, const float *in, shared::Sides out, const Settings &to)
 		const int n = y * COLUMNS + s.turn;
 		State::Tap &t = s.tap[n];
 		const int wanted = (int)fminf(fmaxf(to.time * (float)(places[n] + 1) * (1.0f / 256), DELAY_LEAST), DELAY_MOST);
-		const bool last = n == TAPS - 1;
 
-		if (t.rests != 0)
-			t.rests--;
-		/* A tap fades out before it goes to another place, and stays there for a while. */
-		bool moves = t.delay != wanted && t.rests == 0;
-		if (moves && t.level < SILENT && (!last || s.back < SILENT)) {
+		/* A tap fades out before it goes to another place, one after the other: all at once would chop the sound. */
+		if (t.delay != wanted && t.level < SILENT)
 			t.delay = wanted;
-			t.rests = REST;
-			moves = false;
-		}
+		const bool moves = n == s.mover && t.delay != wanted;
+		if (n == s.mover && !moves)
+			s.mover = (n + 1) % TAPS;
 		t.to = moves ? 0 : all + walk * walked(s, s.turn, y);
-		if (last)
-			s.back_to = moves ? 0 : 1;
+		if (n == TAPS - 1 && s.across == 0) {
+			s.loop_next = wanted;
+			if (s.loop_at == 0)
+				s.loop_at = wanted;
+		}
 	}
 	for (int x = 0; x < COLUMNS; x++) {
 		const int16_t *from[ROWS];
@@ -136,7 +135,8 @@ void run(State &s, const float *in, shared::Sides out, const Settings &to)
 			State::Tap &t = s.tap[y * COLUMNS + x];
 			const float before = t.level;
 
-			t.level += (t.to - before) * GAIN_STEP;
+			t.aim += (t.to - t.aim) * GAIN_STEP;
+			t.level += (t.aim - before) * GAIN_STEP;
 			gain[y] = (int)(before * GAIN_ONE);
 			step[y] = (int)((t.level - before) * (GAIN_ONE * GROUP / BLOCK));
 			sounds |= gain[y] | step[y];
@@ -162,20 +162,23 @@ void run(State &s, const float *in, shared::Sides out, const Settings &to)
 		out[1][i] = middle + SCALE * c + outer * a;
 	}
 
-	/* The last tap goes back into the line. In registers: the compiler cannot tell the state from the input. */
-	const State::Tap &last = s.tap[TAPS - 1];
-	block_read(s.write, last.delay != 0 ? last.delay : DELAY_MOST, word, copy);
+	/* What the last tap hears goes back into the line, whether it plays or not. In registers: the compiler cannot tell the
+	   state from the input. */
+	int16_t next_copy[BLOCK];
+	const int16_t *next;
+	const float across_step = across_steps[s.loop_next != s.loop_at];
+	block_read(s.write, s.loop_at, word, copy);
+	block_read(s.write, s.loop_next, next, next_copy);
 	int16_t *line = echo::ring_word(s.write);
-	const float back_step = (s.back_to - s.back) * (GAIN_STEP / BLOCK);
-	float input = s.input.now, loop = s.loop.now, damping = s.damping.now, back = s.back, echo = s.echo, lost = s.lost;
+	float input = s.input.now, loop = s.loop.now, damping = s.damping.now, across = s.across, echo = s.echo, lost = s.lost;
 
 	_Pragma("GCC unroll 4")
 	for (int i = 0; i < BLOCK; i++) {
 		input += input_step;
 		loop += loop_step;
 		damping += damping_step;
-		back += back_step;
-		const float v = (float)word[i] * (1 / echo::RING_ONE) * back;
+		across += across_step;
+		const float from = (float)word[i], v = (from + across * ((float)next[i] - from)) * (1 / echo::RING_ONE);
 
 		echo = v + damping * (echo - v);
 		line[i] = echo::ring_value(in[i] * input + loop * echo, lost);
@@ -183,7 +186,11 @@ void run(State &s, const float *in, shared::Sides out, const Settings &to)
 	s.input.now = input;
 	s.loop.now = loop;
 	s.damping.now = damping;
-	s.back = back;
+	s.across = across;
+	if (across >= 1) {
+		s.loop_at = s.loop_next;
+		s.across = 0;
+	}
 	s.echo = echo;
 	s.lost = lost;
 	s.write += BLOCK;

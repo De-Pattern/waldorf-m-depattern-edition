@@ -5,6 +5,17 @@ Minor: features. Patch: fixes.
 
 Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
+## 0.11.1 — 2026-12-31
+
+### Fixed
+
+- **Trap** rattled at a high WALK, and when an LFO moved TIME. Its echoes now fade softly as it walks. When TIME changes they move one after
+  the other instead of all at once, and the feedback glides to its new length.
+
+### Removed
+
+- The mark on the pictures of LFO 1 and 2. It had the speed of the LFO but not its exact place. The pictures of envelopes, warps and effects still move.
+
 ## 0.11.0 — 2026-12-31
 
 ### Added

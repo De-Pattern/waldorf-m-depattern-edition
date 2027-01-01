@@ -21,7 +21,7 @@ def film(n,ms=300):
     return r,len(draws)
 for _ in range(5):turn(b,PAGE,1,200)
 dial(b,12,6,30);dial(b,13,3,120);b.run(5000);press(b,25,500);b.run(400)
-seek(b,1,'LFO1>General');dial(b,12,-17);b.run(1500);r,n=film(12);print('LFO',r,'pictures',n);lfo=len({x for x in r if x is not None})>=5
+seek(b,1,'LFO1>General');dial(b,12,-17);b.run(1500);r,n=film(12);print('LFO',r,'pictures',n);lfo=n==0 and not any(r)
 still(1);b.run(600);r,n=film(5);print('still',r,n);quiet=n==0;still(0)
 seek(b,2,'VCA ENV>General');dial(b,12,44);dial(b,13,44);dial(b,14,-60);dial(b,15,20);settle(b);b.run(1200);clean=tuple(b.lcd.px[62*W:162*W])
 r,n=film(4);print('envelope without a note',r,n);quiet&=n==0
@@ -29,7 +29,7 @@ midi(0x90,60,100);b.run(200);h=film(10)[0];b.run(6000);r,n=film(3);print('held',
 midi(0x80,60,0);b.run(150);g=film(8)[0];b.run(9000);r,n=film(3);print('released',g,'then',r,n);quiet&=n==0
 q=[x for x in h if x is not None];env=len(set(q))>=3 and q==sorted(q);q=[x for x in g if x is not None];env&=len(set(q))>=2 and q==sorted(q) and r==[None]*3
 settle(b);print('no trace of the mark:',tuple(b.lcd.px[62*W:162*W])==clean)
-print('LFO moves',lfo,'envelope moves',env,'nothing drawn at rest',quiet)
+print('LFO page stands still',lfo,'envelope moves',env,'nothing drawn at rest',quiet)
 def late(k=14):
     r=[]
     for i in range(k):
