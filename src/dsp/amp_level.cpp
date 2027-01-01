@@ -119,7 +119,9 @@ void amp_level_run()
 		Levels &l = levels[voice];
 		const int8_t *p = effect_values(voice_state[voice].part);
 
-		if ((p[SHAPE_PUNCH] | p[SHAPE_AMP_ATTACK] | p[SHAPE_AMP_DECAY]) == 0 || voice_state[voice].solo || master_volume == 0)
+		/* Not the voices of the effect: their level is the master volume, and the samples already have it. */
+		if ((p[SHAPE_PUNCH] | p[SHAPE_AMP_ATTACK] | p[SHAPE_AMP_DECAY]) == 0 || voice_state[voice].solo || master_volume == 0 ||
+		    effect_voice(voice))
 			l.amplifier = l.block[BLOCKS];
 		else
 			level_voice(l, voice);

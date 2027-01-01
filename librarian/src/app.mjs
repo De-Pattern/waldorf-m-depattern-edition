@@ -1,5 +1,5 @@
 import {BANKS, FIRMWARE, SLOTS, converted, detuned, effectOf, nameOf, placed, readSyx, renamed, same, shaped, symmetric, toSlot} from './core.mjs';
-import {audition, identify, readBank, tooOld, writeSlot} from './device.mjs';
+import {audition, identify, load, readBank, tooOld, writeSlot} from './device.mjs';
 import {BANK_FILE, M_FILES, crc32, kindOf, lookFile, readBankFile, readFile, writeFile} from './files.mjs';
 import {ZipWriter, openZip} from './zip.mjs';
 const $ = id => document.getElementById(id);
@@ -95,7 +95,7 @@ function draw() {
   const some = chosen().length;
   $('backup').disabled = busy; $('restore').hidden = !backup; $('restore').disabled = busy || !device;
   $('read').disabled = busy || !device; $('write').disabled = busy || !device || !changes; $('write').textContent = changes ? `Write ${plural(changes, 'change')} to the M` : 'Write changes to the M';
-  $('play').disabled = busy || !device || !some; $('rename').disabled = busy || !some; $('keep').disabled = busy || selected.where !== 'bank' || !some;
+  $('play').disabled = busy || !device || !some; $('load').disabled = busy || device?.firmware !== 'dp'; $('rename').disabled = busy || !some; $('keep').disabled = busy || selected.where !== 'bank' || !some;
   $('revert').disabled = busy || selected.where !== 'bank' || !banks[bank].was || ![...selected.at].some(changed);
   $('undo').disabled = busy || !past.length; $('redo').disabled = busy || !future.length; $('savebank').disabled = !any; $('savesel').disabled = !some;
   $('fill').disabled = $('remove').disabled = busy || selected.where !== 'lib' || !some; $('banks').disabled = busy; $('connect').disabled = busy; $('out').disabled = $('in').disabled = busy;
@@ -330,6 +330,18 @@ $('write').onclick = async () => {
     banks[n].now = banks[n].now.map((s, i) => s ?? before[i]); saveSoon(); say(`${plural(done, 'sound')} written to bank ${n} and checked. The backup is in your downloads.`);
   });
 };
+// Ten seconds of the load while somebody plays.
+$('load').onclick = () => withM(async (port, progress) => {
+  const most = []; stopped = false; $('stop').hidden = false;
+  if (!await load(port)) throw new Error('This needs Depattern fw 0.12.1 or newer on the M.');
+  for (let n = 1; n <= 10 && !stopped; n++) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    const now = await load(port); if (!now) throw new Error('The M stopped answering.');
+    now.forEach((d, i) => { most[i] ??= {longest: 0, late: 0}; most[i].longest = Math.max(most[i].longest, d.longest); most[i].late += d.late; });
+    progress(n / 10); say(`Play the M now. ${now.map((d, i) => `Sound processor ${i + 1}: ${d.mean} %, longest block ${d.longest} %`).join('. ')}.`);
+  }
+  say(`${most.map((d, i) => `Sound processor ${i + 1}: longest block ${d.longest} % of its time, ${d.late ? plural(d.late, 'block') + ' late' : 'none late'}`).join('. ')}.`, most.some(d => d.late));
+});
 $('play').onclick = () => withM(async port => {
   const [x] = chosen(); if (!x) return;
   if (device.firmware === 'stock') throw new Error('Play needs Depattern fw or the Tallent Edition.');

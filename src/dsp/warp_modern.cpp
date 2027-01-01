@@ -572,7 +572,11 @@ inline Fields fields(MDualOsc *o, int n, const int16_t *waves)
 
 inline void take_position(const Fields &f)
 {
-	int wave = (int)f.position;
+	int wave;
+
+	static_assert(WAVES == 1 << 6, "six bits");
+	/* Inside the table, whatever the parameters say. */
+	__asm__("usat %0, #6, %1" : "=r"(wave) : "r"((int)f.position) : "cc");
 	f.wave = wave;
 	f.next = (wave + 1) & (WAVES - 1);
 	f.fraction = f.position - (float)wave;

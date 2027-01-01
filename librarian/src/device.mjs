@@ -28,6 +28,15 @@ export async function identify(port) {
   return {firmware: /-dp/.test(version) ? 'dp' : /^1\.[2-9]/.test(version) ? 'tallent' : 'stock', version, multi: state[5] === 1};
 }
 
+// How busy the sound processors are since the last time they were asked: mean and longest block in percent of the time there is, and how
+// many blocks were late. null: the firmware does not know the question (before 0.12.1).
+export async function load(port) {
+  const reply = await ask(port, [...OURS, VERSIONS, 2, EOX], b => starts(b, [...OURS, VERSIONS_REPLY]), 2);
+  if (!reply) return null;
+  const all = String.fromCharCode(...reply.slice(5, -1)).split('\0').slice(0, reply[4]).map(t => /^(\d+) (\d+) (\d+)$/.exec(t.trim())).filter(Boolean);
+  return all.length ? all.map(([, mean, longest, late]) => ({mean: +mean, longest: +longest, late: +late})) : null;
+}
+
 export async function readSlot(port, bank, slot) {
   const reply = await ask(port, [...HEAD, REQUEST, 0, bank, slot, EOX], isDump);
   if (!reply) throw new Error('The M stopped answering.');

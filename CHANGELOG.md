@@ -5,6 +5,26 @@ Minor: features. Patch: fixes.
 
 Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
+## 0.12.1 — 2027-01-01
+
+### Fixed
+
+- **Multi with parts on different outputs.** There is one effect, that of the first part that has one. Parts on another output went into it all the same:
+  above the middle of MIX their sound left their own AUX output and came out with the effect, on the output of its part. Now they stay whole and dry
+  on their own. Parts on the same output share the effect as before.
+- The samples of the effect were scaled twice while the master volume moved, in sounds with PUNCH or a curve of the VCA.
+- An effect that gives way to another, or whose tail ends, fades in 13 ms. It was cut off within a sample.
+- The place in a wavetable stays inside the table in the Modern engine, whatever arrives from the main processor.
+
+### Changed
+
+- The busiest functions of the DSP lie where they do not push each other, or those of 1.11, out of the instruction cache: about 40 % fewer waits for
+  the program memory in heavy sounds. No instruction is another one.
+
+### Added
+
+- **DSP load** in M Librarian 0.9.5: the mean and the longest block of each sound processor while you play, and how many were late.
+
 ## 0.12.0 — 2027-01-01
 
 ### Added

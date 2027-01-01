@@ -10,6 +10,7 @@
 #include "host_link.h"
 #include "kept_notes.h"
 #include "link.h"
+#include "load_meter.h"
 #include "mod_sources.h"
 #include "part_params.h"
 #include "ram.h"
@@ -30,6 +31,7 @@ enum {
 	FRAME_POLY_PRESSURE = 24,
 	GLOBAL_TEST_MODE = 0,	/* on or off: Auto Tune writes over the RAM of the effects */
 	GLOBAL_VERSION = 12,
+	LOAD_OF_DSP = 2,
 	VERSION_OF_BUILD = 1,	/* a value of GLOBAL_VERSION; 1.11 prints "0111" for all of them */
 	/* Global parameters that hold a voice at a fixed tone: the pages VCF Tune and VCA Scale. */
 	GLOBAL_VCF_TUNE_VOICE = 14,
@@ -47,6 +49,7 @@ void block_begin()
 {
 	sai_a_block_ready = 0;
 	block_turn.begun = true;
+	load_block_begin();
 	amp_level_begin(sai_a_buf_offset);
 	kept_notes_end();
 }
@@ -165,6 +168,10 @@ bool host_command(uint8_t type, uint8_t index, uint8_t parameter, uint8_t value)
 	}
 	if (parameter == GLOBAL_VERSION && value == VERSION_OF_BUILD) {
 		debug_printf(build_text);
+		return true;
+	}
+	if (parameter == GLOBAL_VERSION && value == LOAD_OF_DSP) {
+		load_print();
 		return true;
 	}
 	return false;

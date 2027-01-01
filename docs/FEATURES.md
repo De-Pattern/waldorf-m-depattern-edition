@@ -1,6 +1,6 @@
 # What Depattern fw adds and changes
 
-Version 0.12.0, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Version 0.12.1, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
 Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
@@ -46,6 +46,10 @@ filter that talks, and to the right a saw an octave below joins each note.
 Each effect keeps its own settings while you go through them on the dial, with the modulation, until another sound comes. One that you have
 not used in the sound yet starts with settings of its own. Every dial of an effect shows in its picture.
 
+- A Multi has one effect: that of the first part that has one. It plays on the output of that part, and parts on the same output share it. Parts
+  on another output stay whole and dry.
+- **DSP load** in M Librarian shows how busy the sound processors are while you play.
+
 By an estimate from an emulator, none of them costs more processor time than the Room of the Tallent Edition. The oscillators of the
 Modern engine take less than in 1.11, also from the Tallent Edition 1.4.0: with eight voices the whole DSP does some 15 % fewer
 instructions than under 1.3.0.
@@ -88,8 +92,8 @@ On the Warp pages of WAV, after FM Noise, with AMOUNT, MODSRC and MODAMT as the 
     the times is not in it.
   - The pictures of effects follow the four envelopes as sources. LFOs and other sources do not show, and the pictures of warps show the dial alone.
   - The wavetable pages stand still.
-- **The version** shows on the start screen (`Depattern 0.12.0`) and in the first line of the System pages
-  (`1.11-Depattern-0.12.0`). The librarian shows it when it connects.
+- **The version** shows on the start screen (`Depattern 0.12.1`) and in the first line of the System pages
+  (`1.11-Depattern-0.12.1`). The librarian shows it when it connects.
 
 ## M Librarian
 

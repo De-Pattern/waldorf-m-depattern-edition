@@ -31,6 +31,9 @@ def fields(o):
     for w in('a sound of 0.11.2 -> True','0.11.2 reads one of 0.12.0: True','round trip True'):
         if w not in o:return 'missing: '+w
     return None if r==['True']*4 else f'conversion of old sounds: {r}'
+def tail(o):
+    r=[float(x) for x in re.findall(r'at the event [0-9.]+ = ([0-9.]+) times',o)]
+    return None if len(r)==8 and max(r)<1.05 else f'steps at the end of an effect: {r}'
 def install(o):
     m=re.search(r'power cuts: (\d+) installs.*?(\d+) end right; (\d+) cuts left',o)
     if not m:return 'no result'
@@ -105,6 +108,11 @@ C={
 'fields':(['t_page.py'],fields,'old sounds that are converted wrongly, sounds that an older version cannot read','-'),
 'follow':(['t_follow.py'],has(r'^tried (1\d\d|[2-9]\d\d) ',r'^wrong pages: \[\]$',r'^MIDI leaves the page True Off and Notes leave it \[True, True\] All and Knobs follow \[True, True\]',r"no later than with a button and the knob itself: True calm: True$",r'^symmetry page: .*the same: True$',r'^ok None'),'a knob that opens the wrong page, a page that jumps with MIDI or between two knobs, notes that wait for it','how it feels'),
 'symmetry':(['t_symmetry.py'],has(r'^symmetry True$'),'an LFO symmetry that modulation moves past its ends or for the wrong LFO','how it sounds'),
+'aux':(['t_aux.py'],has(r'stays whole there: True the part of the effect plays through it: True$'),'a part of a Multi that loses its sound to an effect on another output','the switches on the board'),
+'fxvolume':(['t_fxvolume.py'],has(r'^curves 0 .*effect: 0,',r'^curves 1 .*effect: 0,'),'an effect that crackles while the volume moves','-'),
+'tail':(['t_tail.py'],tail,'an effect that ends with a click','how it sounds'),
+'cache':(['t_cache.py'],has(r'none near the end: True$'),'code that waits for the flash too often: instruction counts do not show it','the real waits, which the load meter shows on the M'),
+'chaos':(['t_chaos.py','11','20'],has(r' chaos True$'),'what the host sends under random use and the DSP does not take: a stop, a number that is none, a note without an end','hours of use'),
 'host':(['t_host.py'],has(r'^every source once: True'),'a modulation source missing on the dials','-'),
 'red':(['t_maroon.py','1'],maroon,'any wrong pixel on seven pages in Red, its glow and its outlines','the other pages, the look of the real panel'),
 'amps':(['t_zipper.py'],amps,'steps of the amplifiers in a bent envelope, amplifiers of an effect that close at volume 0 and open with a click','the real amplifiers'),
@@ -130,7 +138,7 @@ if __name__=='__main__':
         for f in('/tmp/emit.json','/tmp/emit14.json'):
             if os.path.exists(f):os.remove(f)
         subprocess.run(['node','test/emit.mjs'],cwd=TE+'/librarian',check=True)
-    slow=['feel','redpage','soak','ratchet','arp','install','bit60','warps','load','cost','fuzz'];want.sort(key=lambda n:slow.index(n) if n in slow else 99)
+    slow=['feel','chaos','cache','redpage','soak','ratchet','arp','install','bit60','warps','load','cost','fuzz'];want.sort(key=lambda n:slow.index(n) if n in slow else 99)
     with ThreadPoolExecutor(int(os.environ.get('J','2'))) as x:r=dict(x.map(one,want))
     if sums()!=before:sys.exit('FAIL  the images changed during the checks')
     bad=[n for n in r if r[n]];v=open(TE+'/VERSION').read().strip()

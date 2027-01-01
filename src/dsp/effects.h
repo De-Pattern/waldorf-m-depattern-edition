@@ -18,5 +18,8 @@ void effects_part_copy(unsigned from, unsigned to);
 /* All parameters of a part, in the order of EffectParam. */
 const int8_t *effect_values(unsigned part);
 
+/* Whether the converter of this voice plays the effect: its samples and its amplifier are the effect's own. */
+bool effect_voice(unsigned voice);
+
 /* 1.11 is about to use the RAM of the shared effect for the Auto Tune. */
 void effect_ram_lost();

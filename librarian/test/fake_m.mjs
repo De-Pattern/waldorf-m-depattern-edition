@@ -6,6 +6,7 @@ export class FakeM {
   receiveBytes(b) {
     if (this.drop > 0) { this.drop--; return []; }
     if (b[1] === 0x7d && this.files && [0x01, 0x15, 0x18, 0x19].includes(b[3])) return this.file(b[3], Array.from(b.slice(4, -1)));
+    if (b[1] === 0x7d && b[3] === 0x1e && b[4] === 2 && this.load) return [Uint8Array.from([0xf0, 0x7d, 0x4d, 0x1f, 2, ...Buffer_('61 83 0'), 0, ...Buffer_('58 102 3'), 0, EOX])];
     if (b[1] === 0x7d) return this.firmware === 'stock' ? [] : [Uint8Array.from([0xf0, 0x7d, 0x4d, 0x1f, 1, ...Buffer_((this.firmware === 'dp' ? (this.version ?? '0.7.1') + '-dp' : '1.3.0') + ' 1a2b3c4d'), 0, 0, EOX])];
     if (b[4] === 0x60) return [Uint8Array.from([...HEAD, 0x61, this.multi, 0, 0, 0, this.firmware === 'stock' ? 0 : 8, 0, 0, EOX])];
     if (b[4] === 0x74) { const m = toSlot(this.bank(b[6])[b[7]], 0, 0); return [m]; }

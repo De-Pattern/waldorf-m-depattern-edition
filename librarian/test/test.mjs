@@ -47,3 +47,5 @@ console.log('all passed');
   const {tooOld} = await import('../src/device.mjs'); assert.equal(tooOld({version: '0.11.2-dp'}, [sym]), '0.12.0'); assert.equal(tooOld({version: '0.11.2-dp'}, [dp]), ''); assert.equal(tooOld({version: '0.12.0-dp'}, [sym]), '');
   const m = new FakeM('dp', S), p = m.port(); await D.writeSlot(p, 'dp', sym, 2, 4); assert.deepEqual(m.bank(2)[4].fx, sym.fx);
   console.log('symmetry passed'); }
+{ const m = new FakeM('dp', S, {load: true}), old = new FakeM('dp', S);
+  assert.deepEqual(await D.load(m.port()), [{mean: 61, longest: 83, late: 0}, {mean: 58, longest: 102, late: 3}]); assert.equal(await D.load(old.port()), null); console.log('load passed'); }

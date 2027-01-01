@@ -3,6 +3,7 @@
 #include "dsp_feature.h"
 #include "effects.h"
 #include "host_link.h"
+#include "load_meter.h"
 #include "mod_sources.h"
 #include "warp_osc.h"
 
@@ -16,6 +17,7 @@ void features_run()
 	memset(feature_ram_start, 0, feature_ram_end - feature_ram_start);
 	memcpy(itcm_start, itcm_load, itcm_end - itcm_start);
 	__asm__ volatile("dsb\n\tisb");
+	load_meter_on();
 	warp_init();
 	mod_sources_init();
 	effects_init();

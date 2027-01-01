@@ -87,6 +87,7 @@ from an emulator.
 
 | Version | New |
 | --- | --- |
+| **0.12.1** | Parts of a Multi on separate outputs keep their sound. Effects end without a click. Less load on the sound processors, and a meter for it in M Librarian |
 | **0.12.0** | The page follows the knob. LFO symmetry is a modulation destination. Red in the place of Wine: glowing outlines. No click from volume 0, no zipper noise in curves |
 | **0.11.2** | Effect pictures stand still under an LFO |
 | **0.11.1** | Trap no longer rattles at a high WALK or with an LFO on TIME. No more mark on the LFO pages |

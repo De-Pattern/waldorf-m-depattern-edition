@@ -273,7 +273,7 @@ high digit first. A CRC is CRC-32 as in zip files, in 5 digits.
 | `13` CRC | from the M | length (4 digits), CRC (5 digits) |
 | `1C` DSP Wanted | from the M | see [Firmware of the DSPs](#firmware-of-the-dsps) |
 | `1D` DSP Begin | to the M | see [Firmware of the DSPs](#firmware-of-the-dsps) |
-| `1E` DSP versions request | to the M | none |
+| `1E` DSP versions request | to the M | none, or `02` (from 0.12.1 on) for the load: then each text is the mean and the longest block since the last request in percent, and the number of late blocks |
 | `1F` DSP versions | from the M | DSPs in use (1 or 2), then for each of the two its text and `00` |
 
 Packed data goes in groups of 8: one byte with the high bits, bit 0 for the first, then the low 7 bits of 7 bytes. The

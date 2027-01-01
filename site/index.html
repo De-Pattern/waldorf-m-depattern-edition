@@ -77,11 +77,11 @@ dialog.box{background:none;border:0;padding:0}dialog .in{display:block;padding:1
 @media(max-width:900px){html,body{height:auto}body{display:flex;flex-direction:column}main{display:flex;flex-direction:column}#list{max-height:38vh}#grid{overflow:visible}.push{display:none}#status-box{position:sticky;bottom:0;z-index:5;margin:0 -10px -10px 0;border-color:var(--maroon)}#status-box::before,#status-box::after{display:none}button,select,input{height:38px}}
 @media(max-width:520px){#grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="box"><h1><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#98404f" d="M0 0h14v1h-14zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 11h1v1h-1zM0 12h1v1h-1zM0 13h1v1h-1z"/><path fill="#7f2f3e" d="M1 1h13v1h-13zM1 2h13v1h-13zM1 3h1v1h-1zM7 3h1v1h-1zM9 3h5v1h-5zM1 4h1v1h-1zM8 4h1v1h-1zM10 4h4v1h-4zM1 5h1v1h-1zM4 5h2v1h-2zM9 5h1v1h-1zM11 5h3v1h-3zM1 6h1v1h-1zM4 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM1 7h1v1h-1zM4 7h3v1h-3zM9 7h1v1h-1zM11 7h3v1h-3zM1 8h1v1h-1zM4 8h2v1h-2zM10 8h4v1h-4zM1 9h1v1h-1zM8 9h1v1h-1zM10 9h4v1h-4zM1 10h1v1h-1zM7 10h1v1h-1zM9 10h5v1h-5zM1 11h13v1h-13zM1 12h13v1h-13zM1 13h13v1h-13z"/><path fill="#642834" d="M15 1h1v1h-1zM14 2h1v1h-1zM15 3h1v1h-1zM14 4h1v1h-1zM15 5h1v1h-1zM14 6h1v1h-1zM15 7h1v1h-1zM14 8h1v1h-1zM15 9h1v1h-1zM14 10h1v1h-1zM15 11h1v1h-1zM14 12h1v1h-1zM15 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1z"/><path fill="#f4eeee" d="M2 3h5v1h-5zM2 4h6v1h-6zM2 5h2v1h-2zM6 5h3v1h-3zM2 6h2v1h-2zM7 6h2v1h-2zM2 7h2v1h-2zM7 7h2v1h-2zM2 8h2v1h-2zM6 8h3v1h-3zM2 9h6v1h-6zM2 10h5v1h-5z"/><path fill="#d3a6ab" d="M8 3h1v1h-1zM9 4h1v1h-1zM10 5h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 8h1v1h-1zM9 9h1v1h-1zM8 10h1v1h-1z"/></svg>M Librarian<small>0.9.4</small></h1><button id="connect" class="main">Connect the M</button>
+<header class="box"><h1><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#98404f" d="M0 0h14v1h-14zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 11h1v1h-1zM0 12h1v1h-1zM0 13h1v1h-1z"/><path fill="#7f2f3e" d="M1 1h13v1h-13zM1 2h13v1h-13zM1 3h1v1h-1zM7 3h1v1h-1zM9 3h5v1h-5zM1 4h1v1h-1zM8 4h1v1h-1zM10 4h4v1h-4zM1 5h1v1h-1zM4 5h2v1h-2zM9 5h1v1h-1zM11 5h3v1h-3zM1 6h1v1h-1zM4 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM1 7h1v1h-1zM4 7h3v1h-3zM9 7h1v1h-1zM11 7h3v1h-3zM1 8h1v1h-1zM4 8h2v1h-2zM10 8h4v1h-4zM1 9h1v1h-1zM8 9h1v1h-1zM10 9h4v1h-4zM1 10h1v1h-1zM7 10h1v1h-1zM9 10h5v1h-5zM1 11h13v1h-13zM1 12h13v1h-13zM1 13h13v1h-13z"/><path fill="#642834" d="M15 1h1v1h-1zM14 2h1v1h-1zM15 3h1v1h-1zM14 4h1v1h-1zM15 5h1v1h-1zM14 6h1v1h-1zM15 7h1v1h-1zM14 8h1v1h-1zM15 9h1v1h-1zM14 10h1v1h-1zM15 11h1v1h-1zM14 12h1v1h-1zM15 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1z"/><path fill="#f4eeee" d="M2 3h5v1h-5zM2 4h6v1h-6zM2 5h2v1h-2zM6 5h3v1h-3zM2 6h2v1h-2zM7 6h2v1h-2zM2 7h2v1h-2zM7 7h2v1h-2zM2 8h2v1h-2zM6 8h3v1h-3zM2 9h6v1h-6zM2 10h5v1h-5z"/><path fill="#d3a6ab" d="M8 3h1v1h-1zM9 4h1v1h-1zM10 5h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 8h1v1h-1zM9 9h1v1h-1zM8 10h1v1h-1z"/></svg>M Librarian<small>0.9.5</small></h1><button id="connect" class="main">Connect the M</button>
 <select id="out" aria-label="MIDI output" hidden></select><select id="in" aria-label="MIDI input" hidden></select><span id="device">Not connected</span><button id="backup">Back up everything…</button><button id="restore" hidden>Restore to the M…</button>
 <span class="push"></span><nav id="links"><a href="patcher.html">Install the firmware</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition/releases/latest">Download the desktop app</a><a href="https://github.com/De-Pattern/waldorf-m-depattern-edition">GitHub</a></nav></header>
 <div id="tools"><div class="group box"><select id="banks" aria-label="Bank"></select><button id="read">Read from the M</button><button id="write" class="main">Write changes to the M</button></div>
-<div class="group box"><button id="play" title="Space">Play</button><button id="rename" title="F2">Rename</button><button id="keep">Copy to library</button><button id="revert">Revert</button></div>
+<div class="group box"><button id="play" title="Space">Play</button><button id="load" title="How busy the sound processors are while you play">DSP load</button><button id="rename" title="F2">Rename</button><button id="keep">Copy to library</button><button id="revert">Revert</button></div>
 <div class="group box"><button id="savebank">Save bank…</button><button id="savesel">Save selected…</button><label>for <select id="target"><option value="dp">Depattern fw</option><option value="tallent">Tallent Edition</option><option value="stock">Waldorf 1.11</option></select></label></div></div>
 <main><section id="lib" class="box" aria-label="Library"><div class="head"><h2>Library</h2><span id="count"></span></div><div class="finder"><input id="find" type="search" placeholder="Search names" aria-label="Search names">
 <div class="row"><select id="filter" aria-label="Filter"><option value="">All sounds</option><option>Trap</option><option>Grains</option><option>Hall</option><option>VocKeys</option><option>Water</option><option>Spiral</option><option>Crystal</option><option>Room</option><option value="none">No effect</option><option value="shape">Envelope curves</option></select>
@@ -232,7 +232,7 @@ function placed(list) {
 
 return {HEAD, EOX, DUMP, SLOTS, BANKS, FIRMWARE, isDump, trimmed, parse, nameOf, renamed, effectOf, shaped, detuned, symmetric, emptied, converted, toSlot, toEdit, key, same, readSyx, placed};
 })();
-const {identify, readSlot, readBank, tooOld, writeSlot, audition} = (() => {
+const {identify, load, readSlot, readBank, tooOld, writeSlot, audition} = (() => {
 // The Waldorf M over USB MIDI. A port has send(bytes), receive(ms) for the next SysEx message or null, and now().
 // The way of asking and of checking what was stored follows sounds.mjs of the Tallent Edition (MIT, Brandon Tallent).
 
@@ -261,6 +261,15 @@ async function identify(port) {
   const text = reply ? String.fromCharCode(...reply.slice(5, -1)).split('\0')[0] : '';
   const version = text.split(' ')[0];
   return {firmware: /-dp/.test(version) ? 'dp' : /^1\.[2-9]/.test(version) ? 'tallent' : 'stock', version, multi: state[5] === 1};
+}
+
+// How busy the sound processors are since the last time they were asked: mean and longest block in percent of the time there is, and how
+// many blocks were late. null: the firmware does not know the question (before 0.12.1).
+async function load(port) {
+  const reply = await ask(port, [...OURS, VERSIONS, 2, EOX], b => starts(b, [...OURS, VERSIONS_REPLY]), 2);
+  if (!reply) return null;
+  const all = String.fromCharCode(...reply.slice(5, -1)).split('\0').slice(0, reply[4]).map(t => /^(\d+) (\d+) (\d+)$/.exec(t.trim())).filter(Boolean);
+  return all.length ? all.map(([, mean, longest, late]) => ({mean: +mean, longest: +longest, late: +late})) : null;
 }
 
 async function readSlot(port, bank, slot) {
@@ -302,7 +311,7 @@ async function writeSlot(port, firmware, sound, bank, slot) {
 }
 const audition = (port, firmware, sound) => port.send(toEdit(converted(sound, firmware).sound));
 
-return {identify, readSlot, readBank, tooOld, writeSlot, audition};
+return {identify, load, readSlot, readBank, tooOld, writeSlot, audition};
 })();
 const {BANK_FILE, crc32, lookFile, readFile, writeFile, M_FILES, kindOf, readBankFile} = (() => {
 // Files of the M over USB (commands 15 to 1A of PROTOCOL.md), and its sound banks as they lie in a file.
@@ -565,7 +574,7 @@ function draw() {
   const some = chosen().length;
   $('backup').disabled = busy; $('restore').hidden = !backup; $('restore').disabled = busy || !device;
   $('read').disabled = busy || !device; $('write').disabled = busy || !device || !changes; $('write').textContent = changes ? `Write ${plural(changes, 'change')} to the M` : 'Write changes to the M';
-  $('play').disabled = busy || !device || !some; $('rename').disabled = busy || !some; $('keep').disabled = busy || selected.where !== 'bank' || !some;
+  $('play').disabled = busy || !device || !some; $('load').disabled = busy || device?.firmware !== 'dp'; $('rename').disabled = busy || !some; $('keep').disabled = busy || selected.where !== 'bank' || !some;
   $('revert').disabled = busy || selected.where !== 'bank' || !banks[bank].was || ![...selected.at].some(changed);
   $('undo').disabled = busy || !past.length; $('redo').disabled = busy || !future.length; $('savebank').disabled = !any; $('savesel').disabled = !some;
   $('fill').disabled = $('remove').disabled = busy || selected.where !== 'lib' || !some; $('banks').disabled = busy; $('connect').disabled = busy; $('out').disabled = $('in').disabled = busy;
@@ -800,6 +809,18 @@ $('write').onclick = async () => {
     banks[n].now = banks[n].now.map((s, i) => s ?? before[i]); saveSoon(); say(`${plural(done, 'sound')} written to bank ${n} and checked. The backup is in your downloads.`);
   });
 };
+// Ten seconds of the load while somebody plays.
+$('load').onclick = () => withM(async (port, progress) => {
+  const most = []; stopped = false; $('stop').hidden = false;
+  if (!await load(port)) throw new Error('This needs Depattern fw 0.12.1 or newer on the M.');
+  for (let n = 1; n <= 10 && !stopped; n++) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    const now = await load(port); if (!now) throw new Error('The M stopped answering.');
+    now.forEach((d, i) => { most[i] ??= {longest: 0, late: 0}; most[i].longest = Math.max(most[i].longest, d.longest); most[i].late += d.late; });
+    progress(n / 10); say(`Play the M now. ${now.map((d, i) => `Sound processor ${i + 1}: ${d.mean} %, longest block ${d.longest} %`).join('. ')}.`);
+  }
+  say(`${most.map((d, i) => `Sound processor ${i + 1}: longest block ${d.longest} % of its time, ${d.late ? plural(d.late, 'block') + ' late' : 'none late'}`).join('. ')}.`, most.some(d => d.late));
+});
 $('play').onclick = () => withM(async port => {
   const [x] = chosen(); if (!x) return;
   if (device.firmware === 'stock') throw new Error('Play needs Depattern fw or the Tallent Edition.');

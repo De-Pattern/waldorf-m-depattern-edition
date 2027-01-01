@@ -60,6 +60,10 @@ F=[ # what is broken, file, old, new, checks that have to fail
 ('two knobs throw the page back and forth','src/sound_view.cpp','enum { REST_MS = 300,','enum { REST_MS = 1,',['follow']),
 ('a modulated symmetry goes past the end of the knob','src/dsp/shape.cpp','symmetry = moved > low ? moved < high ? moved : high : low;','symmetry = moved;',['symmetry']),
 ('LFO 2 takes the modulation of LFO 1','src/dsp/shape.cpp','lfos->shape2, &p[LFO2_SYMMETRY_MOD]','lfos->shape2, &p[LFO1_SYMMETRY_MOD]',['symmetry']),
+('a part on another output feeds the effect','src/dsp/effects.cpp',' &&\n		    voice_state[voice].aux_out == voice_state[EFFECT_LEFT_VOICE].aux_out)',')',['aux']),
+('the volume moves the samples of the effect twice','src/dsp/amp_level.cpp',' ||\n		    effect_voice(voice))',')',['fxvolume']),
+('a tail ends at once','src/dsp/effects.cpp','LEAVE_BLOCKS = 32;','LEAVE_BLOCKS = 1;',['tail']),
+('the busy functions lie where the linker likes','tools/make_patch.py','    if not args.first or not path.exists():','    if True:',['cache']),
 ('an older sound gets what lay behind it as its symmetry','src/effect_slot.cpp','if (stored.rest_check != rest_check_of(stored))','if (false)',['fields']),
 ('a note waits for the picture','src/moving.cpp','\tmoving.voice = voice + 1;','\tmoving.voice = voice + 1;\n\tfor (const uint32_t t = Milliseconds::now(); Milliseconds::now() - t < 4;)\n\t\t;',['feel']),
 ]

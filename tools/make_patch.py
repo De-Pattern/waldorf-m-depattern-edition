@@ -235,6 +235,43 @@ def sections_of(prefix, path):
     return out
 
 
+CACHE_WAY = 0x2000      # the instruction cache of the DSP: 16 KiB in two ways
+
+
+def places_in_cache(args, code, start):
+    """The functions of cache_places.txt, beside the layout, lie where the search put them (tests/emulation/cache_places.py):
+    what runs together then does not share lines of the instruction cache, neither with itself nor with 1.11. The gaps between
+    them take other code and constants."""
+    path = Path(args.layout).with_name('cache_places.txt')
+    if not args.first or not path.exists():
+        return []
+    sizes = {name: size for size, name, _ in code}
+    for member in args.objects:
+        sizes.update({f'*/{Path(member).name}(.text)': size + 3 & ~3
+                      for name, _, size, _ in sections_of(args.prefix, member) if name == '.text'})
+    wanted = {}
+    for line in path.read_text().splitlines():
+        if line and line[0] != '#':
+            offset, name = line.split()
+            if name in sizes:
+                wanted[name] = int(offset)
+    others = sorted(((size, name, align) for size, name, align in code if name not in wanted and 'libgcc' not in name), reverse=True)
+    lines, at = [], start
+    while wanted:
+        name = min(wanted, key=lambda n: (wanted[n] - at) % CACHE_WAY)
+        place = at + (wanted.pop(name) - at) % CACHE_WAY
+        for other in list(others):
+            size, filler, align = other
+            first = at + -at % max(align, 4)
+            if first + size <= place:
+                lines.append(f'\t\t{filler}')
+                at = first + size
+                others.remove(other)
+        lines += [f'\t\t. = {place - start:#x};', f'\t\t{name}']
+        at = place + sizes[name]
+    return lines
+
+
 def make_script(args):
     """Places code sections in the reclaimed ranges, the largest first and each where the least room is left, and the rest
     after the image; for the DSP all of them after the image. The map of a first link has the parts of the compiler's
@@ -294,7 +331,8 @@ def make_script(args):
         if names:
             lines += [f'\t.gap{i} {start:#x} : {{ {" ".join(names)} }}',
                       f'\tASSERT(ADDR(.gap{i}) + SIZEOF(.gap{i}) <= {limit:#x}, "code runs past the reclaimed range at {start:#x}")']
-    lines += [f'\t.tail {end + build.align - 1 & -build.align:#x} : {{', '\t\t*(.text .text.*)', '\t\t*(.rodata .rodata.*)',
+    tail = end + build.align - 1 & -build.align
+    lines += [f'\t.tail {tail:#x} : {{', *places_in_cache(args, code, tail), '\t\t*(.text .text.*)', '\t\t*(.rodata .rodata.*)',
               '\t\t. = ALIGN(4);', '\t\ttail_end = .;', '\t}']
     if build.itcm:
         start, stop = build.itcm

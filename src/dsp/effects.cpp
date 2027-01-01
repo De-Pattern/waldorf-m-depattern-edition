@@ -8,6 +8,7 @@
 #include "effects.h"
 #include "fastmath.h"
 #include "grains.h"
+#include "load_meter.h"
 #include "mod_sources.h"
 #include "sample_format.h"
 #include "send.h"
@@ -43,6 +44,7 @@ constexpr float OFFSET_PART = 1.0f / 64;	/* the mean of the input, 6 Hz: a Spira
 constexpr float MASTER_SMOOTHING = 0.08f;	/* of the way to the master volume in a block: 5 ms */
 constexpr float OUTPUT_MOST = 1.3f, OUTPUT_RETURNS = 1.002f;
 constexpr float DAC_FULL = 65535;		/* the code of an open amplifier */
+constexpr int LEAVE_BLOCKS = 32;		/* an effect that ends or gives way to another fades in 13 ms */
 
 struct Part {
 	int8_t value[EFFECT_PARAMS];
@@ -70,6 +72,8 @@ struct Ram {
 	uint8_t owner;			/* the part whose effect plays */
 	uint8_t type;			/* what played in the last block */
 	bool shared_on;
+	uint8_t leaving;		/* blocks that the old effect still fades */
+	bool gone;			/* the voices are given back after them */
 	bool filled;			/* the delay lines have only what this effect put there */
 };
 FEATURE_RAM Ram ram;
@@ -258,6 +262,20 @@ void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float w
 	}
 }
 
+/* Nothing of the effect is left. notes: those on its voices end, as when an effect begins. */
+void voices_back(bool notes)
+{
+	ram.gone = false;
+	ram.leaving = 0;
+	ram.type = EFFECT_OFF;
+	ram.filled = false;
+	ram.held_peak = 0;
+	memset(ram.held, 0, sizeof ram.held);
+	if (notes)
+		for (int voice = EFFECT_FIRST_VOICE; voice < VOICES; voice++)
+			adsr_voice[voice].state = 0;
+}
+
 void smooth_knobs()
 {
 	for (Part &p : ram.part) {
@@ -277,15 +295,29 @@ void effects_init()
 	ram.gain = 1;
 }
 
-void effects_run(uint16_t (*blocks)[16])
+static void effect_block(uint16_t (*blocks)[16])
 {
 	smooth_knobs();
 	if (!ram.shared_on)
 		return;
 	const int type = ram.part[ram.owner].value[EFFECT_TYPE];
-	const bool plays = type != EFFECT_OFF, other = plays && type != ram.type;
+	const bool plays = type != EFFECT_OFF;
+	bool other = plays && type != ram.type;
 	float input[BLOCK] = {}, out[2][BLOCK];
 
+	/* What rings goes out softly before another effect clears it, or before the voices play notes again. A note on one of
+	   them ends it at once. */
+	if (ram.gone && (adsr_voice[EFFECT_LEFT_VOICE].state > 0 || adsr_voice[EFFECT_RIGHT_VOICE].state > 0)) {
+		ram.shared_on = false;
+		voices_back(false);
+		return;
+	}
+	if (other && ram.type != EFFECT_OFF && ram.filled && ram.leaving == 0)
+		ram.leaving = LEAVE_BLOCKS;
+	const bool fading = ram.leaving != 0;
+
+	if (fading)
+		other = false;
 	if (other)
 		ram.type = type;
 	for (int voice = 0; voice < SENDERS; voice++) {
@@ -296,7 +328,10 @@ void effects_run(uint16_t (*blocks)[16])
 		if (stage > ram.stage[voice] && voice_state[voice].part == ram.owner)
 			ram.newest = voice;
 		ram.stage[voice] = stage;
-		if (stage > 0 && !voice_state[voice].solo && p.value[EFFECT_TYPE] != EFFECT_OFF)
+		/* The effect plays on the output of its part. A part on another output would lose its sound there to Mix and be
+		   heard on this one: it stays as it is. */
+		if (stage > 0 && !voice_state[voice].solo && p.value[EFFECT_TYPE] != EFFECT_OFF &&
+		    voice_state[voice].aux_out == voice_state[EFFECT_LEFT_VOICE].aux_out)
 			voice_send(p, voice, blocks[voice], input);
 		else
 			ram.level[voice] = 0;
@@ -304,13 +339,34 @@ void effects_run(uint16_t (*blocks)[16])
 	/* After Off the last effect rings on, with its settings. */
 	if (ram.type == EFFECT_OFF)
 		return;
-	if (plays)
+	if (plays && !fading)
 		shared_settings(ram.part[ram.owner], ram.newest);
-	if (other || !ram.filled)
+	if (!fading && (other || !ram.filled))
 		shared_clear();
+	if (fading)
+		memset(input, 0, sizeof input);
 	input_level(input);
 	shared_effect(input, out);
+	if (fading) {
+		const float from = ram.leaving * (1.0f / LEAVE_BLOCKS), step = -1.0f / (LEAVE_BLOCKS * BLOCK);
+
+		for (int side = 0; side < 2; side++)
+			for (int i = 0; i < BLOCK; i++)
+				out[side][i] *= from + step * (i + 1);
+		if (--ram.leaving == 0)
+			ram.filled = false;	/* the next block clears it, for the effect that follows */
+	}
 	shared_output(blocks, out, master_gain * (1 / DAC_FULL));
+	if (ram.gone && ram.leaving == 0) {
+		ram.shared_on = false;
+		voices_back(false);
+	}
+}
+
+void effects_run(uint16_t (*blocks)[16])
+{
+	effect_block(blocks);
+	load_mark();
 }
 
 void effect_param_set(unsigned part, unsigned param, int8_t value)
@@ -343,18 +399,25 @@ void effect_voices_set(unsigned part, bool on)
 {
 	if (part < PARTS)
 		ram.owner = part;
-	if (on == ram.shared_on)
+	if (on == (ram.shared_on && !ram.gone))
 		return;
+	/* A tail fades first (effects_run). */
+	if (!on && ram.type != EFFECT_OFF && ram.filled) {
+		ram.gone = true;
+		ram.leaving = LEAVE_BLOCKS;
+		return;
+	}
 	ram.shared_on = on;
-	ram.type = EFFECT_OFF;
-	ram.filled = false;
-	ram.held_peak = 0;
-	memset(ram.held, 0, sizeof ram.held);
-	for (int voice = EFFECT_FIRST_VOICE; voice < VOICES; voice++)
-		adsr_voice[voice].state = 0;
+	voices_back(true);
+}
+
+bool effect_voice(unsigned voice)
+{
+	return ram.shared_on && voice >= EFFECT_FIRST_VOICE;
 }
 
 void effect_ram_lost()
 {
 	ram.filled = false;
+	ram.leaving = 0;	/* there is nothing left to fade */
 }

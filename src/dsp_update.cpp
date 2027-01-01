@@ -106,8 +106,8 @@ static void begin(const uint8_t *b, unsigned length)
 	}
 }
 
-/* The line each DSP prints about itself; the sound goes on. */
-static void versions()
+/* The line each DSP prints about itself; the sound goes on. text: its build, or with 2 its load. */
+static void versions(uint8_t text)
 {
 	uint8_t args[1 + DSPS * (VERSION_BYTES + 1)], *p = args;
 
@@ -115,9 +115,13 @@ static void versions()
 	for (unsigned dsp = 0; dsp < DSPS; dsp++) {
 		int c;
 
+		if (dsp >= system_dsp_count) {	/* nobody to wait for */
+			*p++ = 0;
+			continue;
+		}
 		dsp_route_pin_write(dsp);
 		dsp_uart_rx_ring.clearBuffer();
-		dsp_send_global_param(k::DSP_GLOBAL_VERSION_PRINT, VERSION_TEXT, dsp);
+		dsp_send_global_param(k::DSP_GLOBAL_VERSION_PRINT, text, dsp);
 		for (unsigned i = 0; i < VERSION_BYTES && (c = dsp_uart_byte(VERSION_MS)) >= ' ' && c <= ASCII_LAST; i++)
 			*p++ = c;
 		*p++ = 0;
@@ -137,7 +141,7 @@ bool dsp_update_message(const uint8_t *b, unsigned length)
 		break;
 	case DSP_VERSIONS:
 		if (!update.running)
-			versions();
+			versions(length > U_ARGS + 1 ? b[U_ARGS] : static_cast<uint8_t>(VERSION_TEXT));
 		break;
 	default:
 		return false;
