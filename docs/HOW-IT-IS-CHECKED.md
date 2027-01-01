@@ -4,7 +4,7 @@ What stands here is done for each build. What is not done stands here too.
 
 ## The gate
 
-`python3 gate.py` in `tests/emulation` runs 28 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
+`python3 gate.py` in `tests/emulation` runs 31 checks on the two images of a build. Each has a hard verdict. `package.py` packs a build
 only when all of them passed on exactly these images, by checksum, from committed source. Its record is `gate-<version>.json`.
 
 | Check | Catches | Cannot see | Shown to fail on |
@@ -15,8 +15,11 @@ only when all of them passed on exactly these images, by checksum, from committe
 | cost | an effect dearer than Room | the same | VocKeys with four more bands; a wait of 3000 loops in every effect block |
 | sound | VocKeys: overtones that come and go, cut peaks | other effects, taste | the limiter comes a block late, VocKeys too loud |
 | steady | overtones of VocKeys that tremble | the rest of the chain | levels of the VocKeys bands tremble |
-| warps | Mask and PD: cost, false tones, level, faults in random use | the older warps, taste | Mask without its smooth edges; Mask that sets bits and does not flip them; PD writes outside its block; PD aliases on high notes |
+| warps | Mask, PD and Cloud: cost, false tones, level, faults in random use | the older warps, taste | Mask without its smooth edges; Mask that sets bits and does not flip them; PD writes outside its block; PD aliases on high notes; Cloud with one grain only |
 | warppage | a wrong name or picture on the warp page | the real panel | the name of a warp is missing; PD without a picture |
+| moving | moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait | how smooth it looks, exact times of a real M | the pictures are drawn at rest too; the end of a note does not reach the picture; the pictures move although they are set to Still |
+| feel | notes, knobs or pages slower than on the official 1.11, lost turns, a stack that runs full | the DSP side, MIDI over real wires | a note waits for the picture |
+| soak | late or lost notes, a stop, lost memory in random playing and editing with moving pictures | hours of use | not shown yet |
 | power | a display colour that is lost at power off, stores without an end | a power cut in the very second of the store | a new display colour is not stored; the display colour is stored again and again |
 | official | test images that differ from what the patcher makes of the official 1.11 | - | the page patches a byte wrong |
 | fuzz | effects that write outside their memory, NaN | rare combinations | Hall forgets to wrap its ring; NaN in the state of Hall |
@@ -39,7 +42,7 @@ only when all of them passed on exactly these images, by checksum, from committe
 | effectpage | a crash on the effect page | - | the effect picture writes to nowhere |
 
 The last column is from `broken.py`: it builds the firmware with one fault at a time and runs the check that has to notice. All
-43 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
+48 faults were caught. The first run of it found holes: a DSP that hangs at its start, a start sector written too early, trembling
 bands in VocKeys and the link from the host all went by unnoticed until the checks were made sharper.
 
 The baseline is the Tallent Edition 1.3.0. Without new features a sound has to be the same as there, sample for sample. The images

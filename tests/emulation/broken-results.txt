@@ -44,3 +44,8 @@
 35 CAUGHT by warps: Mask that sets bits and does not flip them | dern -10 dB of tones that do not belong
 41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '17098'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
 42 CAUGHT by teal: Teal comes out as Maroon | ssing: ^the colour asked for is on the screen True
+43 CAUGHT by moving: the pictures are drawn at rest too | ssing: ^LFO moves True envelope moves True nothing drawn at rest True
+44 CAUGHT by moving: the end of a note does not reach the picture | ssing: ^LFO moves True envelope moves True nothing drawn at rest True
+45 CAUGHT by moving: the pictures move although they are set to Still | ssing: ^LFO moves True envelope moves True nothing drawn at rest True
+46 CAUGHT by warps: Cloud with one grain only | oud: [('-6.9', '-5.4', '20'), ('-3.7', '-0.0', '0')]
+47 CAUGHT by feel: a note waits for the picture | ssing: ^feels like the official firmware: True
