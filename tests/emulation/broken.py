@@ -66,7 +66,7 @@ F=[ # what is broken, file, old, new, checks that have to fail
 ('the busy functions lie where the linker likes','tools/make_patch.py','    if not args.first or not path.exists():','    if True:',['cache']),
 ('an older sound gets what lay behind it as its symmetry','src/effect_slot.cpp','if (stored.rest_check != rest_check_of(stored))','if (false)',['fields']),
 ('a note waits for the picture','src/moving.cpp','\tmoving.voice = voice + 1;','\tmoving.voice = voice + 1;\n\tfor (const uint32_t t = Milliseconds::now(); Milliseconds::now() - t < 4;)\n\t\t;',['feel']),
-('a dial below the display opens the page of another parameter','src/sound_view.cpp',' || page_shows(view, param))',')',['follow']),
+('a dial below the display opens the page of another parameter','src/sound_view.cpp','static_cast<uint16_t>(now - moved_at) < REST_MS ||\n\t    (there && at<int>(at<void *>(view, SV_CHILD_PAGE), PAGE_SUBPAGE) == subpage) || page_shows(view, param))','(there && at<int>(at<void *>(view, SV_CHILD_PAGE), PAGE_SUBPAGE) == subpage))',['follow']),
 ('the samples fall to the bottom at volume 0 again','src/dsp/patch_layout.json','"text": "b.w .+0x60a"','"text": "bne.w .+0x60a"',['amps']),
 ('a function of 1.11 in the ITCM RAM is forgotten','src/dsp/patch_layout.json','  {"kind": "entry", "address": "0x08009144", "bytes": 8},\n','',['moved']),
 ('a branch of 1.11 in the ITCM RAM is not sent on','src/dsp/moved_code.cpp','	send(0x08008c18, reinterpret_cast<uint32_t>(in_itcm(0x0800d264)));\n','',['moved']),

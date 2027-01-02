@@ -40,7 +40,7 @@
 35 CAUGHT by warps: Mask that sets bits and does not flip them | dern -10 dB of tones that do not belong
 36 CAUGHT by warps: PD writes outside its block | it code 1: unicorn.unicorn_py3.unicorn.UcError: Invalid memory write (UC_ERR_WRITE_UNMAPPED)
 37 CAUGHT by warps: PD aliases on high notes | vels [('-0.7', '0.0'), ('-inf', '2.9')]
-38 CAUGHT by warppage: the name of a warp is missing | ssing: ^names \['FM Noise', 'Mask', 'PD', 'PD'\]
+38 CAUGHT by warppage: the name of a warp is missing | ssing: ^names \['FM Noise', 'Mask', 'PD', 'Cloud', 'Cloud'\]
 39 CAUGHT by warppage: PD without a picture | ssing: ^amounts that leave the picture as it is: \[\]
 40 CAUGHT by official: the page patches a byte wrong | ssing: ^both patchers give the images of the bench: True True
 41 CAUGHT by teal: Teal without its grain | ong pixels: [('system', '16967'), ('osc', '17710'), ('env', '17923'), ('punch', '18029'), ('modctr', '18114'), ('carter', 
@@ -48,7 +48,7 @@
 43 CAUGHT by moving: the pictures are drawn at rest too | ssing: ^LFO moves True envelope moves True nothing drawn at rest True
 44 CAUGHT by moving: the end of a note does not reach the picture | ssing: ^LFO moves True envelope moves True nothing drawn at rest True
 45 CAUGHT by moving: the pictures move although they are set to Still | ssing: ^LFO page stands still True envelope moves True nothing drawn at rest True
-46 CAUGHT by warps: Cloud with one grain only | oud: [('-6.9', '-5.4', '20'), ('-3.7', '-0.0', '0')]
+46 CAUGHT by warps: Cloud with one grain only | oud: [('-5.8', '-2.4', '1'), ('-3.7', '-0.0', '0')]
 47 CAUGHT by ratchet: Trap moves its levels at once | icks at -37 dB
 48 CAUGHT by maroon: the glow forgets the row below | ong pixels: [('system', '456'), ('osc', '670'), ('env', '337'), ('punch', '362'), ('modctr', '534'), ('carter', '268')]
 48 CAUGHT by red: the glow forgets the row below | ong pixels: [('system', '456'), ('osc', '670'), ('env', '337'), ('punch', '362'), ('modctr', '534'), ('carter', '270'), ('
@@ -62,6 +62,11 @@
 56 CAUGHT by aux: a part on another output feeds the effect | ssing: stays whole there: True the part of the effect plays through it: True$
 57 CAUGHT by fxvolume: the volume moves the samples of the effect twice | ssing: ^curves 1 .*effect: 0,
 58 CAUGHT by tail: a tail ends at once | eps at the end of an effect: [0.5, 1.7, 0.6, 1.6, 0.6, 1.7, 0.5, 4.0]
-59 CAUGHT by cache: the busy functions lie where the linker likes | ssing: none near the end: True$
+59 CAUGHT by cache: the busy functions lie where the linker likes | ssing: ^longest \d+ %, .*: True$
 60 CAUGHT by fields: an older sound gets what lay behind it as its symmetry | ssing: a sound of 0.11.2 -> True
 61 CAUGHT by feel: a note waits for the picture | ssing: ^feels like the official firmware: True
+62 CAUGHT by follow: a dial below the display opens the page of another parameter | ssing: ^dials below the display tried \d\d+ moved the page: \[\]$
+63 CAUGHT by amps: the samples fall to the bottom at volume 0 again | e samples leave the middle at volume 0
+64 CAUGHT by moved: a function of 1.11 in the ITCM RAM is forgotten | ssing: no entries: \[\] 
+65 CAUGHT by moved: a branch of 1.11 in the ITCM RAM is not sent on | ssing: not sent on: \[\] 
+66 CAUGHT by moving: the mark of an LFO is not wiped | ssing: ^LFO mark runs and leaves no trace True envelope moves True nothing drawn at rest True
