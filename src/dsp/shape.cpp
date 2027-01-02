@@ -76,6 +76,7 @@ constexpr int VOICES = 8;
 /* As the envelope of the VCA counts them. The delay of the filter would be 64. */
 enum { STAGE_RELEASE = 4, STAGE_SUSTAIN = 8, STAGE_DECAY = 16, STAGE_ATTACK = 32 };
 constexpr float CURVE_OCTAVE = 1 / 10.5f;	/* a curve of 63 bends by 6 octaves, almost to a step */
+constexpr float NOWHERE = -1000;		/* no level of an envelope */
 constexpr float NEAR = 1e-4f, ATTACK_END = 0.99f;
 constexpr float QUICKEST = 0.25f;		/* an attack of 0 leaves 0.2 in a block, one of 1 a half */
 constexpr float PUNCH_BLOCKS = 125.0f / (127 * 127);	/* 50 ms at the end, 12 ms in the middle */
@@ -109,6 +110,12 @@ inline float bent(float x, float k)
 inline float bend_of(int curve)
 {
 	return fastpow2((float)-curve * CURVE_OCTAVE);
+}
+
+/* x bent by a curve. Most sounds with PUNCH have none, and a voice comes here for each envelope in each block. */
+inline float curved(float x, int curve)
+{
+	return curve != 0 ? bent(x, bend_of(curve)) : x <= 0 ? 0 : x >= 1 ? 1 : x;
 }
 
 inline void begin(Way &w, float raw)
@@ -149,7 +156,7 @@ void shape_adsr(Adsr &a, State &e, const int stage, float &out, int punch, int r
 			/* 1.11 ends an attack at 0.99. A bent one has to be at the top by then, or it would jump. */
 			const float top = rise != 0 ? ATTACK_END : 1;
 
-			heard = a.raw < top ? a.out + (1 - a.out) * bent((level - a.raw) / (top - a.raw), bend_of(rise)) : level;
+			heard = a.raw < top ? a.out + (1 - a.out) * curved((level - a.raw) / (top - a.raw), rise) : level;
 		}
 	} else if (stage == STAGE_DECAY || stage == STAGE_SUSTAIN) {
 		if (a.hold > 0) {
@@ -161,7 +168,7 @@ void shape_adsr(Adsr &a, State &e, const int stage, float &out, int punch, int r
 			return;
 		}
 		if (stage == STAGE_DECAY && e.sustain < 1)
-			heard = e.sustain + (1 - e.sustain) * bent((level - e.sustain) / (1 - e.sustain), bend_of(-fall));
+			heard = e.sustain + (1 - e.sustain) * curved((level - e.sustain) / (1 - e.sustain), -fall);
 	} else if (stage == STAGE_RELEASE) {
 		if (a.stage != stage) {
 			/* The first step is gone already. */
@@ -169,12 +176,19 @@ void shape_adsr(Adsr &a, State &e, const int stage, float &out, int punch, int r
 			a.out = a.last_out;
 			a.hold = 0;
 		}
-		heard = a.raw > 0 ? a.out * bent(level / a.raw, bend_of(-fall)) : 0;
+		heard = a.raw > 0 ? a.out * curved(level / a.raw, -fall) : 0;
 	} else {
 		a.hold = 0;
 	}
 	a.stage = stage;
 	end(a, level, out, heard);
+}
+
+/* Without a curve the level stays, and a curve that comes later begins where the envelope then is. */
+inline void forget(Segments &s)
+{
+	s.runs = false;
+	s.last_raw = NOWHERE;
 }
 
 void shape_segments(Segments &s, float &out, int stage, bool runs, float speed, float target, int curve)
@@ -211,10 +225,8 @@ void shape_envelopes(int voice)
 {
 	const int8_t *p = effect_values(voice_state[voice].part);
 	const int punch = p[SHAPE_PUNCH];
-	int any = 0;
-
-	for (int i = SHAPE_PUNCH; i <= SHAPE_FREE; i++)
-		any |= p[i];
+	const int any = p[SHAPE_PUNCH] | p[SHAPE_AMP_ATTACK] | p[SHAPE_AMP_DECAY] | p[SHAPE_FILTER_ATTACK] | p[SHAPE_FILTER_DECAY] |
+			p[SHAPE_WAVE] | p[SHAPE_FREE];
 	if (any == 0 && !ram.bends[voice])
 		return;
 	if (!ram.bends[voice]) {
@@ -236,8 +248,14 @@ void shape_envelopes(int voice)
 	shape_adsr(ram.amp[voice], env_amp[voice], env_amp[voice].stage, env_out_amp[voice], punch, p[SHAPE_AMP_ATTACK], p[SHAPE_AMP_DECAY]);
 	shape_adsr(ram.filter[voice], env_filter[voice], 2 * env_filter[voice].stage, env_out_filter[voice], punch,
 		p[SHAPE_FILTER_ATTACK], p[SHAPE_FILTER_DECAY]);
-	shape_segments(ram.wave[voice], env_out_wave[voice], w.stage, w.stage < w.end, w.speed, w.target, p[SHAPE_WAVE]);
-	shape_segments(ram.free[voice], env_out_free[voice], f.stage, f.stage < f.end, f.speed, f.target, p[SHAPE_FREE]);
+	if (p[SHAPE_WAVE] != 0)
+		shape_segments(ram.wave[voice], env_out_wave[voice], w.stage, w.stage < w.end, w.speed, w.target, p[SHAPE_WAVE]);
+	else
+		forget(ram.wave[voice]);
+	if (p[SHAPE_FREE] != 0)
+		shape_segments(ram.free[voice], env_out_free[voice], f.stage, f.stage < f.end, f.speed, f.target, p[SHAPE_FREE]);
+	else
+		forget(ram.free[voice]);
 }
 
 void shape_detune(int voice)
