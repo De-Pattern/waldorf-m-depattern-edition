@@ -42,6 +42,7 @@ enum GlobalParam {
 	GLOBAL_PARAM_ENVELOPE_DIALS = 60,	/* 0 Stock, 1 Grouped */
 	GLOBAL_PARAM_DISPLAY_COLOR = 61,	/* 0 Blue, as in 1.11, 1 Red, 2 Amber (lcd_frame.h) */
 	GLOBAL_PARAM_PICTURES = 62,	/* Screen Follows: 0 All, 1 Off, 2 Knobs, 3 Notes (moving.h) */
+	GLOBAL_PARAM_MVA_ENGINE = 63,	/* 0 On, 1 Off (voices.h) */
 	GLOBAL_PARAM_LFO_LEDS_BRIGHTNESS = 80,
 	GLOBAL_PARAM_GLOBAL_PC_FILTER = 81,
 	GLOBAL_PARAM_MPE_ENABLED = 82,

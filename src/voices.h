@@ -5,8 +5,10 @@
 #include "part_record.h"
 #include "voice_alloc.h"
 
-/* The values of SP_MMWMODE. */
+/* The values of SP_MMWMODE. With MVA Engine Off the last is out of reach: a part that loads a sound with it plays Modern, and
+   the stored sound keeps it. */
 enum Engine { ENGINE_CLASSIC, ENGINE_MODERN, ENGINE_MVA };
+extern uint8_t mva_off;
 
 /* One frame to every DSP. */
 void dsps_send(unsigned message, unsigned index, unsigned low = 0, unsigned high = 0);

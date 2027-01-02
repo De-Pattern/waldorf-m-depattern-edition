@@ -201,6 +201,9 @@ class ListPage : public Page {
 };
 
 void list_page_mark_row(ListPage *page) LABEL(list_page_mark_row);
+void list_page_set_title(ListPage *page, const char *text) LABEL(list_page_set_title);
+void list_page_set_name(ListPage *page, int row, const char *text) LABEL(list_page_set_name);
+void list_page_set_value(ListPage *page, int row, const char *text) LABEL(list_page_set_value);
 void progress_dialog_open() LABEL(progress_dialog_open);
 
 class ParamCell : public WidgetBase {

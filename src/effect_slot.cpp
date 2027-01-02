@@ -44,6 +44,8 @@ int param_limited(int param, int value)
 
 	if (param == SP_EFFECT)
 		range.max = EFFECT_TYPES - 1;
+	if (param == SP_MMWMODE && mva_off)
+		range.max = ENGINE_MODERN;
 	return value < range.min ? range.min : value > range.max ? range.max : value;
 }
 

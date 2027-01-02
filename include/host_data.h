@@ -4,6 +4,7 @@
 extern const char str_wav1[8];
 extern const char str_wav2[8];
 extern const char str_done[8];
+extern const char str_empty[];
 extern const char fmt_sbank_04i[12];
 
 extern const uint8_t midi_cc_value_base_table[48];

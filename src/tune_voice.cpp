@@ -15,7 +15,8 @@ void settings_row_mark(ListPage *page)
 	unsigned tuning = page->number - TUNING_PAGE_FIRST, row = page->selected_row;
 
 	list_page_mark_row(page);
-	if (tuning < TUNING_PAGES && row < VOICES)
+	/* With one DSP page S8 has the number of a page of the other. */
+	if (tuning < TUNING_PAGES && tuning >> 1 < system_dsp_count && row < VOICES)
 		dsp_send_global_param(tuning & 1 ? DSP_VCA_SCALE_VOICE : DSP_VCF_TUNE_VOICE, row, tuning >> 1);
 }
 

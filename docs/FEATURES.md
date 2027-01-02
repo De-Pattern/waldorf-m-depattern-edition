@@ -87,6 +87,8 @@ On the Warp pages of WAV, after FM Noise, with AMOUNT, MODSRC and MODAMT as the 
   ![Red, as the display gets it](images/screens-red.png)
 - **The page follows the knob.** A knob or dial opens the page with its parameter, with Shift too. MIDI leaves the page alone. With two knobs at
   once the page changes at most three times a second.
+- **MVA Engine** (System page S8): On as before, or Off for who does not use it. Off takes MVA away from OSCMODE and the Mode button, and sounds
+  made with it play as MW2. A stored sound keeps its engine. The M keeps the setting by itself.
 - **Screen Follows** (System page S6, Animations up to 0.11.2): All, Off, Knobs (pages only) or Notes (moving pictures only). The M keeps it by itself.
   - A mark runs along an envelope from the last note of the part on the display, to its sustain or through its loop, and through the release. Modulation of
     the times is not in it.

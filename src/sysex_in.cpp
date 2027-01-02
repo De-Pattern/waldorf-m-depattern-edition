@@ -21,6 +21,7 @@
 #include "system.h"
 #include "ui.h"
 #include "ui_views.h"
+#include "voices.h"
 
 enum {
 	ID_REQ_STATE = 0x60,
@@ -231,7 +232,8 @@ static void dump_sound(const uint8_t *b, int added, SoundRecord *sound, EffectVa
 		else
 			value -= SYSEX_PARAM_BIAS;
 		sound_set_param_clamped(sound, i, value);
-		if (is_tallent_detune(i))	/* 1.11 has no range for these */
+		/* 1.11 has no range for the one. The other stays in a stored sound with MVA Engine Off too. */
+		if (is_tallent_detune(i) || (i == SP_MMWMODE && value == ENGINE_MVA))
 			sound->params[i] = value;
 	}
 	sound_set_param_clamped(sound, SP_SMOOTH_SCAN_WT, high & 1);
