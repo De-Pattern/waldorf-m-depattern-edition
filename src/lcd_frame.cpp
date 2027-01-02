@@ -102,8 +102,8 @@ struct GrainColors {
 };
 static constexpr uint16_t GRAIN_GROUND = lcd_rgb(8, 8, 8);
 static constexpr GrainColors grain_colors[] = {
-	/* Red; the area is the outline of one */ {lcd_rgb(176, 28, 24), lcd_rgb(24, 20, 24), lcd_rgb(248, 52, 40), lcd_rgb(248, 120, 96), lcd_rgb(64, 4, 8), lcd_rgb(128, 116, 120),
-		lcd_rgb(112, 28, 24), lcd_rgb(72, 4, 8), lcd_rgb(16, 16, 16), lcd_rgb(176, 28, 24), lcd_rgb(40, 28, 32)},
+	/* Red; the area is the outline of one */ {lcd_rgb(176, 28, 24), lcd_rgb(16, 8, 8), lcd_rgb(248, 52, 40), lcd_rgb(248, 120, 96), lcd_rgb(64, 4, 8), lcd_rgb(136, 68, 64),
+		lcd_rgb(112, 28, 24), lcd_rgb(72, 4, 8), lcd_rgb(16, 16, 16), lcd_rgb(176, 28, 24), lcd_rgb(24, 12, 16)},
 	/* Maroon */ {lcd_rgb(128, 44, 60), lcd_rgb(32, 28, 32), lcd_rgb(224, 184, 188), lcd_rgb(232, 88, 104), lcd_rgb(72, 24, 32), lcd_rgb(128, 116, 120),
 		COLOR_RULE, lcd_rgb(112, 40, 52), lcd_rgb(24, 20, 24), lcd_rgb(144, 60, 76), lcd_rgb(48, 40, 48)},
 	/* Teal */ {lcd_rgb(40, 92, 96), lcd_rgb(24, 32, 32), lcd_rgb(184, 220, 216), lcd_rgb(96, 208, 200), lcd_rgb(16, 48, 48), lcd_rgb(112, 124, 124),
@@ -125,7 +125,7 @@ static const GrainColors &grain_set()
 	return grain_colors[glowing_display() ? 0 : display_color - DISPLAY_AMBER];
 }
 
-/* A colour of 1.11 as the LCD gets it. Grey, white and red stay, and what is more blue than red turns into the colour of
+/* A colour of 1.11 as the LCD gets it. Grey, white and red stay, white not in Red, and what is more blue than red turns into the colour of
    the display: Amber keeps the shades. Those with
    grain have their own ground and cells, too. i: its index, which gets its kind of grain; what only glows has none, its own index. */
 static uint16_t in_display_color(uint32_t c, unsigned i)
@@ -160,7 +160,9 @@ static uint16_t in_display_color(uint32_t c, unsigned i)
 			grain = STYLE_CELL;
 			return set.cell;
 		}
-		return alarm ? set.dark : c;
+		if (alarm)
+			return set.dark;
+		return !glowing_display() ? c : green >= LIGHT ? set.text : set.cell;	/* in Red white text is red and grey boxes are dark */
 	}
 	if (display_color == DISPLAY_BLUE || blue <= red + GREY)
 		return c;

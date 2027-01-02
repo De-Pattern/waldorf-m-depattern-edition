@@ -75,6 +75,7 @@ def redpage(o):
     return 'no result' if not m else f'page {m[1]} ms, mean {m[2]}, knob {m[3]}' if float(m[1])>44.2 or float(m[2])>39.7 or float(m[3])>8 else None
 def amps(o):
     m=re.search(r'^steps of a late amplifier (\S+) dB, .*: \[(\d+), (\d+), (\d+), (\d+)\]$',o,re.M)
+    if not re.search(r'no click from 0: True$',o,re.M):return 'the samples leave the middle at volume 0'
     return 'no result' if not m else f'steps {m[1]} dB, open {m.groups()[1:]}' if float(m[1])>-51 or len(set(m.groups()[1:]))>1 else None
 #   name: command, verdict, what it catches, what it cannot see
 C={
@@ -86,7 +87,7 @@ C={
 'steady':(['t_vocal.py'],steady,'overtones of VocKeys that tremble','the rest of the chain'),
 'warps':(['t_warp.py'],warps,'Mask, PD and Cloud: cost, false tones, level, faults in random use','the older warps, taste'),
 'warppage':(['t_warppage.py'],has(r"^names \['FM Noise', 'Mask', 'PD', 'Cloud', 'Cloud'\]",r'^amounts that leave the picture as it is: \[\]',r'^dead None'),'a wrong name or picture on the warp page','the real panel'),
-'moving':(['t_moving.py'],has(r'^LFO page stands still True envelope moves True nothing drawn at rest True',r'^no trace of the mark: True',r'no later: True$',r'^warp under an LFO: pictures 0 still 0$',r'only for the envelope: True$',r'^ok None'),'moving pictures: a mark that stands or leaves traces, drawing at rest, notes that wait','how smooth it looks, exact times of a real M'),
+'moving':(['t_moving.py'],has(r'^LFO mark runs and leaves no trace True envelope moves True nothing drawn at rest True',r'^no trace of the mark: True',r'no later: True$',r'^warp under an LFO: pictures 0 still 0$',r'only for the envelope: True$',r'^ok None'),'moving pictures: a mark that stands or leaves traces, also of an LFO, drawing at rest, notes that wait','how smooth it looks, exact times of a real M'),
 'feel':(['t_feel.py'],has(r'^feels like the official firmware: True'),'notes, knobs or pages slower than on the official 1.11, lost turns, a stack that runs full','the DSP side, MIDI over real wires'),
 'redpage':(['t_redpage.py','1'],redpage,'pages in Red that take longer than on the official 1.11, a knob that shows late','the real panel'),
 'soak':(['t_soak.py','25'],soak,'late or lost notes, a stop, lost memory in random playing and editing with moving pictures','hours of use'),
@@ -106,15 +107,16 @@ C={
 'recall':(['t_recall3.py'],has(r"^bank kept b'Init Random RAM",r'^recall dead None'),'sounds lost over a restart','the same'),
 'sysex':(['t_sysex.py'],has(r'^equal 32 different 0',r'^Tallent 1\.4\.0: equal 40 different 0',r'^kept settings gone with another sound: True'),'sounds that change on the way from or to the librarian','a slow or broken USB link'),
 'fields':(['t_page.py'],fields,'old sounds that are converted wrongly, sounds that an older version cannot read','-'),
-'follow':(['t_follow.py'],has(r'^tried (1\d\d|[2-9]\d\d) ',r'^wrong pages: \[\]$',r'^MIDI leaves the page True Off and Notes leave it \[True, True\] All and Knobs follow \[True, True\]',r"no later than with a button and the knob itself: True calm: True$",r'^symmetry page: .*the same: True$',r'^ok None'),'a knob that opens the wrong page, a page that jumps with MIDI or between two knobs, notes that wait for it','how it feels'),
+'follow':(['t_follow.py'],has(r'^tried (1\d\d|[2-9]\d\d) ',r'^wrong pages: \[\]$',r'^dials below the display tried \d\d+ moved the page: \[\]$',r'^MIDI leaves the page True Off and Notes leave it \[True, True\] All and Knobs follow \[True, True\]',r"no later than with a button and the knob itself: True calm: True$",r'^symmetry page: .*the same: True$',r'^ok None'),'a knob that opens the wrong page, a page that jumps with MIDI or between two knobs, notes that wait for it','how it feels'),
 'symmetry':(['t_symmetry.py'],has(r'^symmetry True$'),'an LFO symmetry that modulation moves past its ends or for the wrong LFO','how it sounds'),
 'aux':(['t_aux.py'],has(r'stays whole there: True the part of the effect plays through it: True$'),'a part of a Multi that loses its sound to an effect on another output','the switches on the board'),
 'fxvolume':(['t_fxvolume.py'],has(r'^curves 0 .*effect: 0,',r'^curves 1 .*effect: 0,'),'an effect that crackles while the volume moves','-'),
 'tail':(['t_tail.py'],tail,'an effect that ends with a click','how it sounds'),
-'cache':(['t_cache.py'],has(r'none near the end: True$'),'code that waits for the flash too often: instruction counts do not show it','the real waits, which the load meter shows on the M'),
+'cache':(['t_cache.py'],has(r'^longest \d+ %, .*: True$'),'code that waits for the flash too often: instruction counts do not show it','the real waits, which the load meter shows on the M'),
 'chaos':(['t_chaos.py','11','20'],has(r' chaos True$'),'what the host sends under random use and the DSP does not take: a stop, a number that is none, a note without an end','hours of use'),
 'host':(['t_host.py'],has(r'^every source once: True'),'a modulation source missing on the dials','-'),
 'red':(['t_maroon.py','1'],maroon,'any wrong pixel on seven pages in Red, its glow and its outlines','the other pages, the look of the real panel'),
+'moved':(['t_moved.py'],has(r'no entries: \[\] ',r'not sent on: \[\] ',r'^the copy is right: True branches that lead nowhere: \[\]$',r'^runs there: True runs from the flash still: \[\]$'),'a way into or out of the code of 1.11 in the ITCM RAM that leads to the wrong place','-'),
 'amps':(['t_zipper.py'],amps,'steps of the amplifiers in a bent envelope, amplifiers of an effect that close at volume 0 and open with a click','the real amplifiers'),
 'maroon':(['t_maroon.py','3'],maroon,'any wrong pixel on seven pages','the other pages, the look of the real panel'),
 'teal':(['t_maroon.py','4'],maroon,'the same in Teal','the same'),

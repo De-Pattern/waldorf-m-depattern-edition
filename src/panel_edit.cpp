@@ -122,6 +122,7 @@ void SectionPage::handle_event(int code, int value, int type)
 		subpage_step(this, value);
 	if ((type != UI_EVT_ENCODER && !press) || slot >= VALUE_ENCODERS)
 		return;
+	page_hold();
 	const int param = panel_param((&at<int>(this, PAGE_PARAMS))[slot]);
 	const PartRecord &part = current_part();
 

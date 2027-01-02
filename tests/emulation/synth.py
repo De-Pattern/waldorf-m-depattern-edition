@@ -37,6 +37,7 @@ class Synth:
     def block(s):
         """128 frames of the 8 voices, 3.2 ms, as (128, 8) with voice 0 first."""
         s.u.mem_write(0x20039680,struct.pack('<f',s.master))
+        s.u.mem_write(0x2001813e,bytes([min(127,max(int(s.master/512),s.master>0))]))
         for _ in range(3):s.ms()
         s.off^=1024;s.u.mem_write(OFF,struct.pack('<H',s.off));s.u.mem_write(READY,b'\1')
         s.go(lambda:s.u.mem_read(READY,1)==b'\0')

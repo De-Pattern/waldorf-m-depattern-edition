@@ -54,7 +54,7 @@ bool encoder_waits(unsigned code)
 /* ---- the page of the knob that is turned ---- */
 
 /* The pages of the parameters that have a control of their own, in runs: how many parameters after the last one a run begins,
-   and its page. The others are never asked for, or are on the page already. */
+   and its page. A parameter without one gets the page of the run before it: page_shows() and page_hold() keep it where it is. */
 static const struct {
 	uint8_t after, page;		/* the section, and the sub-page in the lower five bits; 0: none */
 } knob_pages[] = {
@@ -80,10 +80,17 @@ static bool page_shows(void *view, int param)
 	return false;
 }
 
+FEATURE_RAM static uint16_t moved_at;		/* ms: the last change of the page, or the last turn of a dial below the display */
+
+void page_hold()
+{
+	moved_at = Milliseconds::now();
+}
+
+/* Only for what has a knob or dial of its own: the four below the display never change the page (page_hold). */
 static void page_follow(void *view, int param)
 {
 	enum { REST_MS = 300, SECTION = 1 << 5, SV_PAGES = 4, SV_PAGE_SIZE = 36 };	/* two knobs at once: not back and forth */
-	FEATURE_RAM static uint16_t moved_at;
 	const uint16_t now = Milliseconds::now();
 	int target = 0, first = 0;
 

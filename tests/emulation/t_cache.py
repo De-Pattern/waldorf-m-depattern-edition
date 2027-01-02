@@ -34,8 +34,12 @@ def run(img,eng,filt,warp,fx,sym=0,curves=1):
         s.block()
     q=measure(s,s.block);n=s.counted(s.block)[0];return n,*q
 W=[(im,e,f,w,(4 if im=='1.3.0' else 6),im=='new') for e,f,w in((0,0,15),(1,0,15),(2,0,0)) for im in('1.3.0','new')]+[('new',1,0,20,6,1),('new',1,0,18,7,1),('new',1,0,20,0,1)]
+# The time on a real M7 (m7.py), a little below what a real M measured: 108 for 115 %. Everything at once, eight notes or six with an effect.
+HEAVY=[(1,0,20,6,0,0),(1,0,18,7,1,1),(1,0,15,6,0,1),(0,0,15,6,0,1),(2,0,None,6,0,1),(1,0,20,0,1,1),(0,0,20,7,0,1),(1,0,5,1,0,1),(0,0,20,3,0,1),(1,0,18,0,1,1)]
 if __name__=='__main__':
+    import m7
+    def measure(s,f):
+        T=m7.Timer(s);t=T.measure(f);return t,T.c['imiss'],T.c['branch']
     R=[]
-    for w in W:
-        n,i,a,r=run(*w);R.append((n*.75+(i+a)*20+r*10)/6912);print(w,'instructions %dk  lines missed: code %d, flash data %d, RAM %d  estimate %d %%'%(n/1e3,i,a,r,R[-1]),flush=True)
-    print('no dearer than 1.3.0 with its effect, and none near the end:',all(R[k+1]<R[k]+7 for k in(0,2,4)) and max(R)<97)
+    for w in HEAVY:_,t,i,b=run('new',*w);R.append(t/6912);print(w,'%.0f %% of the time, waits for the flash %d, wrong branches %d'%(R[-1],i,b),flush=True)
+    print('longest %.0f %%, room for what a real M adds and for a note that begins:'%max(R),max(R)<88)

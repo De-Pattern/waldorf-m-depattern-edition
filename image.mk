@@ -111,7 +111,7 @@ $(OUT)/dropped.txt: $(LAYOUT) $(OBJ) $(OUT)/hooks.o
 	$(MAKE_PATCH) script $(LAYOUT) $(OUT)/loose.ld $(OBJ) $(OUT)/hooks.o
 	$(call LINK,$(OUT)/loose.ld,$(OUT)/loose.elf) --print-gc-sections 2> $@
 
-$(OUT)/patch.ld: $(OUT)/dropped.txt $(wildcard $(dir $(LAYOUT))cache_places.txt)
+$(OUT)/patch.ld: $(OUT)/dropped.txt $(wildcard $(dir $(LAYOUT))cache_places.txt $(dir $(LAYOUT))itcm.txt)
 	$(MAKE_PATCH) script $(LAYOUT) $@ $(OBJ) $(OUT)/hooks.o --first $(OUT)/loose.map $<
 
 -include $(OBJ:.o=.d)

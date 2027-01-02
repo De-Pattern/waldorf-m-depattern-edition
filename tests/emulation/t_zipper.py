@@ -21,3 +21,12 @@ if __name__=='__main__':
     s.u.ctl_flush_tb();r={}
     for m in(30000.,)*6+(0.,)*12+(4.,)*3+(3000.,)*3:s.master=m;C.clear();s.block();r[m]=sum(v>=60000 for v in C)
     print('steps of a late amplifier %.0f dB, amplifiers of the effect open at volume 30000, 0, 4, 3000: %s'%(worst,[r[m] for m in(30000.,0.,4.,3000.)]))
+
+    # the samples rest at the middle with the volume at 0, as at any other: the lowest sample would step by full scale, with an effect and without
+    def rest(fx):
+        s=Synth(*I);TG[0]=0;s.send(*F['start'],*F['pluck'])
+        if fx:s.send(e(1,70),e(2,60),e(3,64),e(4,64),e(5,64),e(6,60),e(0,1),bytes([38,0,1,0]))
+        r=[]
+        for m in(30000.,)*6+(0.,)*12+(4.,)*3+(3000.,)*3:s.master=m;r.append(abs(s.block()[0]).max())
+        return max(r)
+    q=[int(rest(x)) for x in(0,1)];print('samples without a note, farthest from silence at any volume: %s'%q,'no click from 0:',max(q)<300)

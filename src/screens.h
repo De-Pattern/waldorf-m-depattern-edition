@@ -29,6 +29,8 @@ void cell_forget(int slot);
 /* ---- the sound view (sound_view.cpp) ---- */
 /* Sees every event of the sound view first; true when it is done. */
 bool sound_view_event(SoundView *view, int code, int value, int type) LABEL(sound_view_event);
+/* A dial below the display moved: the page stays as it is for a moment. */
+void page_hold();
 /* Another step of this encoder is in the event queue. */
 bool encoder_waits(unsigned code);
 /* The title of a sound was drawn: draws the Recall row for the same sound. */

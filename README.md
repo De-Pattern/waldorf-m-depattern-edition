@@ -87,6 +87,7 @@ from an emulator.
 
 | Version | New |
 | --- | --- |
+| **0.12.2** | Heavy sounds without dropouts or distortion: about 30 % less load on the sound processors. No click at MASTER VOLUME 0. MIX>DigiVCF can be switched on again. LFO pictures move. Red is all red |
 | **0.12.1** | Parts of a Multi on separate outputs keep their sound. Effects end without a click. Less load on the sound processors, and a meter for it in M Librarian |
 | **0.12.0** | The page follows the knob. LFO symmetry is a modulation destination. Red in the place of Wine: glowing outlines. No click from volume 0, no zipper noise in curves |
 | **0.11.2** | Effect pictures stand still under an LFO |

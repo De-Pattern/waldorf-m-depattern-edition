@@ -47,5 +47,6 @@ def new():
     # start as features_run does, without app_main
     d.u.mem_write(0x20016000,bytes(0x2000))
     a,b,l=y['itcm_start'],y['itcm_end'],y['itcm_load'];d.u.mem_write(a,d.im[l-0x08000000:l-0x08000000+b-a])
+    if 'moved_code_init()' in y:d.call(y['moved_code_init()'])
     d.call(y['mod_sources_init()']);d.call(y['effects_init()'])
     return d

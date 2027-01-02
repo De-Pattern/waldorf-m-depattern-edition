@@ -7,9 +7,8 @@
 /* RAM without wait states that 1.11 never writes, 8 KiB. It is 0 at start and takes no other start value. */
 #define FEATURE_RAM __attribute__((section(".feature_ram")))
 
-/* Runs from the ITCM RAM, 16 KiB, without wait states or cache misses. What such a function calls in its loops has to be
-   inline or ITCM_CODE too. */
-#define ITCM_CODE __attribute__((section(".itcm_text"), noinline))
+/* itcm.txt says what runs from the ITCM RAM, 16 KiB without wait states: code that runs through once for a voice in a block. The
+   processor would wait for it in every block. A loop is in the instruction cache after its first turn. */
 
 /* memcpy() of the C library copies a byte at a time. */
 inline void words_copy(uint32_t *to, const uint32_t *from, unsigned bytes)

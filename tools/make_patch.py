@@ -84,6 +84,7 @@ def load_layout(path):
     for s in layout['sites']:
         s.update({k: int(s[k], 16) for k in ('address', 'resume', 'skip') if s.get(k)})
     layout['gaps'] = [[int(a, 16) for a in g] for g in layout['gaps']]
+    layout['moved'] = [[int(a, 16) for a in g] for g in layout.get('moved', [])]
     layout['symbols'] = {n: int(a, 16) for n, a in layout['symbols'].items()}
     return layout
 
@@ -94,10 +95,11 @@ def save_layout(path, layout):
     layout['sites'] = [{k: address(v) if k in ('address', 'resume', 'skip') and v else v for k, v in s.items()}
                        for s in layout['sites']]
     layout['gaps'] = [[address(a) for a in g] for g in layout['gaps']]
+    layout['moved'] = [[address(a) for a in g] for g in layout.get('moved', [])]
     layout['symbols'] = {n: address(a) for n, a in layout['symbols'].items()}
     rows = lambda items: ',\n'.join('  ' + json.dumps(i) for i in items)
     Path(path).write_text('{\n "image": ' + json.dumps(layout['image']) + ',\n "firmware": ' + json.dumps(layout['firmware']) + ',\n "sites": [\n' + rows(layout['sites'])
-                          + '\n ],\n "gaps": [\n' + rows(layout['gaps']) + '\n ],\n "symbols": {\n'
+                          + '\n ],\n "gaps": [\n' + rows(layout['gaps']) + '\n ],\n "moved": [\n' + rows(layout['moved']) + '\n ],\n "symbols": {\n'
                           + ',\n'.join(f'  {json.dumps(n)}: {json.dumps(a)}' for n, a in layout['symbols'].items())
                           + '\n },\n "functions": ' + json.dumps(layout['functions']) + '\n}\n')
 
@@ -112,6 +114,17 @@ def called_by(prefix, objects):
         elif len(words) == 3:
             defined.add(words[2])
     return used - defined
+
+
+def moved_to(layout, address):
+    """Where code of 1.11 runs: its place in the ITCM RAM, counted from moved_code, or None. features_run copies the ranges
+    of "moved" there, one after the other (src/dsp/moved_code.cpp)."""
+    at = 0
+    for start, end in layout['moved']:
+        if start <= address < end:
+            return at + address - start
+        at += end - start
+    return None
 
 
 # ---- the site instructions and veneers ----
@@ -217,10 +230,23 @@ def make_hooks(args):
         elif s['kind'] == 'asm':
             site += ['\t' + t.strip() for t in s['text'].split(';')]
             veneer = []
+        elif s['kind'] == 'entry':
+            # Code that runs from the ITCM RAM: who calls it in the flash is sent there. The copy gets these bytes back.
+            site += [f'\tldr.w\tpc, [pc, #0]', f'\t.word\tmoved_{a:08x}']
+            veneer += [f'{v}_copy:', f"\t.space\t{s['bytes']}"]
         elif s['kind'] == 'word':
             site += [f"\t.word\t{s['value']}"]
             veneer = []
+        if moved_to(layout, a) is not None and s['kind'] in ('call', 'insert'):
+            # The flash cannot reach the veneer, and nothing runs here: moved_code.cpp sends the copy of this branch there.
+            site[1] = f"\t.short\t0xf000, {0xd000 if s['kind'] == 'call' else 0x9000:#x}"
+            veneer.insert(1, f'\t.global\t{v}')
         out += site + veneer + ['']
+    if layout['moved']:
+        out += ['\t.section .rodata.moved_code, "a", %progbits', '\t.balign 4', '\t.global moved_ranges, moved_entries, moved_end', 'moved_ranges:']
+        out += [f'\t.word\t{start:#x}, {end - start}' for start, end in layout['moved']]
+        out += ['moved_entries:'] + [f"\t.word\tveneer_{s['address']:08x}_copy, moved_{s['address']:08x}"
+                                     for s in layout['sites'] if s['kind'] == 'entry'] + ['moved_end:', '']
     Path(args.out).write_text('\n'.join(out) + '\n')
 
 
@@ -233,6 +259,12 @@ def sections_of(prefix, path):
         if m and 'A' in m[4] and int(m[3], 16):
             out.append((m[1], m[2], int(m[3], 16), int(m[5])))
     return out
+
+
+def in_itcm(args):
+    """The functions of itcm.txt, beside the layout, which run from the ITCM RAM: those that the processor would wait for."""
+    path = Path(args.layout).with_name('itcm.txt')
+    return [line.split()[0] for line in path.read_text().splitlines() if line and line[0] != '#'] if path.exists() else []
 
 
 CACHE_WAY = 0x2000      # the instruction cache of the DSP: 16 KiB in two ways
@@ -253,9 +285,9 @@ def places_in_cache(args, code, start):
     for line in path.read_text().splitlines():
         if line and line[0] != '#':
             offset, name = line.split()
-            if name in sizes:
+            if name in sizes and name not in in_itcm(args):
                 wanted[name] = int(offset)
-    others = sorted(((size, name, align) for size, name, align in code if name not in wanted and 'libgcc' not in name), reverse=True)
+    others = sorted(((size, name, align) for size, name, align in code if name not in wanted and 'libgcc' not in name and name not in in_itcm(args)), reverse=True)
     lines, at = [], start
     while wanted:
         name = min(wanted, key=lambda n: (wanted[n] - at) % CACHE_WAY)
@@ -323,8 +355,9 @@ def make_script(args):
     used = called_by(args.prefix, args.objects)
     lines += [f'{n} = {a | (1 if n in functions else 0):#x};' for n, a in layout['symbols'].items() if n in used]
     # The veneers' branches back into stock code: absolute symbols, so the linker needs no stock section.
-    lines += [f"stock_{a:08x} = {a | 1:#x};" for a in sorted(
+    lines += [f"stock_{a:08x} = {a | 1:#x};" if moved_to(layout, a) is None else f'stock_{a:08x} = moved_code + {moved_to(layout, a) | 1};' for a in sorted(
         {s['address'] for s in layout['sites']} | {s['skip'] for s in layout['sites'] if s.get('skip')})]
+    lines += [f"moved_{s['address']:08x} = moved_code + {moved_to(layout, s['address']) | 1};" for s in layout['sites'] if s['kind'] == 'entry']
     lines += ['SECTIONS', '{']
     lines += [f"\t.site.{s['address']:08x} {s['address']:#x} : {{ KEEP(*(.site.{s['address']:08x})) }}" for s in layout['sites']]
     for i, ((start, _, names), (_, limit)) in enumerate(zip(gaps, layout['gaps'])):
@@ -332,13 +365,16 @@ def make_script(args):
             lines += [f'\t.gap{i} {start:#x} : {{ {" ".join(names)} }}',
                       f'\tASSERT(ADDR(.gap{i}) + SIZEOF(.gap{i}) <= {limit:#x}, "code runs past the reclaimed range at {start:#x}")']
     tail = end + build.align - 1 & -build.align
-    lines += [f'\t.tail {tail:#x} : {{', *places_in_cache(args, code, tail), '\t\t*(.text .text.*)', '\t\t*(.rodata .rodata.*)',
-              '\t\t. = ALIGN(4);', '\t\ttail_end = .;', '\t}']
+    # A section goes to the first pattern that names it: those of the ITCM RAM come before all of .text.
     if build.itcm:
         start, stop = build.itcm
-        lines += [f'\t.itcm {start:#x} : AT(tail_end) {{', '\t\titcm_start = .;', '\t\t*(.itcm_text)', '\t\t. = ALIGN(4);',
+        lines += [f'\t.itcm {start:#x} : AT(tail_end) {{', '\t\titcm_start = .;', '\t\t*(.itcm_text)', *(f'\t\t{n}' for n in in_itcm(args)), '\t\t. = ALIGN(4);',
                   '\t\titcm_end = .;', '\t}', '\titcm_load = LOADADDR(.itcm);',
-                  f'\tASSERT(itcm_end <= {stop:#x}, "the ITCM RAM is full")']
+                  # As far from a multiple of 8 as in the flash.
+                  f"\tmoved_code = ALIGN(itcm_end, 8) + {layout['moved'][0][0] % 8 if layout['moved'] else 0};",
+                  f"\tASSERT(moved_code + {sum(e - s for s, e in layout['moved'])} <= {stop:#x}, \"the ITCM RAM is full\")"]
+    lines += [f'\t.tail {tail:#x} : {{', *places_in_cache(args, code, tail), '\t\t*(.text .text.*)', '\t\t*(.rodata .rodata.*)',
+              '\t\t. = ALIGN(4);', '\t\ttail_end = .;', '\t}']
     start, stop = build.ram
     lines += [*([f"\tASSERT(tail_end{' + SIZEOF(.itcm)' if build.itcm else ''} <= {target.limit:#x}, \"the image is too long\")"]
                 if args.first else []),
@@ -389,8 +425,10 @@ def make_patch(args):
         size = next((len(d) for a, d, _ in writes if a == s['address']), 0)
         if size != s['bytes']:
             die(f"site {s['address']:#x}: {size} bytes for {s['bytes']}")
-    copies = [{'to': names[f"veneer_{s['address']:08x}_copy"], 'from': s['address'], 'bytes': s['bytes']}
-              for s in layout['sites'] if s['kind'] in ('wrap', 'filter', 'insert')]
+    # Of a veneer in the ITCM RAM: where the image holds it.
+    in_image = lambda a: a if a >= target.base else names['itcm_load'] + a - names['itcm_start']
+    copies = [{'to': in_image(names[f"veneer_{s['address']:08x}_copy"]), 'from': s['address'], 'bytes': s['bytes']}
+              for s in layout['sites'] if s['kind'] in ('wrap', 'filter', 'insert', 'entry')]
     end = max(target.base + layout['firmware']['image_bytes'], max(a + len(d) for a, d, _ in writes))
     if layout['image'] == 'dsp':
         writes = [(a, d, n) for (a, _, n), d in zip(writes, with_build_crc([d for _, d, _ in writes]))]

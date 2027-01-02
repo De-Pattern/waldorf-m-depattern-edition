@@ -54,7 +54,21 @@
   {"kind": "asm", "address": "0x08012818", "bytes": 10, "text": "add.w r0, r7, r6, lsl #3; ldr r0, [r0, #4]; add.w r9, r5, #-1"},
   {"kind": "jump", "address": "0x08012870", "hook": "wavetable_build_mips", "keep": [], "bytes": 4},
   {"kind": "jump", "address": "0x08012ca8", "hook": "host_link_rx_complete", "keep": [], "bytes": 4},
-  {"kind": "jump", "address": "0x08015f20", "hook": "memset", "keep": ["r0", "r1", "ip", "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14", "s15"], "bytes": 4}
+  {"kind": "jump", "address": "0x08015f20", "hook": "memset", "keep": ["r0", "r1", "ip", "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14", "s15"], "bytes": 4},
+  {"kind": "entry", "address": "0x080074dc", "bytes": 8},
+  {"kind": "entry", "address": "0x08008e48", "bytes": 8},
+  {"kind": "entry", "address": "0x08008ef4", "bytes": 8},
+  {"kind": "entry", "address": "0x08008f30", "bytes": 8},
+  {"kind": "entry", "address": "0x08008f6c", "bytes": 8},
+  {"kind": "entry", "address": "0x08008fa8", "bytes": 8},
+  {"kind": "entry", "address": "0x080090e8", "bytes": 8},
+  {"kind": "entry", "address": "0x08009144", "bytes": 8},
+  {"kind": "entry", "address": "0x080091a4", "bytes": 8},
+  {"kind": "entry", "address": "0x080091e0", "bytes": 8},
+  {"kind": "entry", "address": "0x080095d4", "bytes": 8},
+  {"kind": "entry", "address": "0x0800d264", "bytes": 8},
+  {"kind": "entry", "address": "0x0800d384", "bytes": 8},
+  {"kind": "entry", "address": "0x0800d52c", "bytes": 8}
  ],
  "gaps": [
   ["0x080005e4", "0x08000648"],
@@ -71,6 +85,10 @@
   ["0x08012874", "0x08012ca8"],
   ["0x08012cac", "0x08012ce4"],
   ["0x080182cc", "0x08019074"]
+ ],
+ "moved": [
+  ["0x080074dc", "0x080097a8"],
+  ["0x0800d264", "0x0800d608"]
  ],
  "symbols": {
   "HAL_DMA_IRQHandler": "0x080098b8",

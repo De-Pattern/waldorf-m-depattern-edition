@@ -85,7 +85,7 @@ inline void passes_any(const Line &l, uint32_t point, F f, uint32_t drift = 0)
 	}
 }
 
-ITCM_CODE void fill_straight(Line &l)
+__attribute__((noinline)) void fill_straight(Line &l)
 {
 	uint32_t step = l.step, p0 = l.start, p1 = p0 + step, p2 = p1 + step, p3 = p2 + step;
 	uint32_t *out = l.work->phase, *end = out + FINE;
@@ -130,7 +130,7 @@ inline __attribute__((always_inline)) void read_block(const Line &l, K &&kernel)
 
 /* Quantize: reads a step once and holds it, and rounds the jumps between steps. The jump at the end of the cycle
    follows the last step, which can be shorter than a sample. */
-ITCM_CODE void read_quantized(const Line &l)
+__attribute__((noinline)) void read_quantized(const Line &l)
 {
 	uint32_t steps = l.osc.from->steps, ds = ramp(steps, l.osc.to->steps);
 	uint32_t width = l.osc.from->step_width, dw = ramp(width, l.osc.to->step_width);
@@ -211,7 +211,7 @@ inline void multiply_window(const uint32_t *phase, float *out)
 	}
 }
 
-ITCM_CODE void apply_window(const Line &l)
+__attribute__((noinline)) void apply_window(const Line &l)
 {
 	if (l.osc.mode == WARP_SYNC_HALF)
 		multiply_window<true>(l.work->phase, l.work->out);
@@ -228,7 +228,7 @@ void apply_flip(const Line &l)
 }
 
 /* AM and RM. */
-ITCM_CODE void apply_other(const Line &l)
+__attribute__((noinline)) void apply_other(const Line &l)
 {
 	float base = l.osc.from->base, db = ramp(base, l.osc.to->base);
 	float depth = l.osc.from->depth, dd = ramp(depth, l.osc.to->depth);
@@ -242,7 +242,7 @@ ITCM_CODE void apply_other(const Line &l)
 /* ---- jumps ---- */
 
 /* The oscillator's value at a phase, by the law at the end of the block. */
-ITCM_CODE float value_at(const Line &l, const Wave &w, uint32_t p, int sample)
+__attribute__((noinline)) float value_at(const Line &l, const Wave &w, uint32_t p, int sample)
 {
 	const Law &law = *l.osc.to;
 	uint32_t t = p, shift = plain_shift(l.step);
@@ -311,13 +311,13 @@ inline void each_pass(const Line &l, uint32_t point, F f, uint32_t drift = 0)
 }
 
 /* Sync: the jump at the start of the cycle. */
-ITCM_CODE void round_sync(const Line &l)
+__attribute__((noinline)) void round_sync(const Line &l)
 {
 	each_pass(l, 0, [&](int i, float since) { jump_between(l, i, since, ~0u, 0); });
 }
 
 /* Flip: the sign changes at the start of the cycle and at the edge, and with it the value. */
-ITCM_CODE void round_flip(const Line &l)
+__attribute__((noinline)) void round_flip(const Line &l)
 {
 	auto round = [&](uint32_t point) {
 		return [&l, point](int i, float since) {
@@ -329,22 +329,32 @@ ITCM_CODE void round_flip(const Line &l)
 	each_pass(l, edge_phase(l.osc.from->edge) + drift, round(edge_phase(l.osc.to->edge)), drift);
 }
 
-/* Mask: the jumps between the parts that changed places. The shortest part that does is the grid. */
+/* Mask: the jumps between the parts that changed places. The shortest part that does is the grid. The samples on both sides of a
+   jump stand for its ends: the wave itself moves little in one. Of the highest notes it does,
+   and the ends are read. */
 __attribute__((noinline)) void round_mask(const Line &l)
 {
-	uint32_t flips = mask_flips(l.osc.to->flips, l.step), grid = flips & (0 - flips), shift = plain_shift(l.step);
+	const uint32_t flips = mask_flips(l.osc.to->flips, l.step), in_part = (flips & (0 - flips)) - 1, step = l.step, shift = plain_shift(step);
+	constexpr uint32_t MOVES_MUCH = (uint32_t)(1300.0 / 80000 * 4294967296.0);	/* E6 */
 	if (!flips)
 		return;
 	uint32_t before = l.start - l.osc.state->step;
-	float per_phase = 1 / ((float)l.step + 1);
+	const float per_phase = 1 / ((float)step + 1);
+	const uint32_t *phase = l.work->phase;
+	float *out = l.work->out, last = l.osc.state->held;
 	for (int i = 0; i < FINE; i++) {
-		uint32_t p = l.work->phase[i], edge = p & (0 - grid), since = p - edge;
-		if (since < l.step && ((p ^ before) & (0 - grid))) {
-			const Wave &w = l.wave[i >= l.split];
-			float from = read_wave(w, (edge - 1) ^ flips, shift), to = read_wave(w, edge ^ flips, shift);
-			round_jump(l.work->out + i, (float)since * per_phase, to - from);
+		const uint32_t p = phase[i], since = p & in_part;
+		const float now = out[i];
+		if (since < step && (p ^ before) > in_part) {
+			float jump = now - last;
+			if (step > MOVES_MUCH) {
+				const Wave &w = l.wave[i >= l.split];
+				jump = read_wave(w, (p - since) ^ flips, shift) - read_wave(w, (p - since - 1) ^ flips, shift);
+			}
+			round_jump(out + i, (float)since * per_phase, jump);
 		}
 		before = p;
+		last = now;
 	}
 }
 
@@ -376,11 +386,33 @@ __attribute__((noinline)) void read_distorted(const Line &l) { read_block<SMOOTH
 
 inline Wave wave_at(const int16_t *table, int wave, int next, float fraction, bool smooth, int resolution);
 
+/* One grain over the block. Its own wave is one of the table and needs no crossfade. */
+template <bool SMOOTH, bool SECOND>
+__attribute__((noinline)) void read_grain(Work &work, const Wave &wave, uint32_t shift, const Cloud::Grain &grain, float level, float slope)
+{
+	const Wave w = wave;
+	const Band band(w, shift);
+	const uint32_t ratio = grain.ratio, from = grain.shift, *phase = work.phase;
+	float *out = work.out;
+
+	/* Two samples side by side, for neither then waits for itself. */
+	for (int i = 0; i < FINE; i += 2) {
+		const float a = float_register(read_sample<SMOOTH, true>(band, w, phase[i] * ratio + from));
+		const float b = float_register(read_sample<SMOOTH, true>(band, w, phase[i + 1] * ratio + from));
+		const float next = level + slope, x = level * from_fixed<SAMPLE_BITS>(a), y = next * from_fixed<SAMPLE_BITS>(b);
+
+		level = next + slope;
+		out[i] = SECOND ? out[i] + x : x;
+		out[i + 1] = SECOND ? out[i + 1] + y : y;
+	}
+}
+
 __attribute__((noinline)) void render_cloud(const Line &l)
 {
 	Cloud &c = *l.cloud;
 	float a = l.osc.to->index;
-	uint32_t step = cloud_step(c, l.step, FINE, l.osc.state->step == 0, a, *l.generator), clock = c.clock;
+	const bool start = l.osc.state->step == 0;
+	const uint32_t step = cloud_step(c, l.step, FINE, start, a, *l.generator), after = c.clock + FINE * step;
 	const Wave &here = l.wave[1];
 	int resolution = __builtin_ctz(here.keep | 1u << 15);
 	Wave w[2];
@@ -390,22 +422,17 @@ __attribute__((noinline)) void render_cloud(const Line &l)
 		w[n] = wave == l.wave_number || !wave_there(l.number, wave) ? here : wave_at(l.table, wave, wave, 0, here.smooth, resolution);
 		shift[n] = warped_shift(l.step, c.grain[n].ratio, 0);
 	}
-	const uint32_t after = clock + FINE * step;
-	float level0 = grain_level(clock, a), slope0 = (grain_level(after, a) - level0) * (1.0f / FINE);
-	float level1 = grain_level(clock + HALF_CYCLE, a), slope1 = (grain_level(after + HALF_CYCLE, a) - level1) * (1.0f / FINE);
-	const Cloud::Grain g0 = c.grain[0], g1 = c.grain[1];
-	const Band b0(w[0], shift[0]), b1(w[1], shift[1]);
-	for (int i = 0; i < FINE; i++) {
-		uint32_t p = l.work->phase[i];
-		float x = float_register(read_sample<true, true>(b0, w[0], p * g0.ratio + g0.shift));
-		float y = float_register(read_sample<true, true>(b1, w[1], p * g1.ratio + g1.shift));
-		x = from_fixed<SAMPLE_BITS>(x);
-		y = from_fixed<SAMPLE_BITS>(y);
-		l.work->out[i] = level0 * x + level1 * y;
-		level0 += slope0;
-		level1 += slope1;
+	if (start) {
+		c.level[0] = grain_level(c.clock, a);
+		c.level[1] = grain_level(c.clock + HALF_CYCLE, a);
 	}
-	c.clock = clock + FINE * step;
+	const float level0 = c.level[0], level1 = c.level[1], next0 = grain_level(after, a), next1 = grain_level(after + HALF_CYCLE, a);
+	const float slope0 = (next0 - level0) * (1.0f / FINE), slope1 = (next1 - level1) * (1.0f / FINE);
+	(w[0].fraction != 0 && w[0].smooth ? read_grain<true, false> : read_grain<false, false>)(*l.work, w[0], shift[0], c.grain[0], level0, slope0);
+	(w[1].fraction != 0 && w[1].smooth ? read_grain<true, true> : read_grain<false, true>)(*l.work, w[1], shift[1], c.grain[1], level1, slope1);
+	c.clock = after;
+	c.level[0] = next0;
+	c.level[1] = next1;
 }
 
 /* The wave through its warp, without AM and RM. */
@@ -457,6 +484,8 @@ inline __attribute__((always_inline)) void render_warped(Line &l)
 		read_block<SMOOTH, KEEP>(l, PlainKernel(plain_shift(l.step)));
 	}
 
+	const float unrounded = l.work->out[FINE - 1];
+
 	if (mode == WARP_SYNC_HALF || mode == WARP_SYNC_WINDOW)
 		apply_window(l);
 	if (mode == WARP_FLIP)
@@ -472,11 +501,11 @@ inline __attribute__((always_inline)) void render_warped(Line &l)
 			round_restarts(l);
 	}
 	if (mode != WARP_QUANTIZE)
-		l.osc.state->held = l.work->out[FINE - 1];
+		l.osc.state->held = mode == WARP_MASK ? unrounded : l.work->out[FINE - 1];
 }
 
 /* Only the slowest variant has its place in the instruction RAM. */
-ITCM_CODE void render_smooth(Line &l) { render_warped<true, false>(l); }
+__attribute__((noinline)) void render_smooth(Line &l) { render_warped<true, false>(l); }
 __attribute__((noinline)) void render_steps(Line &l) { render_warped<false, true>(l); }
 __attribute__((noinline)) void render_smooth_reduced(Line &l) { render_warped<true, true>(l); }
 
@@ -521,7 +550,7 @@ inline __attribute__((always_inline)) void read_feedback(Line &l1, Line &l2)
 }
 
 /* FM both ways: two samples of oscillator 1 hear the two samples of oscillator 2 before them. */
-ITCM_CODE void render_feedback(Line &l1, Line &l2)
+__attribute__((noinline)) void render_feedback(Line &l1, Line &l2)
 {
 	if (l1.wave[0].smooth)
 		read_feedback<true>(l1, l2);
@@ -642,7 +671,7 @@ inline void modulated_steps(const Line &l, const float *by, float depth, uint32_
 }
 
 /* The phase of oscillator 2 under hard sync and the FM of the Modern engine (by, 0: none). */
-ITCM_CODE void fill_driven(Line &l, const float *by, float depth)
+__attribute__((noinline)) void fill_driven(Line &l, const float *by, float depth)
 {
 	uint32_t steps[FINE];
 	if (by)
@@ -798,7 +827,7 @@ inline void render_pair(Line &l1, Line &l2, VoiceState &vs, bool fm, F drive)
 
 }
 
-ITCM_CODE void render_modern(int voice, int part, MDualOsc *o, uint16_t *out, float *extra_noise, int mode1, int mode2)
+__attribute__((noinline)) void render_modern(int voice, int part, MDualOsc *o, uint16_t *out, float *extra_noise, int mode1, int mode2)
 {
 	const PartParams &pp = part_params[part];
 	VoiceState &vs = ram.voice[voice];

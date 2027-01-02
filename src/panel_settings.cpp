@@ -109,7 +109,7 @@ void panel_setting_text(int param, int value, char text[8])
 		break;
 	}
 	case GLOBAL_PARAM_PICTURES: {
-		static const char followed[FOLLOWED][8] = {"All", "Off", "Knobs", "Notes"};
+		static const char followed[FOLLOWED][8] = {"All", "Off", "Knobs", "Motion"};
 
 		snprintf(text, 8, followed[value]);
 		break;

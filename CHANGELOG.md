@@ -5,6 +5,32 @@ Minor: features. Patch: fixes.
 
 Versions of Depattern fw count on their own from 0.1.0. The numbers from 1.3.0 down are those of the Tallent Edition.
 
+## 0.12.2 — 2027-01-02
+
+### Fixed
+
+- **Distortion and dropouts in heavy sounds.** A real M with 0.12.1 needed 101 to 115 % of the time of a block for eight notes with Cloud, the
+  digital filter and VocKeys, and every block came late. Most of that was waiting for the program memory. The code of 1.11 that runs once for each
+  voice in each block now runs from the ITCM RAM of the DSP, where it does not wait, and so do the busiest of our own functions. The same sounds
+  need about 30 % less, by a model of the processor that was set against those readings. The patch has nothing of 1.11: the DSP copies that code
+  from its own flash when it starts.
+- **MIX>DigiVCF could not be switched on**, and other dials below the display jumped to another page, since 0.12.0. The four dials below the display
+  never change the page now. Knobs and dials with a parameter of their own still open theirs. (With Nick Breinich, #1 and #3.)
+- **The click between MASTER VOLUME 0 and 1.** At 0, 1.11 fills the samples with the lowest value and not with silence. (Nick Breinich, #2.)
+- The output of an effect moved with the waves of low notes when loud chords were turned down, which sounded rough. It now stays down for 30 ms and comes
+  back slowly.
+
+### Changed
+
+- **PUNCH** takes less work with the same sound (Nick Breinich, #4), without an overflow in voices louder than 3/4 of the range.
+- **Cloud** takes a quarter less work with the same sound, **Mask** a third less. Mask differs by less than -55 dB.
+- **Display Color Red**: all text is red, and the boxes behind it are darker.
+- The value Notes of Screen Follows is called **Motion**.
+
+### Added
+
+- The mark that runs along LFO 1 and 2 on their pages is back. It draws only the pixels that change, where 0.11.0 drew the whole picture.
+
 ## 0.12.1 — 2027-01-01
 
 ### Fixed

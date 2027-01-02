@@ -96,10 +96,24 @@ static uint16_t picture_state(int kind)
 	}
 	uint32_t state = 0;
 
-	if (kind == GRAPH_EFFECT)
-		for (int knob = 1; knob <= LAST_KNOB; knob++)
-			state = state * 31 + effect_moved(params, knob);
+	if (kind != GRAPH_EFFECT)
+		return moving.shown;		/* the others stand still */
+	for (int knob = 1; knob <= LAST_KNOB; knob++)
+		state = state * 31 + effect_moved(params, knob);
 	return state;
+}
+
+/* Not so near the ends that the mark leaves the picture. */
+static int in_picture(int at)
+{
+	enum { LEAST = DOT / 2, MOST = 299 - DOT / 2 };
+
+	return at < LEAST ? LEAST : at > MOST ? MOST : at;
+}
+
+int lfo_mark_at(unsigned lfo)
+{
+	return moving.shown = in_picture(lfo_column(lfo));
 }
 
 void picture_rest(unsigned took)
@@ -121,6 +135,17 @@ bool picture_moved()
 
 	if ((left != 0 && left <= HANDS_OFF_MS) || pictures_still() || ui_task_ctx.root != &sound_edit_page || !view)
 		return false;
+	const unsigned lfo = view->kind - GRAPH_LFO1;
+
+	/* Not before a picture that waits: the mark belongs to the one on the display. */
+	if (lfo < GRAPH_GLOBAL_LFO - GRAPH_LFO1) {
+		const int from = in_picture(moving.shown), to = in_picture(lfo_column(lfo));
+
+		if (!view->drawn || view->redraw || view->data_changed || from == to)
+			return false;
+		lfo_mark_move(view, from, moving.shown = to);
+		return true;
+	}
 	const uint16_t state = picture_state(view->kind);
 
 	if (state == moving.shown)

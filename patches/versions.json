@@ -1,5 +1,6 @@
 [
-  {"version": "0.12.1", "date": "2027-01-01", "what": "Parts on separate outputs keep their sound, effects end without a click, less load, a load meter"},
+  {"version": "0.12.2", "date": "2027-01-02", "what": "No dropouts in heavy sounds, no click at volume 0, MIX>DigiVCF works again, LFO pictures move, all of Red is red"},
+ {"version": "0.12.1", "date": "2027-01-01", "what": "Parts on separate outputs keep their sound, effects end without a click, less load, a load meter"},
   {"version": "0.12.0", "date": "2027-01-01", "what": "The page follows the knob, LFO symmetry as a modulation destination, a glowing red display in outlines, no click from volume 0, no zipper noise in curves"},
   {"version": "0.11.2", "date": "2027-01-01", "what": "Effect pictures stand still under an LFO"},
   {"version": "0.11.1", "date": "2026-12-31", "what": "Trap no longer rattles, no more mark on the LFO pages"},

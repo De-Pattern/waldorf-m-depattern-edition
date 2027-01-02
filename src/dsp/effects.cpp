@@ -39,10 +39,12 @@ constexpr float LINE_MIX = 64, TANK_MIX = 96;	/* the knob with all of the effect
 /* The analog filter of a voice: its pole for a cutoff of 0 to 1 and its resonance. */
 constexpr float FILTER_MIDDLE = 1063.68f, FILTER_OCTAVES = 10.836f, FILTER_RESONANCE = 6.4f, FILTER_RESONANCE_MAX = 3.5f;
 constexpr float OFFSET_PART = 1.0f / 64;	/* the mean of the input, 6 Hz: a Spiral would shift it to a tone */
-/* One converter plays the echoes of six voices. A loud chord turns them down and comes back in 200 ms. The output waits for a
-   block, 0.4 ms, so that the level is down when the peak comes. */
+/* One converter plays the echoes of six voices. A loud chord turns them down. The output waits for a block, 0.4 ms, so that the
+   level is down when the peak comes. It stays down for 30 ms after the last peak that came near the end, so that it does not
+   move with the wave of a low note, and then comes back by 20 dB in a second. */
 constexpr float MASTER_SMOOTHING = 0.08f;	/* of the way to the master volume in a block: 5 ms */
-constexpr float OUTPUT_MOST = 1.3f, OUTPUT_RETURNS = 1.002f;
+constexpr float OUTPUT_MOST = 1.3f, OUTPUT_RETURNS = 1.001f, OUTPUT_NEAR = 1.12f;
+constexpr int OUTPUT_HOLD = 75;			/* blocks */
 constexpr float DAC_FULL = 65535;		/* the code of an open amplifier */
 constexpr int LEAVE_BLOCKS = 32;		/* an effect that ends or gives way to another fades in 13 ms */
 
@@ -72,6 +74,7 @@ struct Ram {
 	uint8_t owner;			/* the part whose effect plays */
 	uint8_t type;			/* what played in the last block */
 	bool shared_on;
+	uint8_t hold;			/* blocks before the level of the output comes back */
 	uint8_t leaving;		/* blocks that the old effect still fades */
 	bool gone;			/* the voices are given back after them */
 	bool filled;			/* the delay lines have only what this effect put there */
@@ -234,7 +237,11 @@ void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float w
 		for (int i = 0; i < BLOCK; i++)
 			peak = fmaxf(peak, fabsf(out[side][i]));
 	const float before = ram.gain, most = OUTPUT_MOST / fmaxf(fmaxf(peak, ram.held_peak) * master, OUTPUT_MOST);
-	ram.gain = fminf(fminf(before * OUTPUT_RETURNS, 1), most);
+	if (most < before * OUTPUT_NEAR)
+		ram.hold = OUTPUT_HOLD;
+	else if (ram.hold != 0)
+		ram.hold--;
+	ram.gain = fminf(fminf(ram.hold != 0 ? before : before * OUTPUT_RETURNS, 1), most);
 	ram.held_peak = peak;
 	const float from = before * ram.master, step = (ram.gain * master - from) * (1.0f / BLOCK);
 	ram.master = master;

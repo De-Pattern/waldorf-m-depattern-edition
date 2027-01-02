@@ -1,6 +1,6 @@
 # What Depattern fw adds and changes
 
-Version 0.12.1, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
+Version 0.12.2, on top of [Waldorf M Tallent Edition](https://github.com/brandon-tallent/waldorf-m-tallent-edition) 1.3.0 and
 Waldorf firmware 1.11. Everything the Tallent Edition has is still there, except the effects named below. Its
 [guide](https://brandon-tallent.github.io/waldorf-m-tallent-edition/manual.html) covers those features.
 
@@ -82,18 +82,19 @@ On the Warp pages of WAV, after FM Noise, with AMOUNT, MODSRC and MODAMT as the 
 ## Display and versions
 
 - **Display Color** (System page S6): Blue as in 1.11, Red, Amber, Maroon or Teal. The M keeps it by itself, two to three seconds after the last touch.
-  Red glows like the trace of an oscilloscope and draws shapes as outlines. Maroon and Teal draw grain and a shadow of pixels behind boxes. An older version shows Wine in the place of Red, and before 0.10.0 Maroon in the place of Teal.
+  Red glows like the trace of an oscilloscope and draws shapes as outlines, with all text in the same red. Maroon and Teal draw grain and a shadow of pixels behind boxes. An older version shows Wine in the place of Red, and before 0.10.0 Maroon in the place of Teal.
 
   ![Red, as the display gets it](images/screens-red.png)
 - **The page follows the knob.** A knob or dial opens the page with its parameter, with Shift too. MIDI leaves the page alone. With two knobs at
   once the page changes at most three times a second.
-- **Screen Follows** (System page S6, Animations up to 0.11.2): All, Off, Knobs (pages only) or Notes (moving pictures only). The M keeps it by itself.
+- **Screen Follows** (System page S6, Animations up to 0.11.2): All, Off, Knobs (pages only) or Motion (moving pictures only). The M keeps it by itself.
+  - A mark runs along LFO 1 and 2 at their speed. It is not exactly where the LFO of a voice is: the sound processors do not tell.
   - A mark runs along an envelope from the last note of the part on the display, to its sustain or through its loop, and through the release. Modulation of
     the times is not in it.
   - The pictures of effects follow the four envelopes as sources. LFOs and other sources do not show, and the pictures of warps show the dial alone.
   - The wavetable pages stand still.
-- **The version** shows on the start screen (`Depattern 0.12.1`) and in the first line of the System pages
-  (`1.11-Depattern-0.12.1`). The librarian shows it when it connects.
+- **The version** shows on the start screen (`Depattern 0.12.2`) and in the first line of the System pages
+  (`1.11-Depattern-0.12.2`). The librarian shows it when it connects.
 
 ## M Librarian
 

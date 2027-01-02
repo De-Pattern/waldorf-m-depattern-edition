@@ -41,6 +41,7 @@ struct Cloud {
 		int8_t waves;		/* away from the position in the wavetable */
 		uint8_t ratio;		/* so many times as high as the note */
 	} grain[2];
+	float level[2];		/* of the grains at the clock */
 };
 
 struct VoiceState {

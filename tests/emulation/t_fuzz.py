@@ -36,9 +36,9 @@ def fx(seed,blocks=4200):
         st=np.frombuffer(bytes(u.mem_read(d.sym['(anonymous namespace)::ram'] if False else 0x20016000,0x300)),'<f4')
         o=np.array(d.rf(0x2001dc84+24,2)+d.rf(0x2001dc64+24,2));mx=max(mx,np.abs(o[np.isfinite(o)]).max())
         y=np.frombuffer(bytes(u.mem_read(BL+192,64)),'<u2').astype(int).reshape(2,16);far=abs(y-32767)
-        # a NaN comes out as a level that stands still far from the middle
+        # a NaN comes out as a level that stands still far from the middle, for good (an offset that fades while the gain comes back: for a few blocks)
         stuck=stuck+1 if ((y.max(1)==y.min(1))&(far.max(1)>300)).any() else 0
-        assert stuck<4,('the output stands still',typ,b,y[:,0])
+        assert stuck<40,('the output stands still',typ,b,y[:,0])
         assert not bad,(typ,b,bad[:4])
         if not np.isfinite(o).all():raise SystemExit(('nan',typ,b))
     # still alive: a quiet input dies away and a note comes through

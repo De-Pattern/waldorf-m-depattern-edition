@@ -48,7 +48,7 @@ float law_amount(int mode, float knob)
 
 }
 
-ITCM_CODE void begin_osc(Osc &o, int voice, int part, int n, int mode, bool start)
+__attribute__((noinline)) void begin_osc(Osc &o, int voice, int part, int n, int mode, bool start)
 {
 	const PartParams &pp = part_params[part];
 	const float *pf = part_float_params[part];
@@ -118,7 +118,7 @@ constexpr float VNOISE_LEVEL = 0.5f;		/* as 1.11 fills the source */
 }
 
 /* Four generators take turns, each four steps of the first one ahead. */
-ITCM_CODE void fill_noise(float *out, int count, float level, uint32_t &generator)
+__attribute__((noinline)) void fill_noise(float *out, int count, float level, uint32_t &generator)
 {
 	constexpr uint32_t MUL2 = NOISE_MUL * NOISE_MUL, ADD2 = NOISE_ADD * (NOISE_MUL + 1), MUL4 = MUL2 * MUL2, ADD4 = ADD2 * (MUL2 + 1);
 	uint32_t a = generator, b = a * NOISE_MUL + NOISE_ADD, c = a * MUL2 + ADD2, d = b * MUL2 + ADD2;
@@ -136,7 +136,7 @@ ITCM_CODE void fill_noise(float *out, int count, float level, uint32_t &generato
 	generator = a;
 }
 
-ITCM_CODE void mix_noise(float *out, float *extra, float level, uint32_t &generator)
+__attribute__((noinline)) void mix_noise(float *out, float *extra, float level, uint32_t &generator)
 {
 	if (level != 0) {
 		fill_noise(out, OUT, level, generator);
@@ -148,7 +148,7 @@ ITCM_CODE void mix_noise(float *out, float *extra, float level, uint32_t &genera
 	*extra = from_fixed<31>(generator) * VNOISE_LEVEL;
 }
 
-ITCM_CODE void store_block(uint16_t *out, const float *mix, float gain)
+__attribute__((noinline)) void store_block(uint16_t *out, const float *mix, float gain)
 {
 	/* Four samples at a time: each instruction then has the results of the one before ready. */
 	const float scale = OUT_SCALE * gain, centre = OUT_CENTRE;

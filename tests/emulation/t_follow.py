@@ -19,7 +19,9 @@ def one(nm,f,shift,home):
     if shift:post(b,SHIFT,0,0);b.run(40)
     if not ctl:return
     p=ctl[-1]
-    if p in was[2]:return
+    if p in was[2]:
+        if at[:2]!=was[:2]:bad.append((nm,p,'left its page',was[:2],at[:2]))
+        return
     seen.append((nm,p,at))
     # Shift gives some controls another parameter: the one that the readout names
     q=shown()
@@ -36,6 +38,30 @@ def controls(shift=False):
 press(b,25,500)
 controls();n1=len(seen);controls(True)
 print('tried',len(seen),'with Shift',len(seen)-n1,'parameters',len({x[1] for x in seen}));print('wrong pages:',bad)
+# the four dials below the display never change the page: every one of them, on every page from LFO to VCA, with Shift too
+def below():
+    moved=[];n=0
+    for sec in range(1,8):
+        for sub in range(12):
+            press(b,sec,120);b.run(330)
+            if page()[0]!=sec:break
+            cur=page()
+            for _ in range(15 if sub==0 else 0):turn(b,PAGE,-1,20)
+            b.run(60)
+            while page()[1]!=sub:
+                was=page()[1];turn(b,PAGE,1,60)
+                if page()[1]==was:break
+            if page()[1]!=sub:break
+            for k in range(4):
+                for sh in(0,1):
+                    w=page()
+                    if sh:post(b,SHIFT,1,0);b.run(40)
+                    for d in(1,1,-1,-1):turn(b,12+k,d,60)
+                    b.run(350);turn(b,12+k,1,60);b.run(60);n+=1
+                    if sh:post(b,SHIFT,0,0);b.run(40)
+                    if page()[:2]!=w[:2]:moved.append((w[:2],k,sh,page()[:2]));break
+    return n,moved
+n4,mv=below();print('dials below the display tried',n4,'moved the page:',mv)
 def still(v):b.u.mem_write(S['screen_follows'],bytes([v]));b.u.mem_write(0x200023dc+132+8,bytes([v]))
 def stays(f):press(b,OSC_B,250);b.run(350);w=page();f();b.run(200);return page()==w
 CUT,OCT=(57,0)

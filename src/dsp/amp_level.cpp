@@ -55,23 +55,23 @@ void amp_level_note()
 	}
 }
 
-/* A sample times a gain, rounded, and back around the centre: 0 to 0xFFFF. The centre is in the sum already, which has room for
-   it: a voice fills 3/4 of the range, and a gain is at most GAIN_MOST. The compiler takes two instructions for each of these. */
-static inline uint32_t scaled(int sample, int gain, int centre)
+/* A sample times a gain, rounded, and back around the centre: 0 to 0xFFFF. The centre comes after the shift: with the loudest
+   samples the sum before it has no room for it, and would turn over. */
+static inline uint32_t scaled(int sample, int gain, int half, int centre)
 {
-	int sum;
+	int product;
 	uint32_t r;
 
-	__asm__("mla %0, %1, %2, %3" : "=r"(sum) : "r"(sample), "r"(gain), "r"(centre));
-	__asm__("usat %0, #16, %1, asr %2" : "=r"(r) : "r"(sum), "I"(GAIN_BITS) : "cc");
+	__asm__("mla %0, %1, %2, %3" : "=r"(product) : "r"(sample), "r"(gain), "r"(half));
+	__asm__("usat %0, #16, %1" : "=r"(r) : "r"(centre + (product >> GAIN_BITS)) : "cc");
 	return r;
 }
 
 /* 16 samples of a voice on a line between two gains. All eight voices come here in each block of a sound with PUNCH. */
 static inline void scale_line(uint16_t *sample, int from, int to)
 {
-	static_assert(GAIN_MOST * (1 << GAIN_BITS) * 24576 + (CENTRE + 1.0f) * (1 << GAIN_BITS) < 2147483648.0f, "no overflow");
-	const int step = (to - from) / BLOCK, centre = (CENTRE << GAIN_BITS) + (1 << (GAIN_BITS - 1));
+	static_assert(GAIN_MOST * (1 << GAIN_BITS) * (CENTRE + 1.0f) + (1 << GAIN_BITS) < 2147483648.0f, "no overflow");
+	const int step = (to - from) / BLOCK, half = 1 << (GAIN_BITS - 1);
 	const uint16_t *const end = sample + BLOCK * FRAME;
 	int middle = CENTRE;
 
@@ -80,7 +80,7 @@ static inline void scale_line(uint16_t *sample, int from, int to)
 #pragma GCC unroll 4
 		for (int i = 0; i < 4; i++) {
 			from += step;
-			sample[i * FRAME] = scaled(sample[i * FRAME] - middle, from >> (LINE_BITS - GAIN_BITS), centre);
+			sample[i * FRAME] = scaled(sample[i * FRAME] - middle, from >> (LINE_BITS - GAIN_BITS), half, middle);
 		}
 		sample += 4 * FRAME;
 	} while (sample != end);
