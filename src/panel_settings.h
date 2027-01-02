@@ -3,12 +3,13 @@
 #pragma once
 #include "feature.h"
 #include "storage.h"
+#include "ui.h"
 
 extern const char fmt_firmware_version[];	/* first line of the System pages: 1, 1, 1 and the serial number */
 extern const char str_mpe_panel[];	/* title of settings page S4 */
 extern const char str_tuning_encoders[];	/* title of settings page S6 */
 extern const char str_knobs_single[], str_knobs_multi[], str_standby[], str_multi_led[], str_program_change[],
-	str_main_encoders[], str_envelope_dials[], str_display_color[], str_pictures[];
+	str_main_encoders[], str_envelope_dials[], str_display_color[], str_pictures[], str_mva_engine[];
 
 /* ---- Global parameters 57 to 61 and 86 to 88 (panel_settings.cpp) ---- */
 /* Sees every Global parameter set; true for these seven. */
@@ -21,6 +22,8 @@ void panel_setting_text(int param, int value, char text[8]) LABEL(panel_setting_
 void panel_setting_rows(void *page, uint32_t row, uint32_t param) LABEL(panel_setting_rows);
 /* Page S6: sets the last row of the tuning file, and the two of the encoders below it. */
 void encoder_setting_rows(void *page, uint32_t row, uint32_t param) LABEL(encoder_setting_rows);
+/* Page S8, the last one: MVA Engine alone. */
+void engine_setting_page(ListPage *page) LABEL(engine_setting_page);
 /* The settings file keeps them in bytes 1.11 writes as 0: into the record before it is written, and out of
    it after it was read. */
 void panel_settings_store();
@@ -39,3 +42,6 @@ bool standby_input(uint32_t type, uint32_t value);
 void standby_check();
 /* No panel input for two to three seconds. */
 bool standby_quiet();
+/* For the Mode button, which steps the engine in code of 1.11: on the second part the engine after MW1. 1.11 wants it in r3 and r7
+   and keeps values in r0 to r2. */
+void mode_button_last() LABEL(mode_button_last);
