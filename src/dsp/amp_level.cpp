@@ -55,17 +55,43 @@ void amp_level_note()
 	}
 }
 
-/* 16 samples of a voice on a line between two gains. */
-static void scale_line(uint16_t *sample, int from, int to)
+/* A sample times a gain, rounded, and back around the centre: 0 to 0xFFFF. The centre is in the sum already, which has room for
+   it: a voice fills 3/4 of the range, and a gain is at most GAIN_MOST. The compiler takes two instructions for each of these. */
+static inline uint32_t scaled(int sample, int gain, int centre)
 {
-	const int step = (to - from) / BLOCK;
+	int sum;
+	uint32_t r;
 
-	for (int i = 0; i < BLOCK; i++, sample += FRAME) {
-		from += step;
-		const int scaled = CENTRE + (((*sample - CENTRE) * (from >> (LINE_BITS - GAIN_BITS)) + (1 << (GAIN_BITS - 1))) >> GAIN_BITS);
+	__asm__("mla %0, %1, %2, %3" : "=r"(sum) : "r"(sample), "r"(gain), "r"(centre));
+	__asm__("usat %0, #16, %1, asr %2" : "=r"(r) : "r"(sum), "I"(GAIN_BITS) : "cc");
+	return r;
+}
 
-		*sample = scaled < 0 ? 0 : scaled > SAMPLE_MAX ? SAMPLE_MAX : scaled;
-	}
+/* 16 samples of a voice on a line between two gains. All eight voices come here in each block of a sound with PUNCH. */
+static inline void scale_line(uint16_t *sample, int from, int to)
+{
+	static_assert(GAIN_MOST * (1 << GAIN_BITS) * 24576 + (CENTRE + 1.0f) * (1 << GAIN_BITS) < 2147483648.0f, "no overflow");
+	const int step = (to - from) / BLOCK, centre = (CENTRE << GAIN_BITS) + (1 << (GAIN_BITS - 1));
+	const uint16_t *const end = sample + BLOCK * FRAME;
+	int middle = CENTRE;
+
+	__asm__("" : "+r"(middle));	/* in a register: as a number it takes two instructions a sample */
+	do {
+#pragma GCC unroll 4
+		for (int i = 0; i < 4; i++) {
+			from += step;
+			sample[i * FRAME] = scaled(sample[i * FRAME] - middle, from >> (LINE_BITS - GAIN_BITS), centre);
+		}
+		sample += 4 * FRAME;
+	} while (sample != end);
+}
+
+/* What a gain of 0 makes of them. */
+static inline void silence(uint16_t *sample)
+{
+#pragma GCC unroll 4
+	for (int i = 0; i < BLOCK; i++)
+		sample[i * FRAME] = CENTRE;
 }
 
 static void level_voice(Levels &l, int voice)
@@ -95,10 +121,12 @@ static void level_voice(Levels &l, int voice)
 
 	for (int block = 0; block <= BLOCKS; block++) {
 		const float line = before + (amplifier - before) * block / BLOCKS;
-		const int to = line > 0 ? static_cast<int>(l.block[block] / line * ONE) : 0;
+		const int to = line > 0 && l.block[block] > 0 ? static_cast<int>(l.block[block] / line * ONE) : 0;
 
 		if (block > 0) {
-			if (from != ONE || to != ONE)
+			if ((from | to) == 0)
+				silence(sample);
+			else if (from != ONE || to != ONE)
 				scale_line(sample, from, to);
 			sample += BLOCK * FRAME;
 		}
