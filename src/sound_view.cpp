@@ -67,6 +67,19 @@ static const struct {
 #undef AT
 };
 
+/* Whether the page on screen has the parameter on a dial. The pages of a Multi number theirs in another way. */
+static bool page_shows(void *view, int param)
+{
+	void *page = at<void *>(view, SV_CHILD_PAGE);
+
+	if (!page || at<int>(view, SV_PAGE_NUMBER) > SV_PAGE_VCA)
+		return false;
+	for (int slot = 0; slot < 4; slot++)
+		if (at<int>(page, PAGE_PARAMS + slot * 4) == param)
+			return true;
+	return false;
+}
+
 static void page_follow(void *view, int param)
 {
 	enum { REST_MS = 300, SECTION = 1 << 5, SV_PAGES = 4, SV_PAGE_SIZE = 36 };	/* two knobs at once: not back and forth */
@@ -84,7 +97,7 @@ static void page_follow(void *view, int param)
 	const bool there = at<int>(view, SV_PAGE_NUMBER) == section;
 
 	if (pages_still() || part_state[SEL_SKIP_NEXT_CC] || target == 0 || static_cast<uint16_t>(now - moved_at) < REST_MS ||
-	    (there && at<int>(at<void *>(view, SV_CHILD_PAGE), PAGE_SUBPAGE) == subpage))
+	    (there && at<int>(at<void *>(view, SV_CHILD_PAGE), PAGE_SUBPAGE) == subpage) || page_shows(view, param))
 		return;
 	moved_at = now;
 	if (there) {
