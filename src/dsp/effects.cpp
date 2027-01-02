@@ -39,10 +39,14 @@ constexpr float LINE_MIX = 64, TANK_MIX = 96;	/* the knob with all of the effect
 /* The analog filter of a voice: its pole for a cutoff of 0 to 1 and its resonance. */
 constexpr float FILTER_MIDDLE = 1063.68f, FILTER_OCTAVES = 10.836f, FILTER_RESONANCE = 6.4f, FILTER_RESONANCE_MAX = 3.5f;
 constexpr float OFFSET_PART = 1.0f / 64;	/* the mean of the input, 6 Hz: a Spiral would shift it to a tone */
-/* One converter plays the echoes of six voices. A loud chord turns them down and comes back in 200 ms. The output waits for a
-   block, 0.4 ms, so that the level is down when the peak comes. */
+/* One converter plays the echoes of six voices. A loud chord turns them down. The output waits for a block, 0.4 ms, so that the
+   level is down when the peak comes. It stays down for 30 ms after the last peak that came near the end, so that it does not
+   move with the wave of a low note, and then comes back by 20 dB in a second. The end is the loudest sample of a voice. */
 constexpr float MASTER_SMOOTHING = 0.08f;	/* of the way to the master volume in a block: 5 ms */
-constexpr float OUTPUT_MOST = 1.3f, OUTPUT_RETURNS = 1.002f;
+constexpr float OUTPUT_MOST = 1, OUTPUT_RETURNS = 1.001f, OUTPUT_NEAR = 1.12f;
+constexpr int OUTPUT_HOLD = 75;			/* blocks */
+/* Three notes of these were far too much for the converter. */
+constexpr float TRAP_LEVEL = 0.5f, VOCKEYS_LEVEL = 0.3f, WATER_LEVEL = 0.4f;
 constexpr float DAC_FULL = 65535;		/* the code of an open amplifier */
 constexpr int LEAVE_BLOCKS = 32;		/* an effect that ends or gives way to another fades in 13 ms */
 
@@ -72,6 +76,7 @@ struct Ram {
 	uint8_t owner;			/* the part whose effect plays */
 	uint8_t type;			/* what played in the last block */
 	bool shared_on;
+	uint8_t hold;			/* blocks before the level of the output comes back */
 	uint8_t leaving;		/* blocks that the old effect still fades */
 	bool gone;			/* the voices are given back after them */
 	bool filled;			/* the delay lines have only what this effect put there */
@@ -222,6 +227,12 @@ void input_level(float *input)
 		input[i] -= ram.mean;
 }
 
+inline float effect_level(int type)
+{
+	return type == EFFECT_CARTER ? TRAP_LEVEL : type < EFFECT_OLD_VOCODER ? 1 :
+		effect_place(type) == EFFECT_PLACE_WATER ? WATER_LEVEL : VOCKEYS_LEVEL;
+}
+
 /* Both sides to the converters of the last two voices, whose filters and amplifiers are open. The master volume is in the
    samples, for the amplifiers of the voices have an end. */
 void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float wanted)
@@ -233,8 +244,14 @@ void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float w
 		_Pragma("GCC unroll 4")
 		for (int i = 0; i < BLOCK; i++)
 			peak = fmaxf(peak, fabsf(out[side][i]));
-	const float before = ram.gain, most = OUTPUT_MOST / fmaxf(fmaxf(peak, ram.held_peak) * master, OUTPUT_MOST);
-	ram.gain = fminf(fminf(before * OUTPUT_RETURNS, 1), most);
+	const float own = effect_level(ram.type);
+	peak *= own;
+	const float before = ram.gain, most = OUTPUT_MOST / fmaxf(fmaxf(peak, ram.held_peak) * master, OUTPUT_MOST / 2);
+	if (most < before * OUTPUT_NEAR)
+		ram.hold = OUTPUT_HOLD;
+	else if (ram.hold)
+		ram.hold--;
+	ram.gain = fminf(fminf(ram.hold ? before : before * OUTPUT_RETURNS, 1), most);
 	ram.held_peak = peak;
 	const float from = before * ram.master, step = (ram.gain * master - from) * (1.0f / BLOCK);
 	ram.master = master;
@@ -246,7 +263,7 @@ void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float w
 		for (int i = 0; i < BLOCK; i++) {
 			level += step;
 			blocks[voice][i] = (uint16_t)(uint32_t)(SAMPLE_CENTRE + limited(ram.held[side][i] * level, -OUTPUT_MOST, OUTPUT_MOST) * SAMPLE_SCALE);
-			ram.held[side][i] = out[side][i];
+			ram.held[side][i] = out[side][i] * own;
 		}
 		if (voice_state[voice].solo)
 			continue;
