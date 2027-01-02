@@ -251,7 +251,9 @@ void shared_output(uint16_t (*blocks)[BLOCK], const float (*out)[BLOCK], float w
 		if (voice_state[voice].solo)
 			continue;
 		/* The converter gets the gain times the master volume. At 0 that would close the amplifier, and the first touch of the knob
-		   would throw it open with a loud click. The least that keeps it open leaves the other voices at -90 dB or below. */
+		   would throw it open with a loud click. The least that keeps it open leaves the other voices at -90 dB or below.
+		   1.11 also filled the samples with 0 at volume 0. That is the lowest sample and not silence, which an open amplifier
+		   plays as a step of full scale, so the patch leaves it out (0x0800f6f2). */
 		if (voice_vca_scale[voice] * master_gain < 1)
 			master_gain = 1 / fmaxf(voice_vca_scale[voice], 0.1f);
 		const float open = DAC_FULL / fmaxf(voice_vca_scale[voice] * master_gain, 1);

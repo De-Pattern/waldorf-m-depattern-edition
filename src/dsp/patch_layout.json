@@ -36,6 +36,7 @@
   {"kind": "insert", "address": "0x0800f072", "bytes": 4, "hook": "shape_symmetry", "args": ["[sp+12]", "[sp+36]"], "skip": null},
   {"kind": "insert", "address": "0x0800f0ec", "bytes": 6, "hook": "warp_voice", "args": ["sl", "[sp+48]", "sp+196"], "skip": "0x0800f11c"},
   {"kind": "insert", "address": "0x0800f25e", "bytes": 6, "hook": "shape_envelopes", "args": ["[sp+36]"], "skip": null},
+  {"kind": "asm", "address": "0x0800f6f2", "bytes": 4, "text": "b.w .+0x60a"},
   {"kind": "insert", "address": "0x0800f742", "bytes": 4, "hook": "amp_level_run", "args": [], "skip": null},
   {"kind": "asm", "address": "0x0800f8e8", "bytes": 2, "text": "nop"},
   {"kind": "insert", "address": "0x0800fd6c", "bytes": 4, "hook": "effects_run", "args": ["sp+680"], "skip": null},
